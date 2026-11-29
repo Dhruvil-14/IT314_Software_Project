@@ -25,7 +25,7 @@ Follow this structured workflow to implement features safely within DRCH:
 
 ## 3. DRCH Technical Constraints
 
-Follow `AGENTS.md` section 4 and the matching `.agents/rules/*.md` file. Record state changes with `app.audit.log_audit_event()`.
+Follow `AGENTS.md` section 4 and the matching `.agents/rules/*.md` file. Record state changes with `app.audit.record()` in the same transaction.
 
 ## 4. Execution & Verification
 

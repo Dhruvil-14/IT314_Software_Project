@@ -13,7 +13,7 @@ description: Load when modifying authentication, authorization, user data, incid
   - Enforce authorization strictly on the server side via `backend/app/auth.py` dependencies (`require_role`, `StaffUser`).
   - Never trust client-reported user roles (`X-User-Role` header) for privileged operations.
 - **Audit Log Integrity:**
-  - Every state change, dispatch order, and authentication event must write an entry to `audit_logs` via `app.audit.log_audit_event()`.
+  - Every state change, dispatch order, and authentication event must write an entry to `audit_logs` via `app.audit.record()` in the same transaction as the change.
   - Never attempt to bypass or disable the PostgreSQL `fn_audit_log_hash_chain` trigger.
   - Table triggers explicitly reject `UPDATE` and `DELETE` operations on `audit_logs`.
 - **Privacy & PII Protection:**
