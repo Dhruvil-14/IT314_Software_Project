@@ -10,6 +10,9 @@ package "app.schemas" as SC {
 }
 package "app.services (control)" as SV {
   class "incidents, dispatch, resources,\nrecommendations, signal_matching,\nduplicate_similarity, sessions,\ndonation_endings, ingestion, email,\nai_provider, csv_export, spatial_sync" as S2
+  package "app.services.classification" as CLSP {
+    class "clients, labels, fusion,\nreview, worker" as CL1
+  }
   package "app.services.ingest" as ING {
     abstract class Adapter
   }

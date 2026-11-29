@@ -20,7 +20,7 @@ The mid-evaluation SRS, story workbook, planning report and ER diagram are kept 
 |---|---|
 | Architecture reference | [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md) |
 | REST API contracts and the standard error format | [docs/architecture/api_contracts.md](../architecture/api_contracts.md) |
-| ER diagram (generated, 35 tables) | [docs/architecture/er-diagram.md](../architecture/er-diagram.md) |
+| ER diagram (generated, 36 tables) | [docs/architecture/er-diagram.md](../architecture/er-diagram.md) |
 | Environment variables (names only) | [docs/architecture/env-variables.md](../architecture/env-variables.md) |
 | Related-signal matching design | [docs/architecture/signal-matching.md](../architecture/signal-matching.md) |
 | UML sources and images | [diagrams/](diagrams/) |

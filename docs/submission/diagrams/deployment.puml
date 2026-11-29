@@ -27,7 +27,7 @@ node "Neon" <<executionEnvironment>> {
 }
 
 node "GitHub" <<executionEnvironment>> {
-  artifact "Actions workflows\nci.yml, cd.yml,\ncodeql.yml, ingest-cron.yml" as GH
+  artifact "Actions workflows\nci.yml, cd.yml,\ncodeql.yml, ingest-cron.yml,\nclassification-sweep.yml" as GH
   artifact "GHCR container images" as GHCR
 }
 
@@ -50,4 +50,5 @@ GHCR -- STG : <<deploy hook>>
 GHCR -- BE : <<deploy after staging smoke test>>
 GH -- FE : <<deploy hook>>
 GH -- BE : <<HTTPS>> ingest every 15 min
+GH -- BE : <<HTTPS>> classification sweep every 15 min
 @enduml

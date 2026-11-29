@@ -48,8 +48,10 @@ Timeline graphic:
 
 ## S5. Use-case diagram and backlog by sprint
 
-- Left: [use-case diagram](diagrams/png/use-case.png). Five human actors (Citizen, Public, Dispatcher, Field Responder, Administrator) and four external systems.
-- Right: stories delivered per sprint: S0 27 · S1 17 · S2 36 · S3 46. Status: **97 done, 30 partial, 11 backlog**, of 138 stories in 18 epics.
+- Left: the use-case diagram, with five human actors (Citizen, Public, Dispatcher, Field Responder, Administrator) and four external systems.
+
+  ![Use-case diagram](diagrams/png/use-case.png)
+- Right: stories delivered per sprint: S0 27 · S1 17 · S2 36 · S3 46 · Buffer 3 1. Status: **97 done, 31 partial, 11 backlog**, of 139 stories in 18 epics.
 
 ## S6. Lessons learnt
 
@@ -65,7 +67,7 @@ Timeline graphic:
 - Security: Argon2id + TOTP MFA, permissions checked against the database on every request, SHA-256 hash-chained immutable audit log, six security scanners in CI.
 - Payments that never show false success: signed verification, replay-safe webhook, server-side endings.
 - Real SACHET (NDMA) alert ingestion for Gujarat, with a human-gated promotion step.
-- In CI: 630 backend test functions (818 test cases collected on 14 Nov) and 11 Playwright e2e specs. Public map p95 633 ms.
+- In CI: 2,148 backend tests (818 of them against PostGIS), 570 AI-service tests and 21 Playwright tests in 11 specs; mutation score 84.7% on the critical modules. Public map p95 633 ms.
 - Citizen UI in three languages (English, Hindi, Gujarati).
 
 ## S8. Mistakes
@@ -81,7 +83,7 @@ Timeline graphic:
 | Artefact | Rating | Why |
 |---|---|---|
 | Requirements (SRS, FR/NFR) | 4.5 | Complete and traced; v2 reconciles them with what was built |
-| User stories and backlog | 4.5 | 138 stories with acceptance criteria and status |
+| User stories and backlog | 4.5 | 139 stories with acceptance criteria and status |
 | Design (system, object, UML) | 4 | Diagrams for every sprint; contracts documented |
 | Source code | 4.5 | Layered, linted, reviewed through PRs |
 | Testing | 3.5 | Strong automated suite; formal testing documents in progress |

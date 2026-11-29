@@ -837,6 +837,20 @@ Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.m
 | **v2 status** | Partial (sprint S3) |
 | **v2 note** | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
 
+### DM-FR-29: Multi-modal report classification (fusion-v2)
+
+| Field | Specification |
+|---|---|
+| Description | Classify each citizen report from its text, its photos and the scenario the citizen chose, as advice for the dispatcher. |
+| Input | Report description, each photo, the citizen's scenario; a trigger: report submitted, photo added, information reply, manual re-run or stale-job sweep |
+| Internal processing | Queue a versioned job keyed by an input hash (no duplicate job for the same input). Call the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo; collapse their classes to FLOOD, FIRE, CYCLONE and OTHER; fuse with weights 0.45 image, 0.35 text, 0.20 citizen prior. Set the confidence level (HIGH at 0.80, MEDIUM at 0.60), the margin and the agreement, and evaluate the review rules (low confidence below 0.70, low margin below 0.20, user label disagrees, text–image conflict, other or no disaster, models unavailable). Retry a failed call after 30 s, 2 min and 10 min; a sweep re-queues jobs stuck for 10 minutes. |
+| Expected output | One current `incident_classifications` row per incident: final label (or UNDETERMINED), mapped scenario, label source, confidence, review flag and reasons, and the models used |
+| Application reaction | None in v1.0: results are stored for review and analysis; no screen shows them yet, and the incident itself is never changed. |
+| Success | Job COMPLETED (or DEGRADED when only some sources answered) with a stored result |
+| Failure | Classifier unavailable or invalid answer (retried, then FAILED with an error code); `CLASSIFIER_MODE=off` queues nothing; a classification error never fails the citizen's submission |
+| **v2 status** | Partial (Buffer 3) |
+| **v2 note** | Off by default (`CLASSIFIER_MODE`); `shadow` and `live` currently behave the same. Not shown to dispatchers; advisory only. |
+
 ### AM-FR-15: Account invitations
 
 | Field | Specification |

@@ -16,6 +16,8 @@ component "ResQ API (FastAPI)" as API {
   component "Payment adapters\n(Mock, Razorpay)" as PAY
   component "Ingest adapters\n(SACHET, replay,\nnews, Bluesky)" as ING
   component "AI provider\n(PII scrub, guardrails)" as AIP
+  component "Classification worker\n(fusion-v2: clients, fusion,\nreview rules, job queue)" as CLW
+  portin "Classification sweep" as pSweep
   component "Background timer\n(escalation; dev poller)" as TIMER
 }
 
@@ -53,9 +55,13 @@ TRI -- ITRI
 AIP --( ITRI
 CLS -- IPRED
 S ..( IPRED : optional
+S --> CLW : queue job
+CLW ..( IPRED : text + image
+pSweep --> CLW
 PAY --> PG : HTTPS
 PG --> pHook : signed webhook
 ING --> FEED : HTTPS (CAP XML)
 CORE ..> SMTP : email copies
 CRON --> pIngest : HTTPS + INGEST_TOKEN
+CRON --> pSweep : HTTPS + CLASSIFIER_SWEEP_TOKEN
 @enduml

@@ -1,21 +1,20 @@
 # ResQ: Design Document (UML Diagrams)
 
-Group 30. This document indexes every UML diagram in the submission, explains the notation used, and gives a short reading guide for each diagram. The PlantUML sources are in [`diagrams/`](diagrams/); the rendered images are in [`diagrams/png/`](diagrams/png/).
+Group 30. This document shows every UML diagram of the submission, explains the notation used, and gives a short reading guide for each. Every image is rendered from the PlantUML file of the same name in [`diagrams/`](diagrams/).
 
 ## 1. Diagram index
 
 | Type | Diagram | Source |
 |---|---|---|
-| Use case | [Use-case diagram](diagrams/png/use-case.png) | `use-case.puml` |
-| Component | [Component diagram](diagrams/png/component.png) | `component.puml` |
-| Deployment | [Deployment diagram](diagrams/png/deployment.png) | `deployment.puml` |
-| Package | [Backend layering](diagrams/png/object-packages.png) | `object-packages.puml` |
-| Class, per sprint | [S0](diagrams/png/sprint0-class.png), [S1](diagrams/png/sprint1-class.png), [S2](diagrams/png/sprint2-class.png), [S3](diagrams/png/sprint3-class.png) | `sprintN-class.puml` |
-| Sequence, per sprint | [S0](diagrams/png/sprint0-sequence.png), [S1](diagrams/png/sprint1-sequence.png), [S2](diagrams/png/sprint2-sequence.png), [S3](diagrams/png/sprint3-sequence.png) | `sprintN-sequence.puml` |
-| Activity | [Incident response](diagrams/png/activity-incident-response.png), [Ingestion run](diagrams/png/activity-ingestion.png) | `activity-*.puml` |
-| State machine | [Incident](diagrams/png/state-incident.png), [Dispatch](diagrams/png/state-dispatch.png), [Donation](diagrams/png/state-donation.png), [Signal, safety content, team request](diagrams/png/state-signal-content.png) | `state-*.puml` |
+| Use case | [§4.1](#41-use-case-diagram) | `use-case.puml` |
+| Component and deployment | [§4.2](#42-component-and-deployment-diagrams) | `component.puml`, `deployment.puml` |
+| Package | [§4.3](#43-class-diagrams) | `object-packages.puml` |
+| Class, per sprint (S0–S3) | [§4.3](#43-class-diagrams) | `sprintN-class.puml` |
+| Sequence, per sprint (S0–S3) | [§4.4](#44-sequence-diagrams) | `sprintN-sequence.puml` |
+| Activity (incident response, ingestion run) | [§4.5](#45-activity-diagrams) | `activity-*.puml` |
+| State machine (incident, dispatch, donation, signal and others, classification job) | [§4.6](#46-state-machines) | `state-*.puml` |
 | Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers) and [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes) | `docs/architecture/*.md` |
-| Entity–relationship | [er-diagram.md](../architecture/er-diagram.md): generated from the migrations; 35 tables, 56 foreign keys | `scripts/generate_er_diagram.py` |
+| Entity–relationship | [er-diagram.md](../architecture/er-diagram.md): generated from the migrations; 36 tables, 58 foreign keys | `scripts/generate_er_diagram.py` |
 
 ## 2. Notation and conventions
 
@@ -60,9 +59,25 @@ The diagrams first drawn for this submission were reviewed against the conventio
 | Component | Boxes with hosting names and no interfaces | A logical component view with ports and provided/required interfaces; hosting moved to the deployment diagram |
 | Deployment | No node or artifact stereotypes; unlabelled links | `«device»`, `«executionEnvironment»` and `«container»` nodes; deployed artifacts; protocol on every path |
 
-## 4. Reading guide
+## 4. Diagrams and reading guide
 
-### 4.1 Class diagrams
+### 4.1 Use-case diagram
+
+![Use-case diagram](diagrams/png/use-case.png)
+
+Five human actors, two of them generalised (*Staff member*, *Public visitor*), and four external systems. Sign-in is a precondition, not an «include».
+
+### 4.2 Component and deployment diagrams
+
+![Component diagram](diagrams/png/component.png)
+
+The logical components of the backend, with the interfaces they provide and require.
+
+![Deployment diagram](diagrams/png/deployment.png)
+
+Where each artifact runs: Vercel, Render (production, staging, AI), Neon and GitHub, with the protocol on every path.
+
+### 4.3 Class diagrams
 
 The per-sprint class diagrams show only the classes that sprint introduced or changed. Read them in order:
 
@@ -75,7 +90,23 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 ![Backend layering](diagrams/png/object-packages.png)
 
-### 4.2 Sequence diagrams
+#### Sprint 0
+
+![Sprint 0 class diagram](diagrams/png/sprint0-class.png)
+
+#### Sprint 1
+
+![Sprint 1 class diagram](diagrams/png/sprint1-class.png)
+
+#### Sprint 2
+
+![Sprint 2 class diagram](diagrams/png/sprint2-class.png)
+
+#### Sprint 3
+
+![Sprint 3 class diagram](diagrams/png/sprint3-class.png)
+
+### 4.4 Sequence diagrams
 
 | Sprint | Scenario shown |
 |---|---|
@@ -84,7 +115,23 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 | 2 | Team recommendation, then a dispatch with `SELECT … FOR UPDATE`, then field acknowledgement, progress and completion with resource release |
 | 3 | Donation: order, browser verification and the signed webhook in parallel, replay protection, and server-side endings |
 
-### 4.3 Activity diagrams
+#### Sprint 0
+
+![Sprint 0 sequence diagram](diagrams/png/sprint0-sequence.png)
+
+#### Sprint 1
+
+![Sprint 1 sequence diagram](diagrams/png/sprint1-sequence.png)
+
+#### Sprint 2
+
+![Sprint 2 sequence diagram](diagrams/png/sprint2-sequence.png)
+
+#### Sprint 3
+
+![Sprint 3 sequence diagram](diagrams/png/sprint3-sequence.png)
+
+### 4.5 Activity diagrams
 
 ![Incident response](diagrams/png/activity-incident-response.png)
 
@@ -98,7 +145,7 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 - **Ingestion run.** The advisory lock prevents overlapping runs. The diagram shows the per-adapter loop, how each run is recorded, and the dispatcher's promote-or-dismiss decision. Nothing becomes an incident without that decision.
 
-### 4.4 State machines
+### 4.6 State machines
 
 ![Incident states](diagrams/png/state-incident.png)
 
@@ -121,6 +168,10 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 - **Signal, safety content and team request** are the smaller lifecycles. The guards show the permission each transition needs.
 
+![Classification job states](diagrams/png/state-classification.png)
+
+- **Classification job (fusion-v2).** One version per report event. Jobs are retried after 30 s, 2 min and 10 min and recovered by the sweep; the result is stored, never applied to the incident.
+
 ## 5. Sources
 
-Every image is rendered from the PlantUML file of the same name in [`diagrams/`](diagrams/). The shared style `_style.iuml` uses PlantUML's built-in Smetana layout.
+The shared style `_style.iuml` uses PlantUML's built-in Smetana layout. The Mermaid diagrams in `docs/architecture` are rendered in place on GitHub.

@@ -99,6 +99,7 @@ Verified incidents appear on a public map without any personal data.
 | **DM-FR-26** (New) | Export incidents and dispatches as CSV. | Done | S3 | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
 | **DM-FR-27** (New) | Run an ingestion poll on demand and see ingestion health. | Done | S2 | `/dm/ingestion/health`, `/poll` |
 | **DM-FR-28** (New) | Optional photo analysis by the image classifier (advisory). | Partial | S3 | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
+| **DM-FR-29** (New) | Classify every report with the multi-modal fusion-v2 pipeline: the text classifier, the image classifier on each photo and the citizen's chosen scenario are fused (weights 0.45 image, 0.35 text, 0.20 citizen) into a label, a confidence level and human-review reasons. Re-run when a photo is added or the citizen replies. Advisory only. | Partial | Buffer 3 | `app/services/classification/`, migration 20 `incident_classifications`, `CLASSIFIER_MODE` (`off` by default, `shadow`, `live`), stale-job sweep `POST /api/v1/internal/classification/sweep` and CLI `classify-pending`. Results are stored only; no screen shows them yet |
 
 ### 3.3 Application Management (administrator), AM-FR
 
@@ -136,10 +137,10 @@ Verified incidents appear on a public map without any personal data.
 | Group | Total | Done | Partial | Backlog |
 |---|---|---|---|---|
 | NU-FR (15 + 2 new) | 17 | 11 | 4 | 2 |
-| DM-FR (20 + 8 new) | 28 | 25 | 3 | 0 |
+| DM-FR (20 + 9 new) | 29 | 25 | 4 | 0 |
 | AM-FR (14 + 2 new) | 16 | 5 | 7 | 4 |
 | FT-FR (new) | 5 | 5 | 0 | 0 |
-| **Total** | **66** | **46** | **14** | **6** |
+| **Total** | **67** | **46** | **15** | **6** |
 
 ## 4. Non-functional requirements
 
@@ -167,7 +168,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | DM-NFR-07 | Interoperability | REST `/api/v1` with documented contracts ([api_contracts.md](../architecture/api_contracts.md)) and CAP for alerts. | Done |
 | DM-NFR-08 / AM-NFR-12 | Resilience | Each external dependency fails into a labelled state; an ingestion failure is recorded per run. | Done |
 | DM-NFR-09 | AI explainability | Factors, confidence, uncertainty note and model name are stored with each recommendation. | Done |
-| DM-NFR-10 | Human oversight | AI output is stored separately (`ai_recommendations`) and never changes an incident; the human decision is recorded. | Done |
+| DM-NFR-10 | Human oversight | AI output is stored separately (`ai_recommendations`, and `incident_classifications` for the fusion-v2 pipeline) and never changes an incident; the human decision is recorded. | Done |
 | DM-NFR-11 / AM-NFR-04 | Data integrity | Optimistic `version` on incidents and resources; row locks for allocation; database CHECK constraints (for example, VERIFIED requires a priority). | Done |
 | DM-NFR-12 | Analytics transparency | Each metric shows its definition and how pending records are counted. | Done |
 | DM-NFR-13 | Dispatch timeliness | Acknowledgement timeout `DISPATCH_ACK_TIMEOUT_MINUTES` with automatic escalation. | Done |

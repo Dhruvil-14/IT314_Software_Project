@@ -1,0 +1,22 @@
+@startuml state-classification
+!include _style.iuml
+title State machine — Classification job (incident_classifications.status)
+
+[*] --> QUEUED : queue(trigger) [CLASSIFIER_MODE != off\nand input hash is new]\n/ previous version is_current := false
+QUEUED --> RUNNING : claimed by worker\n(FOR UPDATE SKIP LOCKED) / started_at := now
+RUNNING --> COMPLETED : text and image results fused\n/ store label, confidence, review reasons
+RUNNING --> DEGRADED : some sources unavailable\n/ fuse what is present, reason MODELS_UNAVAILABLE
+RUNNING --> QUEUED : call failed [attempts < 3]\n/ retry after 30 s, 2 min, 10 min
+RUNNING --> FAILED : call failed or swept [attempts = 3]\n/ error_code
+RUNNING --> QUEUED : sweep [running > 10 min and attempts < 3]
+COMPLETED --> [*]
+DEGRADED --> [*]
+FAILED --> [*]
+
+note right of COMPLETED
+  Results are advisory and stored only:
+  the incident is never changed. A new trigger
+  (photo added, information reply, re-run)
+  creates a new version.
+end note
+@enduml

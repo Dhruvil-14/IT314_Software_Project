@@ -1,6 +1,6 @@
 # ResQ: User Stories and Product Backlog (v6, final)
 
-Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xlsx* (119 stories, 16 epics) brought up to date with what was built. It adds the stories for work that came after the mid-evaluation, which gives **138 stories in 18 epics**. Each story is written as a card: the front holds the user story, and the back holds the acceptance criteria. Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md); sprint codes refer to [04-sprint-details.md](04-sprint-details.md).
+Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xlsx* (119 stories, 16 epics) brought up to date with what was built. It adds the stories for work that came after the mid-evaluation, which gives **139 stories in 18 epics**. Each story is written as a card: the front holds the user story, and the back holds the acceptance criteria. Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md); sprint codes refer to [04-sprint-details.md](04-sprint-details.md).
 
 **Status:** **Done** means implemented and deployed. **Partial** means the core is done and the gap is in the note and in [08-requirements-not-implemented.md](08-requirements-not-implemented.md). **Backlog** means not built.
 
@@ -11,15 +11,15 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | Status | Stories |
 |---|---|
 | Done | 97 |
-| Partial | 30 |
+| Partial | 31 |
 | Backlog | 11 |
-| **Total** | **138** |
+| **Total** | **139** |
 
-| Delivered in | S0 | S1 | S2 | S3 |
-|---|---|---|---|---|
-| Done + Partial stories | 27 | 17 | 36 | 46 |
+| Delivered in | S0 | S1 | S2 | S3 | Buffer 3 |
+|---|---|---|---|---|---|
+| Done + Partial stories | 27 | 17 | 36 | 46 | 1 |
 
-1 Partial story has no sprint (`—`), because it is met only by configuration, not by a feature built in a sprint. The Done + Partial row above therefore adds up to 126 of 127.
+1 Partial story has no sprint (`—`), because it is met only by configuration, not by a feature built in a sprint. The Done + Partial row above therefore adds up to 127 of 128.
 
 ## 2. Backlog by epic
 
@@ -30,7 +30,7 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | E03 | Abuse Protection & Content Safety | 8 | 2 | 5 | 1 |
 | E04 | Incident Reporting, Tracking & Reporter Privacy | 13 | 10 | 1 | 2 |
 | E05 | Verification & Staff Dashboard | 6 | 6 | 0 | 0 |
-| E06 | AI-Assisted Triage & Prioritisation | 6 | 6 | 0 | 0 |
+| E06 | AI-Assisted Triage & Prioritisation | 7 | 6 | 1 | 0 |
 | E07 | Resources & Operational Map | 3 | 3 | 0 | 0 |
 | E08 | Dispatch & Agency Coordination | 15 | 12 | 3 | 0 |
 | E09 | Donations & Payments | 12 | 10 | 2 | 0 |
@@ -132,6 +132,7 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | US-D34 | As a Disaster Management staff member, I want to see AI factors, uncertainty and version metadata, so that I can judge whether to trust a recommendation. | • Factors are understandable.<br>• Out-of-scope suggestions are flagged. | DM-FR-05 | S3 | S2 | Done |  |
 | US-D35 | As a Disaster Management staff member, I want to be sure critical decisions cannot be finalised by AI alone, so that a human stays accountable. | • Workflow blocks AI-only finalisation.<br>• Negative tests pass. | DM-FR-05 | S3 | S0 | Done |  |
 | US-X09 | As the AI triage service, I want to provide advisory classification with confidence, so that staff can triage faster. | • Low confidence or outage is marked uncertain.<br>• Manual triage continues when AI is unavailable. | DM-FR-05, DM-FR-04 | S3 | S1 | Done |  |
+| US-D50 *(new)* | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — (new) | Buffer 3 | Partial | built and stored; off by default (`CLASSIFIER_MODE`); no screen shows it yet |
 
 ### E07: Resources & Operational Map
 

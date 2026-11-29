@@ -12,7 +12,7 @@ Group 30. The project ran as **Sprint 0** (everything before the first planned s
 | **Sprint 2** | 7 – 12 Nov | *Run the response and integrate AI*: field teams, recommendations, ingestion, donations, AI | 46 | 12 |
 | Buffer 2 | 13 – 14 Nov | Catch-up merges (largest merge day), photo storage decision | 87 | 22 |
 | **Sprint 3** | 15 – 22 Nov | *Harden and release*: payments hardening, sessions, admin console, security review, load test, docs | 139 | 41 |
-| Buffer 3 | 23 Nov – 3 Dec | Testing documents, rehearsals, release tag, submission | — | — |
+| Buffer 3 | 23 Nov – 3 Dec | Classification pipeline, mutation and static testing, hardening; testing documents, rehearsals, release tag, submission | 25 (to 29 Nov) | 2 (to 29 Nov) |
 
 Commit counts are from `git log` for each date range. Some Sprint 1 tasks began before 30 Oct; for example, the payments interface and the public routers are dated 28–29 Oct. They are counted in the sprint whose task they belong to.
 
@@ -237,9 +237,20 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 ## 7. Buffer 3 (23 Nov – 3 Dec)
 
-The last buffer is reserved for the work that closes the project:
+The last buffer closes the project.
 
-- the testing documents (unit and white-box, system and black-box, GUI, mutation, non-functional);
+**Delivered so far (on `main` by 29 Nov):**
+
+| Area | Work | Who |
+|---|---|---|
+| AI | Fusion-v2 multi-modal report classification (DM-FR-29, US-D50): migration 20 `incident_classifications`, text and image clients, weighted fusion, human-review rules, a job queue with retries, a stale-job sweep endpoint, the `classify-pending` CLI and the `classification-sweep.yml` workflow. Off by default (`CLASSIFIER_MODE`) | Dhruvil |
+| Testing | Mutation testing of 15 business-critical modules (`mutmut`, 3,787 mutants, final score 84.7%) with targeted tests for surviving mutants; static testing report; stricter lint rules in CI | Tanishq |
+| Robustness | Blocking database work moved off async handlers; a failed best-effort statement no longer breaks the caller's transaction; token checks tolerate a few seconds of clock difference | Tanishq |
+| Security | Adversarial signal set and sanitisation hardening, including invisible characters (PR #204); container security package updates; LLM prompt-block delimiter (PR #218) | Rudra, Zalak |
+
+**Still planned for the buffer:**
+
+- the remaining testing documents (unit and white-box, system and black-box, GUI, non-functional);
 - two demo rehearsals recorded in [demo-script.md](../project/demo-script.md);
 - the rollback drill on staging and a production backup before release;
 - the release tags `v1.0.0-rc1` and `v1.0.0`;

@@ -2,7 +2,7 @@
 
 Group 30. **Group leader: Siddh.**
 
-This document records what each member delivered. Every item is taken from the member's own commits in the GitHub repository (`git log --all --no-merges --author=<identity>` on `origin`, read on 24 Nov 2026), grouped by area, together with the sprint tasks the member owned in the [sprint plan](../project/sprints/Sprint-Member-Wise.pdf). Work that exists only on a branch not merged into `main` is marked as such. Commit subjects and dates are in the repository history and can be shown in the viva.
+This document records what each member delivered. Every item is taken from the member's own commits merged into `main` (`git log main --no-merges --author=<identity>`, read on 25 Nov 2026), grouped by area, together with the sprint tasks the member owned in the [sprint plan](../project/sprints/Sprint-Member-Wise.pdf). Work that exists only on a branch not merged into `main` is marked as such. Commit subjects and dates are in the repository history and can be shown in the viva.
 
 ## 1. Team
 
@@ -45,7 +45,7 @@ This document records what each member delivered. Every item is taken from the m
   - Searchable language selector.
   - Rebuilt live map, shared navigation and light theme across roles.
   - Agency types and assignment dialog.
-  - Connecting live signals and the hosted IndicBERT model to `/triage`.
+  - Connecting live news and social signals to the hosted IndicBERT disaster classifier.
 - **Security and data:**
   - Trusted proxy IPs; scans set to block the pipeline; S3-02 security regression tests.
   - Removal of unused schema (migration 19).
@@ -75,7 +75,7 @@ This document records what each member delivered. Every item is taken from the m
   - Published safety guidance and public updates.
   - Public map centred on Gujarat with district zoom.
 - **AI and dispatch:**
-  - Optional LLM adapter (second opinion, summaries) in `/triage`.
+  - Optional LLM adapter (second opinion, summaries) in `/triage`; report text can no longer close the prompt block (PR #218, Buffer 3).
   - Wording-similarity scoring of duplicate candidates.
   - Internal incident notes; CSV exports of the incident and dispatch queues.
   - Reopen rules for resolved and rejected incidents.
@@ -171,7 +171,11 @@ This document records what each member delivered. Every item is taken from the m
   - Secondary capability matches.
   - AI-versus-human analytics chart (S3-06); advisory photo-analysis control (S3-08).
 - **Auth UX:** sign-in and sign-up redesign for stressed and mobile users; trilingual language switcher; removal of localStorage tokens.
-- **Security:** fixed all three open CodeQL alerts (XSS, clear-text logging, ReDoS).
+- **Security:** fixed all three open CodeQL alerts (XSS, clear-text logging, ReDoS); token checks tolerate a few seconds of clock difference.
+- **Testing (Buffer 3):**
+  - Mutation testing of 15 business-critical backend modules with `mutmut` (3,787 mutants; score raised from 64.2% to 84.7%), with targeted tests that kill surviving mutants and the `scripts/mutation_test.sh` runner.
+  - Static testing report and stricter CI lint rules (likely-bug, async, datetime and pylint-error checks).
+- **Robustness (Buffer 3):** blocking database work moved off async handlers into a worker thread; a failed best-effort statement no longer breaks the caller's transaction; plain-text output of the audit verification.
 - **Docs:** dispatcher and public site guide.
 
 ### 2.7 Dhruv
@@ -206,6 +210,7 @@ This document records what each member delivered. Every item is taken from the m
   - Reuse of pre-labels for unchanged signals.
   - Live social-signal pipeline; connection of live signals to the disaster classifier.
 - **AI:** English crisis text analysis v1 (`/analyze-text`), with a Bandit-clean implementation.
+- **Security hardening (PR #204, Buffer 3):** adversarial signal set and sanitisation, including stripping invisible characters before tag and link filters; container security package updates; review findings F-7 and F-8 recorded.
 - **Tests:** CAP regression fixtures.
 
 ### 2.9 Neeti
@@ -234,12 +239,17 @@ This document records what each member delivered. Every item is taken from the m
 
 **Sprint tasks owned:** S1-14, S2-07, S3-08.
 
-- **Image classifier:** ConvNeXt-Tiny training, evaluation notebook and FastAPI service (Oct), with the API server test.
+- **Image classifier:** ConvNeXt-Tiny training, evaluation notebook and FastAPI service (Oct).
 - **Multilingual text classifier:**
   - IndicBERT training and ONNX INT8 export.
   - MuRIL comparison, with its Bandit and ruff fixes.
   - Hosted services and model documentation (`models.md`).
-  - Merged into `main` with PR #186 on 20 Nov.
+  - Merged into `main` with PR #186 on 20 Nov; live endpoints of both hosted models.
+- **Fusion-v2 report classification (Buffer 3):** delivered in three phases:
+  - foundations: migration 20 `incident_classifications`, label mapping and fusion;
+  - classifier clients, worker and stale-job sweep;
+  - triggers on submit, photo and reply; the sweep endpoint; the `classify-pending` CLI; the `classification-sweep.yml` workflow.
+  - Configuration documented; classification failures kept out of citizen submissions.
 
 ## 3. Signatures
 

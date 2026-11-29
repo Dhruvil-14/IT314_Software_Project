@@ -93,6 +93,25 @@ signals.sanitise_signal_text, detect_language, mentions_hazard, locate_gujarat_t
 signal_matching.find_related_signals(conn, signal_id) → groups with score and explanation
 ```
 
+### 2.6 Report classification (fusion-v2)
+
+```text
+worker.queue_classification(conn, incident_id, trigger_event, user_label) -> classification_id | None
+    respects CLASSIFIER_MODE ('off' queues nothing); the input hash suppresses duplicate jobs
+worker.run_classification(classification_id=None) -> result | None
+    claims a job (FOR UPDATE SKIP LOCKED) -> clients.classify_text / classify_image per photo
+    -> labels.collapse_*_probabilities -> fusion.fuse_sources(citizen, text, image) -> FusionResult
+    -> review.evaluate_review_rules(...) -> reasons -> stores the row and audits CLASSIFICATION_COMPLETED / _DEGRADED
+worker.sweep_stale_classifications(timeout_minutes=10); worker.run_pending(limit)
+
+fusion: weights image 0.45, text 0.35, citizen 0.20 (re-normalised over the sources present);
+        confidence HIGH >= 0.80, MEDIUM >= 0.60, else LOW
+review: LOW_CONFIDENCE < 0.70, LOW_MARGIN < 0.20, TEXT_IMAGE_CONFLICT at 0.60, USER_LABEL_DISAGREES,
+        PREDICTED_OTHER_DISASTER, PREDICTED_NOT_DISASTER, NO_SUPPORTED_LABEL, IMAGE_NEEDS_REVIEW, MODELS_UNAVAILABLE
+```
+
+The result lives only in `incident_classifications` (one current row per incident, versioned). Like the triage advice, it never changes the incident.
+
 ## 3. Interface contracts (pre- and post-conditions)
 
 The contracts are written in OCL style for the operations that carry the domain rules. `self` is the row being changed.
@@ -161,7 +180,8 @@ context audit::record(conn, actor, action, entity_type, entity_id, ...)
 | **Adapter** | Each ingest source turns a foreign format (CAP XML, RSS, Bluesky JSON, JSONL replay) into one signal or alert shape | One storage path for all sources |
 | **Template method** | `run_dispatch_transition(dispatch_id, handler)` owns the transaction, the lock and the error mapping; the `apply_*` handlers fill in the step | Staff and field endpoints share one dispatch state machine |
 | **State (table-driven)** | `TRANSITIONS` and `DISPATCH_TRANSITIONS` dictionaries, plus database enums | Illegal transitions are rejected in one place (`INVALID_TRANSITION`, `DISPATCH_STATE_CONFLICT`) |
-| **Facade** | `ai_provider` (scrub → call → guardrails); `geo` (cache, PostGIS, Nominatim) | Callers see one simple function |
+| **Facade** | `ai_provider` (scrub → call → guardrails); `geo` (cache, PostGIS, Nominatim); `app.services.classification` re-exports one API for the pipeline | Callers see one simple function |
+| **Pipeline with a job queue** | Classification jobs: queue → claim (`SKIP LOCKED`) → classify → fuse → review → store, with retries and a sweep | Slow external models never block the citizen's request |
 | **Dependency injection** | FastAPI `Depends`: `CurrentUser`, `Publisher`, `Closer`, `Dispatcher`, `FieldUser`, `Page`, `rate_limit(...)` | Authorisation and paging are declared on each route |
 | **Proxy (BFF)** | Next.js `/api/*` route handlers | Keeps the token in an httpOnly cookie; CSRF check; one origin for the browser |
 | **Unit of work** | `with db.transaction() as conn:`; services accept `conn`; `db.after_commit(conn, fn)` | A state change, its history, its audit row and its notification commit together; emails are sent only after the commit |
@@ -170,7 +190,7 @@ context audit::record(conn, actor, action, entity_type, entity_id, ...)
 
 ## 5. Main data classes (persistent)
 
-The complete set of entities is the generated ER diagram ([er-diagram.md](../architecture/er-diagram.md): 35 tables, 56 foreign keys). The core aggregates are:
+The complete set of entities is the generated ER diagram ([er-diagram.md](../architecture/er-diagram.md): 36 tables, 58 foreign keys). The core aggregates are:
 
 | Aggregate root | Owned / related entities |
 |---|---|

@@ -21,7 +21,7 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | 9 | Contribution document | [09-contribution.md](09-contribution.md) |
 | 10 | Presentation content (slides S1–S10) | [10-presentation-slides.md](10-presentation-slides.md) |
 | 11 | Other artifacts (links, mid-evaluation files, UI/UX, AI, operations) | [11-other-artifacts.md](11-other-artifacts.md) |
-| 12 | Requirements and agile planning report v2: what changed since the initial scope; mid-evaluation open decisions closed | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
+| 12 | Requirements and agile planning report v2: what changed since the initial scope, the mid-evaluation open decisions, and the full conflict register (CR-01 to CR-68) | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
 | — | UML sources (PlantUML) and rendered PNGs | [diagrams/](diagrams/) |
 
 ## Guideline checklist

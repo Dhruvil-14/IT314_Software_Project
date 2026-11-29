@@ -103,7 +103,11 @@ The specifications below cover the main flows in full. Every use case that chang
   - A webhook replay is ignored.
   - Amount mismatch → rejected and audited.
   - A late verified capture still confirms the donation.
-- **Postcondition:** no donation is ever shown as confirmed without verification. See [state diagram](diagrams/png/state-donation.png) and the [Sprint 3 sequence](diagrams/png/sprint3-sequence.png).
+- **Postcondition:** no donation is ever shown as confirmed without verification.
+
+![Donation state machine](diagrams/png/state-donation.png)
+
+![Sprint 3 sequence: donation](diagrams/png/sprint3-sequence.png)
 
 ### UC-08 Staff sign-in with TOTP MFA
 
@@ -157,7 +161,8 @@ The specifications below cover the main flows in full. Every use case that chang
   - Incident not verified → 409 `INCIDENT_NOT_VERIFIED`.
   - Not enough quantity left → 409 `RESOURCE_CONFLICT`; resource in maintenance or unavailable → 409 `RESOURCE_UNAVAILABLE`. In both cases nothing is created.
   - Same idempotency key → the existing dispatch is returned.
-- See the [Sprint 2 sequence](diagrams/png/sprint2-sequence.png).
+
+![Sprint 2 sequence: recommend and dispatch](diagrams/png/sprint2-sequence.png)
 
 ### UC-14 Promote / dismiss signal
 
@@ -212,7 +217,10 @@ The specifications below cover the main flows in full. Every use case that chang
 ### UC-23 Ingest external alerts
 
 - **Actor:** Scheduler, or a dispatcher using "Poll now".
-- **Main flow:** see [activity diagram](diagrams/png/activity-ingestion.png). The run takes an advisory lock, then for each enabled adapter it fetches items, sanitises them, stores them and records an `ingest_runs` row.
+- **Main flow:** the run takes an advisory lock, then for each enabled adapter it fetches items, sanitises them, stores them and records an `ingest_runs` row.
+
+![Ingestion activity](diagrams/png/activity-ingestion.png)
+
 - **Exception:** another run is active → SKIPPED. A source fails → that run is FAILED and the other sources continue.
 
 ### UC-24 Escalate overdue dispatch
