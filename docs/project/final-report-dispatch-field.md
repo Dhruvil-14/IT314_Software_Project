@@ -1,7 +1,7 @@
 # Final report section: dispatch, field and public map API (S3-16)
 
 Author: Nisarg. Part of the final report assembled by Zalak in [final-report.md](final-report.md) (section 6).
-Written against `main` on 14 Nov 2026. Request and response shapes are in [api_contracts.md](../architecture/api_contracts.md)
+Written against `main` on 14 Nov 2026 and re-checked on 25 Nov 2026: every endpoint named here exists. Request and response shapes are in [api_contracts.md](../architecture/api_contracts.md)
 sections 1, 3, 5 and 6; this section explains how the pieces behave and what is real or simulated.
 
 ## What is real and what is simulated

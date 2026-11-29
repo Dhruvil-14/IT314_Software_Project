@@ -19,8 +19,8 @@ python -m pytest tests/ -v --tb=short
 
 In that case `conftest.py` also clears `DATABASE_URL` for the test process, so a non-DB test that touches the app
 gets "database not configured" at once instead of waiting on connection retries, and the app's connection pool is
-closed when the session ends. The whole suite then finishes in well under a minute (14 Nov 2026: 277 passed,
-586 skipped in about 18 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
+closed when the session ends. The whole suite then finishes in well under a minute (25 Nov 2026: 1,078 collected,
+307 passed and 771 skipped in about 20 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
 it could not log in to.
 
 ### Full Test Suite (With Database)

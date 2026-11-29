@@ -344,7 +344,7 @@ the 50-image service check. Still open: hosting the service for production and s
 |---|---|---|
 | Training data | Synthetic, 15,000 rows, 5 languages | Real social-media images (MEDIC), crowd-labelled |
 | Test data | Separate 512-row tweet-style set, not used in training; not scraped from social platforms | Official MEDIC test split, 3,195 images |
-| Best model | MuRIL: acc 0.791, macro-F1 0.814 (local, not deployed: too large) | ConvNeXt-Tiny: acc 0.840, macro-F1 0.816 |
+| Best model | MuRIL: acc 0.791, macro-F1 0.814 (local, not deployed: too large) | ConvNeXt-Tiny: acc 0.839, macro-F1 0.815 (checkpoint run); 0.840 and 0.816 through the deployed API |
 | Deployed model | IndicBERT ONNX INT8: acc 0.658, macro-F1 0.659 | ConvNeXt-Tiny (same as best) |
 | Main weakness | Romanised Gujarati and Hinglish; Flood/Cyclone recall | `other_disaster`, `hurricane` |
 

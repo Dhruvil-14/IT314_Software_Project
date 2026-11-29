@@ -43,15 +43,15 @@ dispatches, escalates and closes.
 
 ## 3. Data and schema (owner: Siddh, with Nisarg and Shlok for seeds)
 
-Versioned SQL migrations `01` to `19` in `backend/db/migrations` (core schema, DM module, ingestion and
+Versioned SQL migrations `01` to `20` in `backend/db/migrations` (core schema, DM module, ingestion and
 resource tables, spatial boundaries, citizen flow, audit chain lock, donation receipts, CAP metadata, account
 invitations, signal matching, evidence blobs, payment webhook events, donation endings, signal provenance,
-refresh tokens, shelters, incident notes, removal of earthquake alerts and of unused schema), applied by
+refresh tokens, shelters, incident notes, removal of earthquake alerts and of unused schema, incident classifications), applied by
 `python -m app.migrate` and at startup. The audit log is append-only and SHA-256 hash-chained with trigger-enforced
 immutability; verify it with `python -m app.cli verify-audit`. Reference data is seeded in every environment; demo
 incidents only when `APP_ENV=development`.
 
-**ER diagram:** [er-diagram.md](../architecture/er-diagram.md) — 35 tables and 56 foreign-key relationships, generated from the
+**ER diagram:** [er-diagram.md](../architecture/er-diagram.md) — 36 tables and 58 foreign-key relationships, generated from the
 migrations by `python scripts/generate_er_diagram.py`. Re-run it after any new migration; `--check` fails when the
 diagram is out of date.
 
@@ -136,7 +136,7 @@ guide. Browser requests go through BFF proxies that attach the session token and
 
 | Area | Evidence |
 |---|---|
-| Automated tests | 818 backend tests collected; 11 Playwright e2e specs (citizen reply, three scenarios, donation receipts, keyboard flow, language selector, navigation, alerts, password reset, layout); AI-service tests; all run in CI |
+| Automated tests | 2,148 backend tests (818 of them need PostGIS and run in CI); 570 AI-service tests; mutation testing of 15 critical modules (84.7% of 3,787 mutants killed); static analysis report; 21 Playwright tests in 11 e2e specs (citizen reply, three scenarios, donation receipts, keyboard flow, language selector, navigation, alerts, password reset, layout); AI-service tests; all run in CI |
 | Smoke test | `scripts/smoke.py` (register, report, verify, public map) is run by CI against a local stack and by CD against staging |
 | Scenario test (S3-01) | `scripts/scenario_run.py` drives the cyclone scenario from citizen report to closure over HTTP and can repeat it (`--runs 3`) against staging |
 | Load test (S3-13) | [load-test.md](../quality/load-test.md) |

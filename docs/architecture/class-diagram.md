@@ -167,12 +167,12 @@ classDiagram
     class EvidenceFile {
         +UUID evidence_id
         +UUID incident_id
-        +UUID uploader_id
+        +UUID uploaded_by
         +str file_name
-        +str file_path
+        +str storage_key
         +str mime_type
         +int size_bytes
-        +str sha256_hash
+        +str sha256
         +str scan_state
         +datetime uploaded_at
     }
@@ -242,7 +242,6 @@ classDiagram
         +UUID assigned_by
         +datetime assigned_at
         +datetime released_at
-        +str release_reason
     }
 
     class DispatchProgress {
@@ -260,7 +259,7 @@ classDiagram
         +UUID resource_id
         +str callsign
         +bool is_leader
-        +datetime joined_at
+        +datetime created_at
     }
 
     class TeamRequest {
@@ -328,10 +327,10 @@ classDiagram
     }
 
     class AuditLog {
-        +UUID audit_id
-        +int sequence_num
-        +datetime event_timestamp
-        +UUID actor_user_id
+        +int audit_id
+        +datetime occurred_at
+        +UUID actor_id
+        +str actor_role
         +str action
         +str entity_type
         +UUID entity_id
@@ -340,7 +339,7 @@ classDiagram
         +dict before_state
         +dict after_state
         +str ip_address
-        +str previous_hash
+        +str prev_hash
         +str row_hash
     }
 
@@ -406,19 +405,23 @@ classDiagram
     class ResourceService {
         +derive_status(current, available) str
         +reserve(conn, principal, resource_id, dispatch, quantity) dict
-        +release_all_for_dispatch(conn, principal, dispatch_id, reason) list
+        +release(conn, principal, assignment, reason) void
+        +release_all_for_dispatch(conn, principal, dispatch_id, reason) int
     }
 
     class TeamRecommendationEngine {
-        +recommend_teams_for_incident(conn, incident_id, limit) list
-        +score_team(team, scenario, distance_km) float
+        +recommend_candidate_teams(latitude, longitude, scenario, limit, conn, required_capabilities) list
+        +score_and_rank_teams(raw_teams, latitude, longitude, scenario, limit) list
+        +get_recommended_teams(latitude, longitude, scenario, limit, conn) list
     }
 
     class SignalMatchingEngine {
         +tokenize(text) set
         +text_similarity(text_a, text_b) tuple
-        +score_pair(candidate, pending) tuple
-        +cluster_signals(conn, min_score) list
+        +score_pair(distance_m, minutes_apart, jaccard, agreement) float
+        +evaluate_pair(a, b, distance_m) dict
+        +build_groups(pairs) list
+        +find_related_signals(conn, signal_id, limit) dict
     }
 
     class DuplicateSimilarityEngine {
@@ -444,13 +447,14 @@ classDiagram
         +load_boundaries_from_db() bool
         +is_in_gujarat(lat, lon) bool
         +district_for(lat, lon) str
-        +validate_coordinates_in_gujarat(lat, lon) dict
-        +reverse_geocode_district(lat, lon) str
+        +resolve_district_online(lat, lon) tuple
+        +get_boundary_cache_status() dict
     }
 
     class AuditService {
-        +record(conn, actor, action, entity_type, entity_id, rationale, before, after, ip, result) UUID
-        +verify_audit_log_hash_chain(conn) tuple
+        +record(conn, actor, action, entity_type, entity_id, rationale, before, after, ip, result) void
+        +record_standalone(kwargs) void
+        +verify_audit_chain(conn) tuple
     }
 
     class TriageProvider {
@@ -470,9 +474,8 @@ classDiagram
 
     class SessionService {
         +start_session(conn, account, mfa) tuple
-        +rotate(conn, refresh_token, ip) RotationResult
-        +revoke(conn, token_id, user_id, reason) bool
-        +revoke_all(conn, user_id, reason) int
+        +rotate(conn, raw_token, ip) Rotation
+        +revoke_all(conn, user_id, reason) void
     }
 
     TriageProvider <|-- HttpTriageProvider
@@ -533,9 +536,10 @@ classDiagram
     }
 
     class ScenarioModel {
-        +configured_model() Path
-        +engine_name(model_dir) str
-        +apply_model(rules_result, payload, model_dir) dict
+        +load_model(model_dir) SklearnScenarioModel
+        +configured_model() SklearnScenarioModel
+        +engine_name(model) str
+        +apply_model(result, payload, model) dict
     }
 
     class LlmAdvisory {
@@ -545,9 +549,8 @@ classDiagram
     }
 
     class TextAnalysisService {
-        +is_configured() bool
-        +load_artifact() object
-        +analyze_text(text) dict
+        +load_bundle(model_dir) dict
+        +predict_text(text, model_dir) dict
     }
 
     class BackendAiProviderBoundary {

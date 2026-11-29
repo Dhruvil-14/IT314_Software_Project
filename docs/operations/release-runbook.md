@@ -16,14 +16,16 @@ Owner: Siddh. Secret values are entered by the owner in the hosting consoles onl
 GitHub Actions secrets used by the workflows are listed in [env-variables.md](../architecture/env-variables.md#github-actions-secrets-cicd).
 
 Citizen photos are stored in the database (`evidence_blobs`), so there is no storage service to deploy; Cloudinary is
-planned later ([ARCHITECTURE.md](../architecture/ARCHITECTURE.md) section 8, "Photo storage"). The image classifier is not deployed
-for this release: leave `AI_IMAGE_SERVICE_URL` unset and photo analysis answers `503 AI_PHOTO_UNAVAILABLE`.
+planned later ([ARCHITECTURE.md](../architecture/ARCHITECTURE.md) section 8, "Photo storage"). The image classifier runs as its own
+Render service (merged with PR #186). The backend calls it only when `AI_IMAGE_SERVICE_URL` is set; it is not set for
+this release (defect D-07), so photo analysis answers `503 AI_PHOTO_UNAVAILABLE`.
 
 ### Staging service and secrets (D-02)
 
-State on 14 Nov 2026: both `https://drch-backend-latest.onrender.com/api/v1/health` (staging) and
-`https://it314-software-project-backend1.onrender.com/api/v1/health` (production) answer `healthy`, `database: ok`,
-build `54007f9`. What is left is configuration in the consoles (values never go in the repository):
+Both `https://drch-backend-latest.onrender.com/api/v1/health` (staging) and
+`https://it314-software-project-backend1.onrender.com/api/v1/health` (production) answer `healthy` and `database: ok`
+and report the commit they run (D-02 closed on 15 Nov). The console configuration below is the checklist for
+re-creating or auditing the staging service (values never go in the repository):
 
 1. **Render, `drch-backend-latest`:** check that `APP_ENV=staging` and that `DATABASE_URL` points at a **different**
    database from production (a separate Neon branch, for example `staging`), with its own `JWT_SECRET` and
@@ -111,7 +113,7 @@ Run it once on **staging** before the freeze, never on production. Part A needs 
 | 1. Note the current build | `curl https://drch-backend-latest.onrender.com/api/v1/health` (write down `version`) | | | |
 | 2. Backup point | Neon branch `drill-<date>` from the staging branch, and `python scripts/db_backup.py backup --database-url "$STAGING_DATABASE_URL" --out backups/drill.dump` | | | |
 | 3. Restore test | restore `backups/drill.dump` into a new `drch_restore` database, then `python -m app.cli verify-audit` against it | | | |
-| 4. Image rollback | in Render set `drch-backend-latest` to `.../drch_backend:sha-54007f9` (or the previous `sha-` or `v` tag) and redeploy; health reports that commit | | | |
+| 4. Image rollback | in Render set `drch-backend-latest` to the previous `sha-` or `v` tag of `.../drch_backend` and redeploy; health reports that commit | | | |
 | 5. Smoke on the old build | `SMOKE_BASE_URL=https://drch-backend-latest.onrender.com python scripts/smoke.py` | | | |
 | 6. Roll forward | set the image back to `latest` (or the release tag) and redeploy; health reports the newest commit; smoke again | | | |
 | 7. Clean up | delete `drch_restore`, the drill branch and `backups/drill.dump` (it contains personal data) | | | |

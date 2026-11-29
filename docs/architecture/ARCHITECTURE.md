@@ -283,14 +283,14 @@ Before introducing new components or functions, developers must inspect and reus
 
 | Module / Symbol | Location | Reusable Capabilities |
 | :--- | :--- | :--- |
-| `dispatch` service | [`backend/app/services/dispatch.py`](../../backend/app/services/dispatch.py) | `transition_dispatch()`, `escalate_overdue()`, shared state machine validation |
-| `resources` service | [`backend/app/services/resources.py`](../../backend/app/services/resources.py) | Atomic row-locked resource allocation, `release_all_for_dispatch()` |
-| `recommendations` engine | [`backend/app/services/recommendations.py`](../../backend/app/services/recommendations.py) | PostGIS distance calculation, team suitability ranking, workload scoring |
-| `geo` module | [`backend/app/geo.py`](../../backend/app/geo.py) | `validate_coordinates_in_gujarat()`, `reverse_geocode_district()`, boundary cache |
-| `audit` logger & verifier | [`backend/app/audit.py`](../../backend/app/audit.py) | `log_audit_event()`, `verify_audit_log_hash_chain()` |
-| `db` transaction context | [`backend/app/db.py`](../../backend/app/db.py) | `with db.transaction() as conn:`, connection pool access |
-| `errors` framework | [`backend/app/errors.py`](../../backend/app/errors.py) | `AppError`, standardized error response formatting conforming to SRS s.15.7 |
-| `common` enums | [`backend/app/common.py`](../../backend/app/common.py) | `IncidentStatus`, `DispatchStatus`, `PriorityLevel`, `ScenarioType`, `Role` |
+| `dispatch` service | [`backend/app/services/dispatch.py`](../../backend/app/services/dispatch.py) | `DISPATCH_TRANSITIONS`, `run_dispatch_transition()` with the `apply_acknowledgement()` … `apply_failure()` handlers, `escalate_overdue()` |
+| `resources` service | [`backend/app/services/resources.py`](../../backend/app/services/resources.py) | `reserve()` (row lock with `SELECT … FOR UPDATE`), `release()`, `release_all_for_dispatch()` |
+| `recommendations` engine | [`backend/app/services/recommendations.py`](../../backend/app/services/recommendations.py) | `get_recommended_teams()`, `score_and_rank_teams()`: capability match and PostGIS distance |
+| `geo` module | [`backend/app/geo.py`](../../backend/app/geo.py) | `is_in_gujarat()`, `district_for()`, `load_boundaries_from_db()` (RAM boundary cache) |
+| `audit` logger & verifier | [`backend/app/audit.py`](../../backend/app/audit.py) | `record()` (in the caller's transaction), `record_standalone()`, `verify_audit_chain()` |
+| `db` transaction context | [`backend/app/db.py`](../../backend/app/db.py) | `with db.transaction() as conn:`, `db.read_only()`, `db.after_commit()` |
+| `errors` framework | [`backend/app/errors.py`](../../backend/app/errors.py) | `ApiError`, `not_found()`, `conflict()`, `database_unavailable()`; the `{error:{code,message,details}}` envelope |
+| `common` enums | [`backend/app/common.py`](../../backend/app/common.py) | `Scenario`, `Priority`, `IncidentStatus`, `Version`, `Page`, `Filters`, `notify()`, `next_incident_ref()` |
 
 ### Reusable Frontend Components & Libraries
 
@@ -301,8 +301,8 @@ Before introducing new components or functions, developers must inspect and reus
 | `badges.tsx` | [`frontend/src/components/badges.tsx`](../../frontend/src/components/badges.tsx) | Color-coded status badges for incidents, dispatches, and priority levels |
 | `LiveOperationsLayer` | [`frontend/src/components/dm/LiveOperationsLayer.tsx`](../../frontend/src/components/dm/LiveOperationsLayer.tsx) | Interactive Leaflet tactical map with incidents, teams, and shelter markers |
 | `AlertsDrawer` | [`frontend/src/components/dm/AlertsDrawer.tsx`](../../frontend/src/components/dm/AlertsDrawer.tsx) | Sliding tray displaying official emergency bulletins and warning alerts |
-| `api.ts` Client Wrapper | [`frontend/src/lib/api.ts`](../../frontend/src/lib/api.ts) | Unified HTTP client handling JWT headers, base URL resolution, and error parsing |
-| `geo.ts` Helpers | [`frontend/src/lib/geo.ts`](../../frontend/src/lib/geo.ts) | Haversine distance, Gujarat coordinate bounding box verification |
+| `api.ts` Client Wrapper | [`frontend/src/lib/api.ts`](../../frontend/src/lib/api.ts) | `api()` fetch wrapper through the BFF (the session token stays in an httpOnly cookie), `ApiError`, `useQuery()`, `downloadCsv()` |
+| `geo.ts` Helpers | [`frontend/src/lib/geo.ts`](../../frontend/src/lib/geo.ts) | `GUJARAT_BOUNDS`, `GUJARAT_CENTER`, `isInGujarat()`, `clampToGujarat()`, `GUJARAT_DISTRICTS` |
 
 ---
 
@@ -352,7 +352,7 @@ To maintain factual engineering clarity, capabilities in the repository are cata
 | **Internal Ingestion Runner** | **Implemented (Real)** | Advisory lock protected `/api/v1/internal/ingest/run` & cron workflow |
 | **Advisory Text AI Triage** | **Implemented (Real), rules baseline** | `drch-ai-triage` `/triage` keyword rules behind backend guardrails (`app.services.ai_provider`); a trained scenario model plugs in through `TRIAGE_MODEL_DIR` once S2-05 delivers one |
 | **English Crisis Text Model** | **Experimental / Optional** | Real-data event-held-out baseline trained in `models/text_model`, served by `ai-workers/service/text_analysis.py`; separate `/analyze-text` endpoint, not connected to ingestion |
-| **Image Disaster Classifier** | **Prototype / Isolated** | PyTorch service in `models/image_classifier/deployment/app.py`, evaluated offline on split data; not deployed for this release, so photo analysis answers `503 AI_PHOTO_UNAVAILABLE` |
+| **Image Disaster Classifier** | **Implemented (Real), hosted separately** | ConvNeXt-Tiny service from `models/image_classifier/deployment/app.py`, hosted as its own Render service (PR #186). The backend calls it only when `AI_IMAGE_SERVICE_URL` is set; that variable is not defined in `render.yaml`, and without it photo analysis answers `503 AI_PHOTO_UNAVAILABLE` |
 | **Citizen Photo Storage** | **Implemented (Real), database** | Bytes in PostgreSQL `evidence_blobs` (migration 11), metadata and moderation in `evidence_files`; Cloudinary is planned later (see "Photo storage" in section 8) |
 | **Payment Gateway Integration** | **Simulated (Sandbox / test mode)** | `PaymentGateway` interface with the sandbox `MockGateway` (default) and a Razorpay test-mode adapter (`razorpay_gateway.py`); signed webhook, receipts and server-side endings. No real money moves; a live gateway is not planned for this release |
 | **External Alert & Signal Ingestion** | **Implemented (Real feeds) + Replay** | SACHET CAP adapters (`app/services/ingest/`) run on the scheduler and the `ingest-cron.yml` workflow; the Bluesky and GNEWS text sources remain opt-in (`BLUESKY_SEARCH_ENABLED`, `NEWS_RSS_ENABLED`); new social/news text is sent to the configured multilingual disaster classifier, bounded to 50 signals per run; fallback alerts stay labelled `is_fallback = TRUE` |
