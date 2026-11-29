@@ -239,3 +239,15 @@ The DRCH backend includes an automated Role-Based Access Control (RBAC) matrix t
    - Field responders (`FIELD_TEAM`) calling `/api/v1/dm/*` receive HTTP 403 `ROLE_REQUIRED`.
    - DM staff (`DISASTER_MGMT`) calling citizen-only endpoints (`/api/v1/me/*`, `/api/v1/incidents`) receive HTTP 403.
 4. **Staff Permission Boundaries:** For each permission-gated DM route (`DISPATCH`, `CLOSURE`, `PUBLISHER`, `MODERATOR`, `SUPERVISOR`), tests systematically verify that staff accounts lacking that specific permission receive HTTP 403 `PERMISSION_DENIED` and an immutable audit log record is created.
+
+---
+
+## 9. Mutation Testing (`docs/quality/mutation-testing.md`)
+
+Mutation testing assesses test quality and assertion depth by injecting faults across business-critical backend modules using `mutmut 3`.
+
+Detailed configuration, parallel database cloning controls, baseline versus final mutation scores, and survivor analysis are documented in:
+- [Mutation Testing Report](mutation-testing.md)
+
+
+
