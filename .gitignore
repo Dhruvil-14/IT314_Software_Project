@@ -120,6 +120,10 @@ nosetests.xml
 .hypothesis/
 .pytest_cache/
 .ruff_cache/
+cover/
+load-results/
+
+# Scratch, Patch & Audit files
 scratch/
 scratch_*.*
 audit.json
