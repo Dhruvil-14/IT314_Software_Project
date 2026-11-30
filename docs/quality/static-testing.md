@@ -55,7 +55,7 @@ defects that tests miss because no test happens to take that path. This report r
 | Gitleaks `linkedin-client-secret`, commit `9928413` | 1 | A property assignment in old frontend code matched the pattern. Not a secret. |
 | Vulture unused `attrs`, `services/ingest/signals.py` | 1 | Required by the `HTMLParser.handle_starttag` signature. |
 | Hadolint unpinned system packages (`DL3008`, `DL3013`, `DL3018`) | 8 | Base image packages are left unpinned so rebuilds receive security patches. Backend and AI worker dependencies are pinned. |
-| Hadolint `DL3025`, `DL3066` | 6 | The health check needs a shell for `|| exit 1`; the user name resolves inside the image. |
+| Hadolint `DL3025`, `DL3066` | 6 | The health check needs a shell for `\|\| exit 1`; the user name resolves inside the image. |
 | Ruff style rules (long lines, message style, unused arguments, `print` in command-line tools) | Most of 254 | Style only. Unused arguments are FastAPI dependencies and interface methods. |
 
 ### 3.3 Open defect

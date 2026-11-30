@@ -4,6 +4,22 @@ Comprehensive guide to executing backend unit and integration tests, configuring
 
 ---
 
+## Testing at a glance (measured 30 November 2026)
+
+| Level | Tool | Report | Result |
+|---|---|---|---|
+| Unit and white-box | pytest, coverage.py | [unit-testing.md](unit-testing.md) | Backend 2,432 tests pass (987 on PostGIS); 95.96% statements, 89.15% branches. AI service 642 tests pass; 96.3% statements, 93.3% branches |
+| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md) | 10 black-box cases (equivalence partitions, boundaries) and 6 acceptance cases, each traced to requirements |
+| GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md) | 37 tests in 11 specs; the 34 browser UI tests pass |
+| Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md) | 84.7% of 3,787 mutants detected on 15 critical modules (from 64.2%) |
+| Static | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint | [static-testing.md](static-testing.md) | One open defect (#208, model-service dependencies) |
+| Performance and load | k6 (smoke, load, stress, spike, soak) | [load-test.md](load-test.md) | Load (50 users): 0% errors, public p95 16.9 ms; soak (10 min): memory flat |
+| Other non-functional | `EXPLAIN`, `verify-audit`, security review | [non-functional-testing.md](non-functional-testing.md), [security-review.md](security-review.md) | Public-map queries use indexes; audit chain of 1,312 records intact |
+
+Defects found by testing are tracked in [defect-list.md](defect-list.md).
+
+---
+
 ## 1. How to Run Tests
 
 The backend test suite is managed via `pytest` from the `backend/` directory.
@@ -19,8 +35,8 @@ python -m pytest tests/ -v --tb=short
 
 In that case `conftest.py` also clears `DATABASE_URL` for the test process, so a non-DB test that touches the app
 gets "database not configured" at once instead of waiting on connection retries, and the app's connection pool is
-closed when the session ends. The whole suite then finishes in well under a minute (25 Nov 2026: 1,078 collected,
-307 passed and 771 skipped in about 20 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
+closed when the session ends. The whole suite then finishes in well under a minute (30 Nov 2026: 2,432 collected,
+1,445 passed and 987 skipped in 35 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
 it could not log in to.
 
 ### Full Test Suite (With Database)
@@ -256,9 +272,5 @@ Detailed configuration, parallel database cloning controls, baseline versus fina
 - [Static Testing Report](static-testing.md) — Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture
 - [Unit & White-Box Testing Report](unit-testing.md) — Branch/path coverage improvements and white-box test strategy
 - [System & Black-Box Testing Report](system-testing.md) — Equivalence partitioning, boundary value analysis, and acceptance test cases
-- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (34 UI specs + 3 full-stack scenario specs)
+- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (34 UI tests in 8 specs + 3 full-stack scenario specs)
 - [Non-Functional Testing Report](non-functional-testing.md) — Performance, security, reliability, accessibility, responsiveness, and maintainability
-
-
-
-

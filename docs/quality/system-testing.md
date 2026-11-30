@@ -9,7 +9,7 @@ System testing validates the **complete, integrated ResQ platform** (Next.js BFF
 | Mechanism | Scope | Target Environment | Evidence |
 |---|---|---|---|
 | **HTTP Black-Box Smoke** | Core citizen-to-map loop over live HTTP | Local Docker / Staging | `scripts/smoke.py` |
-| **End-to-End Scenario Runner** | Full `SUBMITTED → VERIFIED → DISPATCHED → RESOLVED → CLOSED` lifecycle (3 consecutive runs) | Local / Staging | `scripts/scenario_run.py` |
+| **End-to-End Scenario Runner** | Full `SUBMITTED → VERIFIED → DISPATCHED → RESOLVED → CLOSED` lifecycle; `--runs 3` repeats it and fails unless every run passes | Local / Staging | `scripts/scenario_run.py` |
 | **Full-Stack Integration Scenarios** | PostGIS-backed end-to-end API flows for Cyclone, Industrial Fire, Urban Flooding | CI / Local PostGIS | `backend/tests/test_scenario_dispatch_field_flow.py`, `frontend/e2e/cyclone.spec.ts`, `frontend/e2e/industrial-fire.spec.ts`, `frontend/e2e/urban-flooding.spec.ts` |
 | **OpenAPI RBAC Matrix** | Every `/api/v1/*` route tested for 401/403 role & permission boundaries | CI / Local PostGIS | `backend/tests/test_rbac_matrix.py` |
 
@@ -35,15 +35,17 @@ System testing validates the **complete, integrated ResQ platform** (Next.js BFF
 ## 3. Acceptance Level Test Cases (End-to-End User Flows)
 
 ### AT-01: Citizen Incident Reporting & Public Map Visibility
+
 - **Preconditions:** Registered citizen account; no active incident at target coordinates.
 - **Steps:**
   1. Citizen signs in and submits a `cyclone` report in Porbandar with description and coordinates.
   2. Query `GET /api/v1/public/incidents` — verify the `SUBMITTED` incident is **not** visible publicly.
   3. Dispatcher signs in with password + TOTP MFA and verifies the incident (`VERIFIED`).
   4. Query `GET /api/v1/public/incidents` — verify the incident is visible with **4-decimal coordinates** and **zero reporter PII**.
-- **Status:** Automated & Passing (`scripts/smoke.py`, `frontend/e2e/cyclone.spec.ts`).
+- **Status:** Automated. `scripts/smoke.py` runs all four steps against a deployed backend (CD runs it on staging before production); `frontend/e2e/cyclone.spec.ts` covers steps 1–2.
 
 ### AT-02: Full Operational Dispatch & Field Execution Lifecycle
+
 - **Preconditions:** Verified incident; `AVAILABLE` field team resource assigned to an agency.
 - **Steps:**
   1. Dispatcher inspects advisory AI triage recommendations (`ai_recommendations`) — AI never auto-dispatches.
@@ -55,6 +57,7 @@ System testing validates the **complete, integrated ResQ platform** (Next.js BFF
 - **Status:** Automated & Passing (`scripts/scenario_run.py`, `backend/tests/test_scenario_dispatch_field_flow.py`).
 
 ### AT-03: Two-Way Citizen–Dispatcher Information Request
+
 - **Preconditions:** Submitted incident needing clarification.
 - **Steps:**
   1. Dispatcher requests additional information (`NEEDS_INFORMATION`).
@@ -63,8 +66,50 @@ System testing validates the **complete, integrated ResQ platform** (Next.js BFF
 - **Status:** Automated & Passing (`frontend/e2e/citizen-information-reply.spec.ts`).
 
 ### AT-04: Donation Checkout, Receipt & Failure Handling
+
 - **Preconditions:** Active donation campaign.
 - **Steps:**
   1. Donor initiates contribution; confirmed payment generates receipt number and printable view.
   2. Cancelled, declined, or expired payments transition cleanly to `FAILED` with donor-friendly reasons.
 - **Status:** Automated & Passing (`frontend/e2e/donation-receipts.spec.ts`, `backend/tests/test_donation_endings.py`).
+
+### AT-05: Field Backup Request, Decision and Team Position
+
+- **Preconditions:** A field team with an active dispatch; a dispatcher with the `DISPATCH` permission.
+- **Steps:**
+  1. A responder requests backup with a required capability; a second open request for the same capability is refused (`409 DUPLICATE_OPEN_REQUEST`).
+  2. The dispatcher approves or declines it with a rationale.
+  3. Every member of the filing team sees the request and the decision; another team on the same dispatch sees neither, and the request stays visible after the dispatch completes.
+  4. A responder shares the team's position: accepted inside Gujarat while the dispatch is active (`422 OUTSIDE_GUJARAT` outside, `409 NO_ACTIVE_DISPATCH` when off duty); the dispatcher's live map shows the new position and how fresh it is.
+- **Status:** Automated (`backend/tests/test_field_team_requests.py`, `backend/tests/test_field_location.py`).
+
+### AT-06: Advisory Report Classification Visible to the Dispatcher
+
+- **Preconditions:** A submitted incident with a stored fusion-v2 classification.
+- **Steps:**
+  1. The dispatcher opens the incident; `GET /api/v1/dm/incidents/{id}/classification` returns the current version and the history, newest first, with the advisory notice.
+  2. A citizen or field responder is refused; an unknown incident answers 404.
+  3. The incident's scenario, priority and status are unchanged by the classification.
+- **Status:** Automated (`backend/tests/test_ai.py::test_classification_returns_current_version_and_history`, `test_classification_needs_dm_staff_and_an_existing_incident`).
+
+---
+
+## 4. Requirement Traceability
+
+| Test case | Requirements |
+|---|---|
+| BB-01, BB-02 | NU-FR-04 (location inside Gujarat) |
+| BB-03 | NU-FR-03; scenario restriction (three scenarios only) |
+| BB-04 | NU-FR-03, NU-FR-13 (safe retry with an idempotency key) |
+| BB-05 | NU-FR-16; privacy rule (4-decimal coordinates, no reporter data) |
+| BB-06 | NU-FR-01, DM-FR-01, AM-FR-16 |
+| BB-07 | DM-FR-08, DM-FR-09 (row-locked allocation) |
+| BB-08 | NU-FR-09, AM-FR-10 |
+| BB-09 | AM-FR-02, AM-FR-15 |
+| BB-10 | NU-FR-05 |
+| AT-01 | NU-FR-03, DM-FR-03, NU-FR-16, NU-FR-06 |
+| AT-02 | DM-FR-09, FT-FR-01 to FT-FR-05, DM-FR-15, AM-FR-05 |
+| AT-03 | NU-FR-11 |
+| AT-04 | NU-FR-09, NU-FR-06 |
+| AT-05 | FT-FR-04, FT-FR-06, DM-FR-23 |
+| AT-06 | DM-FR-29 |

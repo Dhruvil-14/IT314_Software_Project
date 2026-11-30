@@ -45,6 +45,7 @@ The k6 harness (`scripts/load/resq_load.js`) defines 5 profiles:
 | **Soak** | 40 | 9 m 45 s | Extended steady load to detect memory leaks and connection exhaustion. |
 
 ### Service Level Objectives (SLOs)
+
 - `http_req_failed`: $< 1.0\%$ error rate.
 - `http_req_duration{kind:public}`: $p(95) < 800\text{ ms}$.
 - `http_req_duration{kind:citizen_read}`: $p(95) < 800\text{ ms}$.
@@ -59,19 +60,23 @@ The k6 harness (`scripts/load/resq_load.js`) defines 5 profiles:
 Four explicit architectural hypotheses were evaluated against measurements:
 
 ### Hypothesis 1: Single Gunicorn Worker Concurrency
+
 - **Hypothesis**: A single worker (`WEB_CONCURRENCY=1`) would become CPU-bound and block the event loop under 300 concurrent clients.
 - **Finding**: Because FastAPI endpoints are asynchronous and execute fast non-blocking queries, a single worker on a 1.0 CPU container was able to sustain **67.9 req/s** and handle 300 VUs with $< 12\text{ ms}$ median latency once payload serialization overhead was mitigated.
 
 ### Hypothesis 2: Database Connection Pool Max Size (10)
+
 - **Hypothesis**: A hardcoded pool ceiling of 10 connections (`min_size=2, max_size=10`) would cause severe connection starvation during 300 VU spikes.
 - **Finding**: When queries are executed in fast autocommit read-only mode and do not hold open transactions, 10 connections comfortably support $> 50\text{ req/s}$ with an average utilization of 1.5–3 active connections (Little's Law: $L = \lambda W$). However, long-running write transactions or large serializations caused queueing.
 
 ### Hypothesis 3: Public Shelters Using Write Transactions (Issue #219)
+
 - **Hypothesis**: The public shelters endpoint unnecessarily wraps simple SELECT statements inside read-write transactions.
 - **Finding**: `list_public_shelters` in `backend/app/routers/public.py` utilized `with db.transaction() as conn:`. Under concurrent load, every shelter query initiated `BEGIN` and `COMMIT` round-trips, acquired PostgreSQL transaction IDs, and held pool slots across write synchronization cycles.
 - **Resolution**: Refactored to `with db.read_only() as conn:`, operating in autocommit mode without transaction overhead. Verified with unit test `test_public_shelters_uses_read_only_mode` (commit `1205d16`, Fixes #219).
 
 ### Hypothesis 4: Public Map Query Returning 1,000 Rows (Issue #220)
+
 - **Hypothesis**: `GET /api/v1/public/incidents` hardcoded `LIMIT 1000`, causing heavy JSON serialization bottlenecks.
 - **Finding**: With 3,125 verified incidents seeded, every public map fetch pulled 1,000 database rows and serialized ~250 KB of JSON payloads per request. Under 300 VUs, this saturated 100% of container CPU on Pydantic validation and JSON encoding, elevating p95 response time to **423.6 ms** (max 1,334 ms).
 - **Resolution**: Introduced a bounded query parameter `limit: Annotated[int, Query(ge=1, le=1000)] = 200`. Default map requests now fetch 200 recent verified incidents (~50 KB payload), reducing serialization overhead by 80% while allowing clients requiring full archives to specify `?limit=1000`. Verified with unit test `test_public_incidents_limit_parameter_and_bounds` (commit `6475c24`, Fixes #220).
@@ -133,6 +138,7 @@ Complete performance metrics captured across all five profiles on the optimized 
 | **Soak** (40 VUs, 10m) | 10,721 | 18.0 req/s | 0.00% | 7.9 ms | 515.2 ms | 1,498.0 ms | 435.7 ms | 493.8 ms | 480.6 ms | 87.1% | 99.46 MiB |
 
 ### Key Observations
+
 1. **Steady-State Efficiency (Smoke & Load)**: Under normal operational peak (50 VUs), all response times remain under **25 ms** with 0 errors, well within the 800 ms SLO threshold.
 2. **Spike Resilience**: When traffic surges instantly from 20 to 300 VUs, the optimized backend absorbs the surge with p95 latencies staying under **40 ms** across all user types.
 3. **Soak Stability (No Memory Leaks)**: Over 10,721 requests and 10 minutes of continuous load, backend memory utilization plateaued at **99.5 MiB** with 0% error rate, demonstrating healthy memory management and connection pool reclamation.

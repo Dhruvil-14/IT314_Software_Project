@@ -15,6 +15,7 @@ Mutation testing was executed across 15 business-critical backend modules using 
 - **Baseline Mutation Score**: **64.2%** (2,430 killed, 1,278 survived, 79 un-tested mutants).
 - **Intermediate Mutation Score**: **75.0%** (after initial targeted test additions).
 - **Final Mutation Score**: **84.7%** (**3,205 killed**, 1 timeout, **581 survived**).
+- **How the score is computed:** detected mutants ÷ all mutants, where a mutant that times out counts as detected (mutmut's rule). Final: (3,205 + 1) ÷ 3,787 = 84.66%; baseline: 2,430 ÷ 3,787 = 64.17%. The per-module table in section 4 lists the timeout under "Killed", which is why its killed column adds up to 3,206.
 - **Overall Suite Verification**: 1,294 passed tests in the mutation container, 81% combined line and branch coverage.
 
 ---
@@ -35,12 +36,14 @@ The mutation scope was targeted at security-critical, financial, state machine, 
 ## 3. Environment & Methodology
 
 ### 3.1 Test Infrastructure
+
 - **Container**: `resq_mutation` (`python:3.12-slim` running on Docker Desktop, Linux kernel 6.6).
 - **Database**: `drch_test_db` (`postgis/postgis:16-3.4` on internal network `resq_testnet`, mapped to port 55432).
 - **Runner**: `scripts/mutation_test.sh` running `mutmut run` with `mutmut export-cicd-stats`.
 - Two external tests (`tests/test_ops_scripts.py::test_backups_are_ignored_by_git` and `tests/test_security_review.py::test_every_bff_proxy_rejects_cross_site_writes`) were deselected during mutation runs as they inspect repository paths outside `backend/`.
 
 ### 3.2 Methodological Discovery: Parallel Database Isolation
+
 In an initial trial, parallel mutation workers shared a single PostGIS database. This produced an inflated baseline score of 78.8%. An unmutated parallel control run revealed **2 to 12 false test failures per run** caused by concurrent table mutations and cross-test interference, which mutmut incorrectly counted as killed mutants.
 
 **Solution (`TEST_DB_CLONE=1`)**:
@@ -53,6 +56,7 @@ We introduced per-session database cloning in `backend/tests/conftest.py`:
 - An unmutated control of **12 parallel runs (12,972 total test executions)** executed with **0 failures**, confirming that mutant kills are strictly attributable to test assertions and not concurrency noise.
 
 ### 3.3 Discovered Defect: Token Clock Skew Tolerance (Issue #214)
+
 During control runs on the expanded test suite, intermittent `401 NOT_AUTHENTICATED` errors were observed in Docker Desktop. Investigation revealed that the Docker Desktop Linux VM system clock stepped backwards by up to 1.6 seconds within a 100-second window.
 
 Because `decode_token` in `backend/app/security.py` enforced strict `iat` checking without clock tolerance, freshly minted tokens verified milliseconds later on a stepped-back clock were rejected by PyJWT.
@@ -92,16 +96,19 @@ The table below contrasts the baseline mutation score (prior to adding mutation-
 An in-depth review of the remaining 581 surviving mutants categorizes them into three distinct types:
 
 ### 5.1 Equivalent Mutants (Semantically Identical)
+
 - **SQL Keywords**: `mutmut` replaces uppercase SQL keywords with lowercase (e.g., `SELECT * ... FOR UPDATE` $\rightarrow$ `select * ... for update`). In PostgreSQL, unquoted keywords and identifiers are case-insensitive.
 - **String Encoding Formats**: Mutations such as `.encode("utf-8")` $\rightarrow$ `.encode("UTF-8")` yield byte-for-byte identical results in Python.
 - **Default Argument Fallbacks**: In `security.generate_secure_token(nbytes=32)`, replacing `secrets.token_urlsafe(nbytes)` with `secrets.token_urlsafe(None)` defaults internally to 32 bytes in Python 3.12, maintaining identical entropy.
 
 ### 5.2 Non-Contractual Human Error Messages
+
 - Multiple survivors in `uploads.py`, `resources.py`, `dispatch.py`, and `incidents.py` alter the human-readable error descriptions:
   - e.g., `raise not_found("Incident")` $\rightarrow$ `raise not_found("XXIncidentXX")` or `raise not_found(None)`.
   - The API contract specifies HTTP status codes (`404 NOT_FOUND`, `409 VERSION_CONFLICT`, `422 VALIDATION_FAILED`) and machine-readable error codes (`NOT_FOUND`, `VERSION_CONFLICT`), which existing tests assert strictly. Asserting fragile English prose strings would create brittle tests without adding functional safety.
 
 ### 5.3 Module Vulnerability: `app/services/incidents.py` (68.1%)
+
 `incidents.py` is the weakest module in the final run (74 survivors out of 232 mutants). Detailed inspection showed:
 1. **Error Detail Payload Variations**: Mutants in `check_version` altered dictionary keys such as `{"current_version": row["version"]}` $\rightarrow$ `{"XXcurrent_versionXX": ...}`.
 2. **Reopen Status Fallbacks**: In `reopen_target(previous or "", ...)`, mutations substituting default string `"XXXX"` do not alter behavior because `"XXXX"` is not present in `_REOPEN_AS` and falls back identically to `"SUBMITTED"`.
