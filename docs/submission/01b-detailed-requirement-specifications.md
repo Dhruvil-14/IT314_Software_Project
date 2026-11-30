@@ -845,11 +845,25 @@ Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.m
 | Input | Report description, each photo, the citizen's scenario; a trigger: report submitted, photo added, information reply, manual re-run or stale-job sweep |
 | Internal processing | Queue a versioned job keyed by an input hash (no duplicate job for the same input). Call the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo; collapse their classes to FLOOD, FIRE, CYCLONE and OTHER; fuse with weights 0.45 image, 0.35 text, 0.20 citizen prior. Set the confidence level (HIGH at 0.80, MEDIUM at 0.60), the margin and the agreement, and evaluate the review rules (low confidence below 0.70, low margin below 0.20, user label disagrees, text–image conflict, other or no disaster, models unavailable). Retry a failed call after 30 s, 2 min and 10 min; a sweep re-queues jobs stuck for 10 minutes. |
 | Expected output | One current `incident_classifications` row per incident: final label (or UNDETERMINED), mapped scenario, label source, confidence, review flag and reasons, and the models used |
-| Application reaction | None in v1.0: results are stored for review and analysis; no screen shows them yet, and the incident itself is never changed. |
+| Application reaction | A read-only Report classification card on the DM incident page shows the current result and earlier versions, with the review reasons. The incident itself is never changed. |
 | Success | Job COMPLETED (or DEGRADED when only some sources answered) with a stored result |
 | Failure | Classifier unavailable or invalid answer (retried, then FAILED with an error code); `CLASSIFIER_MODE=off` queues nothing; a classification error never fails the citizen's submission |
+| **v2 status** | Done (Buffer 3) |
+| **v2 note** | `GET /dm/incidents/{id}/classification`. Off by default (`CLASSIFIER_MODE`); `shadow` and `live` currently behave the same. Advisory only. |
+
+### DM-FR-30: Help-need tags on social signals
+
+| Field | Specification |
+|---|---|
+| Description | Tag each ingested social signal with the kinds of help it asks for, as advice for the dispatcher. |
+| Input | Text of a queued GNEWS or BLUESKY signal |
+| Internal processing | After the disaster classifier, send the text to the AI service `POST /analyze-needs` unless the classifier confidently says Non-Disaster. Detect the language (English, Hindi, Gujarati, Romanised Hindi or Gujarati); apply a reviewed word list in every language (negated mentions and finished rescues do not raise search-and-rescue or medical tags) and, for English, the trained model's need heads when available. Keep only the five fixed tags and map them to aid types and team capabilities. |
+| Expected output | `ai_details.needs` on the signal: tags with evidence words, aid types, team capabilities, language |
+| Application reaction | None yet in the signal queue; the tags are stored with the signal. The signal's disaster label is never changed. |
+| Success | Tags stored |
+| Failure | `AI_NEEDS_URL` not set or the service unavailable: the signal is kept without tags; `AI_NEEDS_URL` alone never starts the classification queue |
 | **v2 status** | Partial (Buffer 3) |
-| **v2 note** | Off by default (`CLASSIFIER_MODE`); `shadow` and `live` currently behave the same. Not shown to dispatchers; advisory only. |
+| **v2 note** | Measured on a Gujarat check set (test micro-F1 0.973); see `docs/ai/text-model.md`. Not yet shown to dispatchers |
 
 ### AM-FR-15: Account invitations
 
@@ -925,15 +939,15 @@ Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.m
 
 | Field | Specification |
 |---|---|
-| Description | Request another team with a required capability. |
+| Description | Request another team with a required capability and see the dispatcher's decision. |
 | Input | Dispatch, capability, note |
-| Internal processing | Create an OPEN team request; notify dispatchers. |
-| Expected output | Team request |
-| Application reaction | Show its status until decided. |
-| Success | Request queued for a decision |
-| Failure | Dispatch finished (409) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `/field/dispatches/{id}/team-requests` |
+| Internal processing | Refuse a second open request for the same capability from the same team on one dispatch; create an OPEN team request; notify dispatchers in one statement; rate-limit to 20 per hour. List the team's own requests with the decision, matched through the member who filed them, so two teams on one dispatch never see each other's requests. |
+| Expected output | Team request; list of the team's requests with status and rationale |
+| Application reaction | The field screen's Backup requests section shows each request until and after it is decided. |
+| Success | Request queued for a decision; decision visible to the team |
+| Failure | Dispatch finished (409); open request for the same capability (409 DUPLICATE_OPEN_REQUEST); rate limit (429) |
+| **v2 status** | Done (sprint S2; decision view in Buffer 3) |
+| **v2 note** | `/field/dispatches/{id}/team-requests`, `GET /field/team-requests` |
 
 ### FT-FR-05: Complete a dispatch
 
@@ -948,6 +962,20 @@ Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.m
 | Failure | Dispatch not in DISPATCHED (409) |
 | **v2 status** | Done (sprint S2) |
 | **v2 note** | `/field/dispatches/{id}/completion` |
+
+### FT-FR-06: Share team position
+
+| Field | Specification |
+|---|---|
+| Description | Let a responder share the team's position so its marker on the dispatchers' live map follows the team. |
+| Input | Latitude and longitude (opt-in Share my location button, off by default), or coordinates sent with a progress report |
+| Internal processing | Accept only inside Gujarat and only while the team has an active dispatch; move the team resource's position and set `position_updated_at`, without bumping the resource version; rate-limit to 240 per hour. Position updates are not audited one by one. |
+| Expected output | Updated team position and time |
+| Application reaction | The live-map popup shows how fresh the position is, or that a dispatcher set it by hand. |
+| Success | Marker moves |
+| Failure | Outside Gujarat (422 OUTSIDE_GUJARAT); no active dispatch (409 NO_ACTIVE_DISPATCH); rate limit (429) |
+| **v2 status** | Done (Buffer 3) |
+| **v2 note** | `POST /field/location`, migration 21 |
 
 ## 5. Non-functional requirements
 

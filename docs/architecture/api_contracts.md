@@ -341,10 +341,12 @@
 The configured scheduler targets a 15-minute cadence. Local development uses the backend poller; staging uses the GitHub Actions trigger with the backend poller disabled. `POST /api/v1/dm/ingestion/poll` starts an immediate poll for staff with `DISPATCH` or `SUPERVISOR`; `GET /api/v1/dm/ingestion/health` returns the latest run, 24-hour counts and latest error for each source that is switched on (disabled sources are left out). Both require an MFA-verified staff session. `REPLAY` is off unless `SOCIAL_REPLAY_ENABLED` is set and its rows are always marked simulated; `GNEWS` and `BLUESKY` are live text sources, off unless `NEWS_RSS_ENABLED` / `BLUESKY_SEARCH_ENABLED` is set, and their rows are marked not simulated. New GNEWS/BLUESKY rows use `DISASTER_CLASSIFIER_URL` when configured (section 8.2.1); otherwise they retain the legacy `/triage` prelabel path (section 8.1). The public alerts API returns only unexpired SACHET, GDACS or IMD alerts and includes the source and fallback flag.
 
 ### 4.1.1 Report Classification Sweep
+
 * **Path:** `POST /api/v1/internal/classification/sweep`
 * **Auth:** Header `X-Classification-Sweep-Token` or `Authorization: Bearer <CLASSIFIER_SWEEP_TOKEN>`; `401` when the token is missing, wrong or not configured.
 * **Query Parameters:** `limit` *(optional integer 1–200, default 50)*: the most queued jobs to process in this call.
 * **Response (200 OK):**
+
 ```json
 {
   "reset_count": 1,
@@ -356,6 +358,7 @@ The configured scheduler targets a 15-minute cadence. Local development uses the
 Recovers jobs left `RUNNING` for more than 10 minutes (re-queued, or `FAILED` once they have used all three attempts), then classifies due `QUEUED` jobs. Citizen submissions, information replies and photo uploads queue a job when `CLASSIFIER_MODE` is `shadow` or `live` and start it straight after the response; this endpoint, called every 15 minutes by `.github/workflows/classification-sweep.yml`, picks up anything left over. Results are advisory and stored only in `incident_classifications`; no incident field is changed. `python -m app.cli classify-pending --limit N` does the same from the command line.
 
 ### 4.1.2 Report Classification for Dispatchers
+
 * **Path:** `GET /api/v1/dm/incidents/{incident_id}/classification`
 * **Auth:** MFA-verified `DISASTER_MGMT` staff session (same guard as `/dm/incidents/{id}/ai-recommendations`).
 * **Response (200 OK):** `{"current": {...} | null, "history": [...], "advisory_notice": "..."}`. `current` is the `is_current` row, or `null` when nothing has been queued (for example `CLASSIFIER_MODE=off`); `history` lists every version, newest first. Each item has `classification_id`, `version`, `is_current`, `status`, `trigger_event`, `attempts`, `error_code`, `user_label`, `final_label`, `label_source`, `model_confidence`, `confidence_level`, `margin`, `agreement`, `human_review_required`, `review_reasons`, `mapped_scenario` (lower case, `null` when `UNDETERMINED`), `fused_probabilities`, `text_result`, `image_results`, `models_used`, the review fields (`reviewed_label`, `reviewed_at`, `reviewed_by_name`, `review_note`), `created_at` and `completed_at`.
@@ -708,6 +711,7 @@ Recovers jobs left `RUNNING` for more than 10 minutes (re-queued, or `FAILED` on
 * **Query:** `status` (`OPEN`, `APPROVED`, `DECLINED` or `ALL`, default `ALL`), `limit` (1 to 100, default 50).
 * **Purpose:** lets a responder see what happened to a backup request. The dispatcher's decision is recorded on the request; this is the only way for a field responder to read it.
 * **Response (200 OK):**
+
 ```json
 [
   {
@@ -723,6 +727,7 @@ Recovers jobs left `RUNNING` for more than 10 minutes (re-queued, or `FAILED` on
   }
 ]
 ```
+
 * **Visibility:** requests filed by any member of the caller's team, so every member of a team sees what a teammate asked, and a team never sees another team's requests, even when both teams are assigned to the same dispatch. A request whose filer's account was deleted no longer appears. A request stays visible after the dispatch completes. Open requests come first, then newest first.
 * **Privacy:** the response does not name the dispatcher who decided, and `decision_rationale` and `decided_at` are null until a decision is made.
 * **Errors:** `422` for an invalid `status` or `limit`, `401`/`403` for anyone who is not a signed-in field responder.
@@ -1145,10 +1150,12 @@ When `DISASTER_CLASSIFIER_URL` is configured, the ingestion worker sends each ne
 * **Scope:** This classifier stage determines the broad disaster class only. It does not assign priority, verify an incident, cluster signals, or dispatch resources. `Non-Disaster` remains stored with `is_disaster: false`; the field lets a later pipeline stage distinguish it from disaster candidates. All predictions are advisory.
 
 ### 8.2.2 Help-Need Tags for Ingested Text (`POST /analyze-needs`, owner: Rudra)
+
 * **Purpose:** the classifier above says *whether* a post is about a disaster; this says *what people ask for*. It tags five needs (`water`, `food`, `shelter`, `medical_help`, `search_and_rescue`) in English, Hindi, Gujarati and Romanised Hindi and Gujarati, so a dispatcher can open an aid need (DM-FR-19) or pick a team capability. It is advisory only: it never creates an aid need, an incident or a dispatch.
 * **Auth:** Optional `Authorization: Bearer <AI_TRIAGE_TOKEN>` when the worker token is configured (same as `/triage`).
 * **Request body:** `{"description": "<text, 1 to 4000 characters>"}`.
 * **Response (200 OK, always; no model file is needed):**
+
 ```json
 {
   "status": "EXPERIMENTAL_ADVISORY",
@@ -1165,6 +1172,7 @@ When `DISASTER_CLASSIFIER_URL` is configured, the ingestion worker sends each ne
   "not_trained": ["scenario", "urgency", "location", "event_time", "disaster_relevance"]
 }
 ```
+
 * **`language.label`:** `en`, `hi`, `gu`, `hi_roman`, `gu_roman` or `UNKNOWN`, decided by script and common Romanised words.
 * **Sources:** `word_list` (all five languages) or `english_model` (English posts only, when `TEXT_MODEL_DIR` holds the trained English model; it adds need heads the word list missed).
 * **Mapping (applied again by the backend, not trusted from the reply):** `water` → `WATER`, `food` → `FOOD`, `medical_help` → `MEDICAL`, `shelter` → `BLANKETS`, `search_and_rescue` → `RESCUE_GEAR` (`aid_needs.aid_type`); `medical_help` → `medical_first_aid`, `shelter` → `shelter_management`, `search_and_rescue` → `search_and_rescue` (S3-14 team capability groups).

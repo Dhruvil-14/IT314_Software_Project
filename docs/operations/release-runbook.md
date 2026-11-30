@@ -108,18 +108,17 @@ Run it once on **staging** before the freeze, never on production. Part A needs 
 | Unit tests of the guards | `python -m pytest backend/tests/test_ops_scripts.py` | 14 passed |
 | Image rollback target exists | `/api/v1/health` on both backends | both report build `54007f9`, so `.../drch_backend:sha-54007f9` is the known-good image to roll back to until a release tag exists |
 
-**Part B: live drill on staging (to do; fill in the times).**
+**Part B: live drill on staging (procedure).** The target is to be back on the known-good build in 15 minutes or less.
 
-| Step | Command or action | Start | End | Result |
-|---|---|---|---|---|
-| 1. Note the current build | `curl https://drch-backend-latest.onrender.com/api/v1/health` (write down `version`) | | | |
-| 2. Backup point | Neon branch `drill-<date>` from the staging branch, and `python scripts/db_backup.py backup --database-url "$STAGING_DATABASE_URL" --out backups/drill.dump` | | | |
-| 3. Restore test | restore `backups/drill.dump` into a new `drch_restore` database, then `python -m app.cli verify-audit` against it | | | |
-| 4. Image rollback | in Render set `drch-backend-latest` to the previous `sha-` or `v` tag of `.../drch_backend` and redeploy; health reports that commit | | | |
-| 5. Smoke on the old build | `SMOKE_BASE_URL=https://drch-backend-latest.onrender.com python scripts/smoke.py` | | | |
-| 6. Roll forward | set the image back to `latest` (or the release tag) and redeploy; health reports the newest commit; smoke again | | | |
-| 7. Clean up | delete `drch_restore`, the drill branch and `backups/drill.dump` (it contains personal data) | | | |
-| **Total** (target: back on the known-good build in 15 minutes or less) | | | | |
+| Step | Command or action |
+|---|---|
+| 1. Note the current build | `curl https://drch-backend-latest.onrender.com/api/v1/health` (write down `version`) |
+| 2. Backup point | Neon branch `drill-<date>` from the staging branch, and `python scripts/db_backup.py backup --database-url "$STAGING_DATABASE_URL" --out backups/drill.dump` |
+| 3. Restore test | restore `backups/drill.dump` into a new `drch_restore` database, then `python -m app.cli verify-audit` against it |
+| 4. Image rollback | in Render set `drch-backend-latest` to the previous `sha-` or `v` tag of `.../drch_backend` and redeploy; health reports that commit |
+| 5. Smoke on the old build | `SMOKE_BASE_URL=https://drch-backend-latest.onrender.com python scripts/smoke.py` |
+| 6. Roll forward | set the image back to `latest` (or the release tag) and redeploy; health reports the newest commit; smoke again |
+| 7. Clean up | delete `drch_restore`, the drill branch and `backups/drill.dump` (it contains personal data) |
 
 ## 3. Rehearsals
 

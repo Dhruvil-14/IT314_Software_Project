@@ -136,7 +136,7 @@ guide. Browser requests go through BFF proxies that attach the session token and
 
 | Area | Evidence |
 |---|---|
-| Automated tests | 2,148 backend tests (818 of them need PostGIS and run in CI); 570 AI-service tests; mutation testing of 15 critical modules (84.7% of 3,787 mutants killed); static analysis report; 21 Playwright tests in 11 e2e specs (citizen reply, three scenarios, donation receipts, keyboard flow, language selector, navigation, alerts, password reset, layout); AI-service tests; all run in CI |
+| Automated tests | 2,432 backend tests (987 of them need PostGIS), all passing, with 95.96% statement and 89.15% branch coverage; 642 AI-service tests (93.3% branch coverage); 37 Playwright tests in 11 specs (citizen reply, three scenarios, donation receipts, keyboard flow, language selector, navigation, alerts, password reset, layout); mutation testing of 15 critical modules (84.7% of 3,787 mutants detected); static analysis report; all run in CI. Measured 30 Nov 2026; details in [unit-testing.md](../quality/unit-testing.md) |
 | Smoke test | `scripts/smoke.py` (register, report, verify, public map) is run by CI against a local stack and by CD against staging |
 | Scenario test (S3-01) | `scripts/scenario_run.py` drives the cyclone scenario from citizen report to closure over HTTP and can repeat it (`--runs 3`) against staging |
 | Load test (S3-13) | [load-test.md](../quality/load-test.md) |

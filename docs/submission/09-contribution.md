@@ -2,7 +2,7 @@
 
 Group 30. **Group leader: Siddh.**
 
-This document records what each member delivered. Every item is taken from the member's own commits merged into `main` (`git log main --no-merges --author=<identity>`, read on 25 Nov 2026), grouped by area, together with the sprint tasks the member owned in the [sprint plan](../project/sprints/Sprint-Member-Wise.pdf). Work that exists only on a branch not merged into `main` is marked as such. Commit subjects and dates are in the repository history and can be shown in the viva.
+This document records what each member delivered. Every item is taken from the member's own commits merged into `main` (`git log main --no-merges --author=<identity>`, read on 30 Nov 2026), grouped by area, together with the sprint tasks the member owned in the [sprint plan](../project/sprints/Sprint-Member-Wise.pdf). Work that exists only on a branch not merged into `main` is marked as such. Commit subjects and dates are in the repository history and can be shown in the viva.
 
 ## 1. Team
 
@@ -91,6 +91,7 @@ This document records what each member delivered. Every item is taken from the m
   - OpenAPI contract and role-leak tests.
   - Citizen, public and incident-stage tests.
   - API documentation for each feature; ER diagram generator; final report assembly.
+- **Field (Buffer 3, PR #205):** backup-request decisions shown to the filing team only, one open request per capability and a rate limit; opt-in team position sharing on the live map with migration 21; the dispatcher notification fan-out became one statement.
 
 ### 2.3 Nisarg
 
@@ -176,6 +177,8 @@ This document records what each member delivered. Every item is taken from the m
   - Mutation testing of 15 business-critical backend modules with `mutmut` (3,787 mutants; score raised from 64.2% to 84.7%), with targeted tests that kill surviving mutants and the `scripts/mutation_test.sh` runner.
   - Static testing report and stricter CI lint rules (likely-bug, async, datetime and pylint-error checks).
 - **Robustness (Buffer 3):** blocking database work moved off async handlers into a worker thread; a failed best-effort statement no longer breaks the caller's transaction; plain-text output of the audit verification.
+- **Testing reports (Buffer 3, PRs #221, #223):** unit and white-box, system and black-box, GUI and non-functional testing reports with unit coverage suites; k6 load-testing harness (smoke, load, stress, spike, soak) and performance report.
+- **Performance (Buffer 3):** bounded `limit` on the public incidents endpoint (default 200); read-only connection for shelters.
 - **Docs:** dispatcher and public site guide.
 
 ### 2.7 Dhruv
@@ -211,6 +214,7 @@ This document records what each member delivered. Every item is taken from the m
   - Live social-signal pipeline; connection of live signals to the disaster classifier.
 - **AI:** English crisis text analysis v1 (`/analyze-text`), with a Bandit-clean implementation.
 - **Security hardening (PR #204, Buffer 3):** adversarial signal set and sanitisation, including stripping invisible characters before tag and link filters; container security package updates; review findings F-7 and F-8 recorded.
+- **AI (Buffer 3, PR #222):** help-need tags in five languages at `/analyze-needs`, stored on GNEWS and BLUESKY signals, with a Gujarat check set and evaluation; read-only fusion-v2 Report classification card for dispatchers.
 - **Tests:** CAP regression fixtures.
 
 ### 2.9 Neeti

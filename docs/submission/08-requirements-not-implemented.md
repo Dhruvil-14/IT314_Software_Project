@@ -1,6 +1,6 @@
 # ResQ: Requirements Not Completed or Not Implemented
 
-Group 30, as of 29 Nov 2026 (v1.0 release candidate). This document lists every requirement from [01-requirements-srs-v2.md](01-requirements-srs-v2.md) and every story from [03-user-stories-backlog.md](03-user-stories-backlog.md) that is **not built** (Backlog) or **only partly built** (Partial). For each one it gives the reason and what is left. Of 67 functional requirements, 46 are done, 15 partial and 6 not built. Of 139 stories, 97 are done, 31 partial and 11 not built.
+Group 30, as of 30 Nov 2026 (v1.0 release candidate). This document lists every requirement from [01-requirements-srs-v2.md](01-requirements-srs-v2.md) and every story from [03-user-stories-backlog.md](03-user-stories-backlog.md) that is **not built** (Backlog) or **only partly built** (Partial). For each one it gives the reason and what is left. Of 69 functional requirements, 48 are done, 15 partial and 6 not built. Of 141 stories, 99 are done, 31 partial and 11 not built.
 
 ## 1. Not implemented (Backlog)
 
@@ -25,7 +25,7 @@ Group 30, as of 29 Nov 2026 (v1.0 release candidate). This document lists every 
 | NU-FR-14 (Opt) Data export / deletion | Account deletion | Personal-data export (US-N20, US-N36) |
 | DM-FR-10 Inter-agency communication | Agency messages and their status events are recorded by staff; agency directory | Actual delivery to agencies (email or webhook) and their replies (US-D14, US-X01) |
 | DM-FR-13 Aid allocation | DM needs, verification, allocation and delivery events | Citizen intake (see NU-FR-10) |
-| DM-FR-29 Multi-modal report classification (fusion-v2) | Pipeline, job queue with retries, stale-job sweep (workflow every 15 minutes), CLI and stored results with review reasons | Turn it on (`CLASSIFIER_MODE`, off by default) and show the result and review reasons to dispatchers; until then nothing reads `incident_classifications` |
+| DM-FR-30 Help-need tags on social signals | `/analyze-needs` in five languages; tags stored on GNEWS and BLUESKY signals with aid types and team capabilities | Show the tags in the signal queue (US-D51); a blind, native-speaker-labelled test set for Hindi and Gujarati |
 | DM-FR-28 Photo analysis | Endpoint, audit and UI; classifier trained (accuracy 0.839, macro-F1 0.815), merged with PR #186 and hosted on Render | Before turning it on: host the service under a project-owned account, require a bearer token, confirm uploads are not stored or logged, record the dataset licence; then set `AI_IMAGE_SERVICE_URL` (defect D-07) |
 | DM-FR-05 AI triage, trained model | Rules baseline behind guardrails, human decision recorded; the model loader is ready (`TRIAGE_MODEL_DIR`) | A text model trained on our labelled three-scenario data reaching macro-F1 ≥ 0.75: dataset of ≥ 600 labelled items (S1-10), baselines (S1-12), model (S2-05), error analysis (S3-05), LLM decision numbers (S3-07) (defect D-08) |
 | DM-FR-04 Duplicate scoring | `rules+text` score with an explanation | ≥ 100 labelled pairs and tuned weights, with precision ≥ 0.80 measured (S2-07, D-09) |
@@ -44,11 +44,10 @@ Group 30, as of 29 Nov 2026 (v1.0 release candidate). This document lists every 
 | AM-NFR-11 Compliance | Simulated data, sandbox payments and AI output are labelled | Formal data-protection and payment compliance review (US-A27) |
 | AM-NFR-15 Traceability | FR → story → sprint (this document set) | Story → test-case links, delivered with the testing documents (US-A31) |
 
-## 3. Release and process items open on 29 Nov 2026
+## 3. Release and process items open on 30 Nov 2026
 
-| Item | Status on 29 Nov 2026 | Reference |
+| Item | Status on 30 Nov 2026 | Reference |
 |---|---|---|
-| Testing documents (unit and white-box with coverage, black-box and acceptance, GUI, mutation, non-functional) | Prepared as a separate document set | — |
 | Two demo rehearsals recorded in the demo script, with no open P0 defect | Scheduled for Buffer 3 | S3-15, D-11 |
 | Scenario runner executed three times against staging; timed clean deploy | Runner done; repeated runs scheduled | S3-12, D-11 |
 | Release tags `v1.0.0-rc1` and `v1.0.0`; production pinned to the version image | Scheduled for Buffer 3 | S3-18 |

@@ -36,7 +36,7 @@ Verified incidents appear on a public map without any personal data.
 |---|---|---|
 | C1 | **A fourth role, Field Responder (`FIELD_TEAM`), was added.** v1 had exactly three roles, and staff recorded every acknowledgement on behalf of the field team. | The dispatch loop needed the people on the ground to acknowledge and report progress themselves. A field account sees only its own team's dispatches. External agencies still have no login. |
 | C2 | Geography fixed to **Gujarat**. Each report is checked against PostGIS state and district boundaries, and its district is stored. | v1 had no geographic limit. The project was narrowed to a single state for real alert feeds and realistic seed data. |
-| C3 | **New FRs:** public map, external alert and signal ingestion, team recommendations, team requests, shelters, incident notes, staff invitations, Google sign-in, multilingual citizen UI (English, Hindi, Gujarati), CSV exports, session refresh and revocation. | These were built during Sprints 1–3 (section 3.4). |
+| C3 | **New FRs:** public map, external alert and signal ingestion, team recommendations, team requests, shelters, incident notes, staff invitations, Google sign-in, multilingual citizen UI (English, Hindi, Gujarati), CSV exports, session refresh and revocation, multi-modal report classification, help-need tags on signals, team position sharing. | These were built during Sprints 1–3 (section 3.4). |
 | C4 | Physical-aid registration by citizens (NU-FR-10) moved to the backlog. Only the DM side (needs, verification, allocation, delivery) was built. | Time; priority was given to the core incident and dispatch loop. |
 | C5 | Configurable notification channels (AM-FR-09), moderation policy (AM-FR-12) and versioned configuration with rollback (AM-FR-03) were **simplified**. Settings are environment variables and code constants instead of admin screens. | Time; risk is low for a single deployment. |
 | C6 | The plan changed from five two-week sprints to **Sprint 0 plus three one-week sprints, each followed by a buffer**. | The course calendar. See [04-sprint-details.md](04-sprint-details.md). |
@@ -99,7 +99,8 @@ Verified incidents appear on a public map without any personal data.
 | **DM-FR-26** (New) | Export incidents and dispatches as CSV. | Done | S3 | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
 | **DM-FR-27** (New) | Run an ingestion poll on demand and see ingestion health. | Done | S2 | `/dm/ingestion/health`, `/poll` |
 | **DM-FR-28** (New) | Optional photo analysis by the image classifier (advisory). | Partial | S3 | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
-| **DM-FR-29** (New) | Classify every report with the multi-modal fusion-v2 pipeline: the text classifier, the image classifier on each photo and the citizen's chosen scenario are fused (weights 0.45 image, 0.35 text, 0.20 citizen) into a label, a confidence level and human-review reasons. Re-run when a photo is added or the citizen replies. Advisory only. | Partial | Buffer 3 | `app/services/classification/`, migration 20 `incident_classifications`, `CLASSIFIER_MODE` (`off` by default, `shadow`, `live`), stale-job sweep `POST /api/v1/internal/classification/sweep` and CLI `classify-pending`. Results are stored only; no screen shows them yet |
+| **DM-FR-29** (New) | Classify every report with the multi-modal fusion-v2 pipeline: the text classifier, the image classifier on each photo and the citizen's chosen scenario are fused (weights 0.45 image, 0.35 text, 0.20 citizen) into a label, a confidence level and human-review reasons. Re-run when a photo is added or the citizen replies. Advisory only. | Done | Buffer 3 | `app/services/classification/`, migration 20 `incident_classifications`, `CLASSIFIER_MODE` (`off` by default, `shadow`, `live`), stale-job sweep `POST /api/v1/internal/classification/sweep` and CLI `classify-pending`; read-only Report classification card on the DM incident page (`GET /dm/incidents/{id}/classification`) |
+| **DM-FR-30** (New) | Tag each ingested social signal (GNEWS, BLUESKY) with advisory help needs (water, food, shelter, medical help, search and rescue) in English, Hindi, Gujarati and Romanised Hindi and Gujarati, with the evidence words. Advisory only. | Partial | Buffer 3 | AI service `POST /analyze-needs`; ingestion stores the tags in `ai_details.needs`, mapped to aid types and team capabilities, when `AI_NEEDS_URL` is set. Not yet shown in the signal queue |
 
 ### 3.3 Application Management (administrator), AM-FR
 
@@ -129,18 +130,19 @@ Verified incidents appear on a public map without any personal data.
 | FT-FR-01 | Sign in (invited account, MFA) and see only the dispatches assigned to my own team. | Done | S2 | `require_field`, `FieldPrincipal`, `GET /field/assignments` |
 | FT-FR-02 | Acknowledge or reject a dispatch (a rejection needs a reason). | Done | S2 | `/field/dispatches/{id}/acknowledgement`, `/rejection` |
 | FT-FR-03 | Report progress: EN_ROUTE, ON_SCENE, DELAYED. | Done | S2 | `/field/dispatches/{id}/progress` |
-| FT-FR-04 | Request backup with a required capability. | Done | S2 | `/field/dispatches/{id}/team-requests` |
+| FT-FR-04 | Request backup with a required capability and see the dispatcher's decision. | Done | S2, Buffer 3 | `/field/dispatches/{id}/team-requests`; `GET /field/team-requests` (own team only, one open request per capability) |
 | FT-FR-05 | Complete a dispatch. Its resources are released. | Done | S2 | `/field/dispatches/{id}/completion` |
+| FT-FR-06 | Share the team's position on the dispatchers' live map while the team has an active dispatch (opt-in, inside Gujarat only). | Done | Buffer 3 | `POST /field/location`; migration 21 `resources.position_updated_at`; position freshness on the live map |
 
 ### 3.5 Summary
 
 | Group | Total | Done | Partial | Backlog |
 |---|---|---|---|---|
 | NU-FR (15 + 2 new) | 17 | 11 | 4 | 2 |
-| DM-FR (20 + 9 new) | 29 | 25 | 4 | 0 |
+| DM-FR (20 + 10 new) | 30 | 26 | 4 | 0 |
 | AM-FR (14 + 2 new) | 16 | 5 | 7 | 4 |
-| FT-FR (new) | 5 | 5 | 0 | 0 |
-| **Total** | **67** | **46** | **15** | **6** |
+| FT-FR (new) | 6 | 6 | 0 | 0 |
+| **Total** | **69** | **48** | **15** | **6** |
 
 ## 4. Non-functional requirements
 

@@ -1,6 +1,6 @@
 # ResQ: User Stories and Product Backlog (v6, final)
 
-Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xlsx* (119 stories, 16 epics) brought up to date with what was built. It adds the stories for work that came after the mid-evaluation, which gives **139 stories in 18 epics**. Each story is written as a card: the front holds the user story, and the back holds the acceptance criteria. Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md); sprint codes refer to [04-sprint-details.md](04-sprint-details.md).
+Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xlsx* (119 stories, 16 epics) brought up to date with what was built. It adds the stories for work that came after the mid-evaluation, which gives **141 stories in 18 epics**. Each story is written as a card: the front holds the user story, and the back holds the acceptance criteria. Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md); sprint codes refer to [04-sprint-details.md](04-sprint-details.md).
 
 **Status:** **Done** means implemented and deployed. **Partial** means the core is done and the gap is in the note and in [08-requirements-not-implemented.md](08-requirements-not-implemented.md). **Backlog** means not built.
 
@@ -10,16 +10,16 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 
 | Status | Stories |
 |---|---|
-| Done | 97 |
+| Done | 99 |
 | Partial | 31 |
 | Backlog | 11 |
-| **Total** | **139** |
+| **Total** | **141** |
 
 | Delivered in | S0 | S1 | S2 | S3 | Buffer 3 |
 |---|---|---|---|---|---|
-| Done + Partial stories | 27 | 17 | 36 | 46 | 1 |
+| Done + Partial stories | 27 | 17 | 36 | 46 | 3 |
 
-1 Partial story has no sprint (`—`), because it is met only by configuration, not by a feature built in a sprint. The Done + Partial row above therefore adds up to 127 of 128.
+1 Partial story has no sprint (`—`), because it is met only by configuration, not by a feature built in a sprint. The Done + Partial row above therefore adds up to 129 of 130.
 
 ## 2. Backlog by epic
 
@@ -30,7 +30,7 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | E03 | Abuse Protection & Content Safety | 8 | 2 | 5 | 1 |
 | E04 | Incident Reporting, Tracking & Reporter Privacy | 13 | 10 | 1 | 2 |
 | E05 | Verification & Staff Dashboard | 6 | 6 | 0 | 0 |
-| E06 | AI-Assisted Triage & Prioritisation | 7 | 6 | 1 | 0 |
+| E06 | AI-Assisted Triage & Prioritisation | 7 | 7 | 0 | 0 |
 | E07 | Resources & Operational Map | 3 | 3 | 0 | 0 |
 | E08 | Dispatch & Agency Coordination | 15 | 12 | 3 | 0 |
 | E09 | Donations & Payments | 12 | 10 | 2 | 0 |
@@ -41,8 +41,8 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | E14 | Resilience, Performance & Operations | 13 | 7 | 5 | 1 |
 | E15 | Usability, Accessibility & Compatibility | 6 | 3 | 3 | 0 |
 | E16 | Data Lifecycle & Privacy Rights | 5 | 0 | 3 | 2 |
-| E17 | Field Team Operations (new) | 5 | 5 | 0 | 0 |
-| E18 | External Alerts & Signal Ingestion (new) | 4 | 4 | 0 | 0 |
+| E17 | Field Team Operations (new) | 6 | 6 | 0 | 0 |
+| E18 | External Alerts & Signal Ingestion (new) | 5 | 4 | 1 | 0 |
 
 ## 3. Story cards
 
@@ -132,7 +132,7 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | US-D34 | As a Disaster Management staff member, I want to see AI factors, uncertainty and version metadata, so that I can judge whether to trust a recommendation. | • Factors are understandable.<br>• Out-of-scope suggestions are flagged. | DM-FR-05 | S3 | S2 | Done |  |
 | US-D35 | As a Disaster Management staff member, I want to be sure critical decisions cannot be finalised by AI alone, so that a human stays accountable. | • Workflow blocks AI-only finalisation.<br>• Negative tests pass. | DM-FR-05 | S3 | S0 | Done |  |
 | US-X09 | As the AI triage service, I want to provide advisory classification with confidence, so that staff can triage faster. | • Low confidence or outage is marked uncertain.<br>• Manual triage continues when AI is unavailable. | DM-FR-05, DM-FR-04 | S3 | S1 | Done |  |
-| US-D50 *(new)* | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — (new) | Buffer 3 | Partial | built and stored; off by default (`CLASSIFIER_MODE`); no screen shows it yet |
+| US-D50 *(new)* | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — (new) | Buffer 3 | Done | read-only card on the DM incident page; off by default (`CLASSIFIER_MODE`) |
 
 ### E07: Resources & Operational Map
 
@@ -263,8 +263,9 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | US-F01 *(new)* | As a Field Responder, I want to see only my own team's assignments, so that I act on the right dispatches. | • Only dispatches of my team are listed.<br>• Another team's dispatch answers 404. | FT-FR-01 | — (new) | S2 | Done |  |
 | US-F02 *(new)* | As a Field Responder, I want to acknowledge or reject a dispatch, so that the dispatcher knows whether we are coming. | • Acknowledgement moves REQUESTED → ACKNOWLEDGED.<br>• Rejection needs a reason and releases resources.<br>• A late report on a finished dispatch is refused and audited. | FT-FR-02 | — (new) | S2 | Done |  |
 | US-F03 *(new)* | As a Field Responder, I want to report EN_ROUTE, ON_SCENE and DELAYED, so that the incident timeline shows real progress. | • EN_ROUTE moves the dispatch to DISPATCHED.<br>• Each event is stored with time and author. | FT-FR-03 | — (new) | S2 | Done |  |
-| US-F04 *(new)* | As a Field Responder, I want to request backup with a capability, so that the dispatcher can send more help. | • The request is OPEN until a dispatcher approves or declines it with a rationale. | FT-FR-04, DM-FR-23 | — (new) | S2 | Done |  |
+| US-F04 *(new)* | As a Field Responder, I want to request backup with a capability, so that the dispatcher can send more help. | • The request is OPEN until a dispatcher approves or declines it with a rationale.<br>• The team sees its own requests and each decision, never another team's (Buffer 3). | FT-FR-04, DM-FR-23 | — (new) | S2 | Done |  |
 | US-F05 *(new)* | As a Field Responder, I want to complete a dispatch, so that resources are freed for other incidents. | • COMPLETED releases all resource assignments. | FT-FR-05 | — (new) | S2 | Done |  |
+| US-F06 *(new)* | As a Field Responder, I want to share my team's position while we are on a dispatch, so that dispatchers see where we are. | • Off by default; sharing is opt-in.<br>• Accepted only inside Gujarat and only during an active dispatch.<br>• The live map shows how fresh the position is. | FT-FR-06 | — (new) | Buffer 3 | Done |  |
 
 ### E18: External Alerts & Signal Ingestion (new)
 
@@ -274,3 +275,4 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | US-D48 *(new)* | As a dispatcher, I want to see ingestion health and poll on demand, so that I can trust the alerts feed. | • Last run, status and counts per source<br>• a poll respects the run lock. | DM-FR-27 | — (new) | S2 | Done |  |
 | US-D49 *(new)* | As a dispatcher, I want related signals grouped with an explanation, so that one event is not handled several times. | • Score uses distance, time, wording and label<br>• advisory only. | DM-FR-21 | — (new) | S3 | Done |  |
 | US-X11 *(new)* | As the SACHET alert feed, I want my CAP alerts stored with their source, so that official warnings reach dispatchers and the public map. | • Fallback rows are labelled is_fallback<br>• every ingestion run is recorded. | DM-FR-21 | — (new) | S2 | Done |  |
+| US-D51 *(new)* | As a dispatcher, I want each social signal tagged with the help it asks for, so that I can match it to aid and team capabilities. | • Five fixed tags with evidence words, in five languages.<br>• Negated mentions do not raise rescue or medical tags.<br>• Advisory only; the signal label never changes. | DM-FR-30 | — (new) | Buffer 3 | Partial | tags stored with the signal; not yet shown in the signal queue |

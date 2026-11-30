@@ -28,12 +28,25 @@ The mid-evaluation SRS, story workbook, planning report and ER diagram are kept 
 
 ## 4. UI/UX
 
-The UI was designed directly in code rather than in a separate wireframe tool. The screens are described page by page in the user guides:
+The final brand identity and logo components were designed in Canva and Figma, while UI screens and interactive components were implemented directly in code (Next.js App Router + Tailwind CSS) rather than in a separate wireframing tool:
 
-- [Citizen and field guide](../guides/frontend-citizen-field-guide.md): sign-up and sign-in, report form, My reports, donations, field app.
-- [Dispatcher and public portal guide](../guides/frontend-dispatcher-public-guide.md): public map, DM console pages, admin console.
-- Brand assets: `frontend/public/logo*.svg`, `frontend/src/app/icon.svg`.
-- Design-system primitives: `frontend/src/components/ui.tsx`, `badges.tsx`.
+- **Final Logo & Component Kit (Canva):** https://canva.link/ucvxbga9eozfcsq
+- **Logo Designs & Explorations (Figma):** https://www.figma.com/design/OUYiCRN7i2qyhmIMtEB4nu/Untitled?node-id=2-28&t=JC7crLJumqo4O0KE-1
+- **Exported SVG Assets in Repo:** `frontend/public/logo.svg`, `frontend/public/logo-dark.svg`, `frontend/public/logo-symbol.svg`, `frontend/src/app/icon.svg`
+- **Page-by-Page Screen Guides:**
+  - [Citizen and field guide](../guides/frontend-citizen-field-guide.md): sign-up and sign-in, report form, My reports, donations, field app.
+  - [Dispatcher and public portal guide](../guides/frontend-dispatcher-public-guide.md): public map, DM console pages, admin console.
+
+### Component inventory (`frontend/src/components/`)
+
+| Module / Area | Key Components | Purpose |
+|---|---|---|
+| Design System & Navigation | `ui.tsx`, `badges.tsx`, `charts.tsx`, `Brand.tsx`, `navigation/UnifiedSiteHeader.tsx` | Shared buttons, cards, severity/status badges, analytics charts, brand logo rendering, and role-aware header |
+| Auth & Internationalisation | `auth/AuthShell.tsx`, `auth/SessionProvider.tsx`, `auth/AuthenticatorQr.tsx`, `auth/LanguageSelector.tsx`, `GoogleSignInButton.tsx` | Shared session context, TOTP MFA QR setup, English/Hindi/Gujarati language switcher, and Google sign-in |
+| Citizen Portal | `role-views/CitizenDashboardView.tsx`, `citizen/ReportPhotoPicker.tsx`, `citizen/EvidencePhotoField.tsx`, `citizen/InformationRequestReply.tsx`, `citizen/NotificationBell.tsx`, `ReportPhotos.tsx` | Incident dashboard, validated photo evidence upload, DM info-request reply flow, and notification alerts |
+| Public Map & Information | `map/PublicMap.tsx`, `public/PublicPage.tsx` | Gujarat-locked interactive Leaflet map (with 4-decimal redacted coordinates) and public safety/updates layout |
+| Disaster Management (`/dm`) | `dm/LiveOperationsLayer.tsx`, `dm/AlertsDrawer.tsx`, `dm/RelatedSignalsPanel.tsx`, `dm/ScenarioWalkthrough.tsx` | Live incident/dispatch operations overlay, NDMA SACHET alerts drawer, signal matching suggestions, and walkthroughs |
+| Staff & Administration | `staff/AccountsDirectory.tsx`, `staff/InviteAccountDialog.tsx`, `staff/PendingInvitations.tsx`, `staff/PermissionChips.tsx`, `staff/PermissionEditor.tsx`, `staff/BulkActionBar.tsx`, `staff/NeedsAttention.tsx`, `staff/AdminNav.tsx` | Staff account management, invitations, granular DM permission toggling (`DISPATCH`, `CLOSURE`, `MODERATOR`, etc.), and queue oversight |
 
 ## 5. AI artifacts
 

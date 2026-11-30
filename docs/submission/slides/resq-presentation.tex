@@ -1,0 +1,397 @@
+% ResQ: IT314 final presentation (Group 30).
+% Slides S1-S10 follow the order the course requires; the backup slides after S10 support the viva.
+% Build: latexmk -pdf resq-presentation.tex   (or run pdflatex twice)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% ---------------------------------------------------------------- measured figures (update in one place)
+\newcommand{\MeasuredOn}{30 Nov 2026}
+\newcommand{\BackendTests}{2,432}
+\newcommand{\BackendDbTests}{987}
+\newcommand{\BackendStmtCov}{96.0\%}
+\newcommand{\BackendBranchCov}{89.2\%}
+\newcommand{\AiTests}{642}
+\newcommand{\AiStmtCov}{96.3\%}
+\newcommand{\AiBranchCov}{93.3\%}
+\newcommand{\GuiTests}{37}
+\newcommand{\GuiSpecs}{11}
+\newcommand{\MutationScore}{84.7\%}
+\newcommand{\Mutants}{3,787}
+
+% ---------------------------------------------------------------- theme (ResQ brand colours)
+\definecolor{navy}{HTML}{0C4A75}
+\definecolor{sky}{HTML}{38BDF8}
+\definecolor{alert}{HTML}{DC2626}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{mist}{HTML}{EEF6FC}
+\definecolor{okgreen}{HTML}{15803D}
+\definecolor{amber}{HTML}{B45309}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{subtitle}{fg=ink}
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamercolor{block body}{bg=mist}
+\setbeamercolor{alerted text}{fg=alert}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{itemize item}{\textcolor{navy}{\small$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\textcolor{sky}{\small$\bullet$}}
+\setbeamertemplate{enumerate item}{\textcolor{navy}{\bfseries\insertenumlabel.}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.2ex,leftskip=1.2em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[sky] (current page.north west) ++(0,-3.6ex) rectangle ++(\paperwidth,-0.35ex);
+  \end{tikzpicture}%
+}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.2ex,dp=0.9ex,leftskip=1.2em]{normal text}%
+      \color{gray}\scriptsize ResQ \textbullet\ IT314 Group 30
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.2ex,dp=0.9ex,rightskip=1.2em]{normal text}%
+      \hfill\color{gray}\scriptsize \insertframenumber
+    \end{beamercolorbox}}%
+}
+
+\newcommand{\slidetag}[1]{\hfill{\color{sky}\scriptsize\bfseries #1}}
+\newcommand{\pill}[2]{\tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=2pt,inner sep=2pt,font=\scriptsize\bfseries](t){#2};}
+
+\title{\Huge\bfseries\textcolor{navy}{Res}\textcolor{alert}{Q}}
+\subtitle{Disaster Response Coordination Hub for Gujarat}
+\author{Group 30 \\[0.3em] \small Leader: Siddh \quad\textbullet\quad Zalak, Nisarg, Shlok, Janvi, Tanishq, Dhruv, Rudra, Neeti, Dhruvil}
+\institute{IT314 Software Engineering, Autumn 2026--27}
+\date{December 2026}
+
+\begin{document}
+
+% ================================================================ S1
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[navy] (current page.south west) rectangle ([yshift=1.25cm]current page.south east);
+    \fill[sky] ([yshift=1.25cm]current page.south west) rectangle ([yshift=1.35cm]current page.south east);
+    \node[anchor=south west,text=white,font=\scriptsize,align=left] at ([xshift=1.2em,yshift=0.2cm]current page.south west)
+      {Live: \texttt{https://it-314-software-project.vercel.app/}\\[0.15em]
+       Code: \texttt{https://github.com/Siddhcreator-1706/IT314\_Software\_Project}};
+    \node[anchor=south east,text=sky,font=\scriptsize\bfseries] at ([xshift=-1.2em,yshift=0.2cm]current page.south east) {S1};
+  \end{tikzpicture}
+  \vspace{-1.5em}
+  \titlepage
+  \vspace{-2.2em}
+  \begin{center}
+    \small Citizens report \textbullet\ dispatchers verify and dispatch \textbullet\ field teams respond \textbullet\ the public stays informed\\[0.2em]
+    \scriptsize\color{gray} Cyclone \textbullet\ Industrial fire \textbullet\ Urban flooding
+  \end{center}
+\end{frame}
+
+% ================================================================ S2
+\begin{frame}{Group leader and task assignment \slidetag{S2}}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.30\textwidth}
+      \begin{block}{Group leader}
+        \textbf{Siddh}\\[0.2em]
+        Tech lead, integration and release owner, CI/CD
+      \end{block}
+      \vspace{0.4em}
+      \scriptsize
+      Work was split by module with one owner each; every change went through a pull request reviewed against the PR template and the CI quality gate.\\[0.4em]
+      Full record: contribution document (09).
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabularx}{\linewidth}{@{}l X@{}}
+        \toprule
+        \textbf{Member} & \textbf{Main responsibility} \\
+        \midrule
+        Zalak   & Authentication and MFA, citizen backend, administration console, field backup and position sharing \\
+        Nisarg  & Field-team backend, dispatch state machine, team recommendations, geo \\
+        Shlok   & Disaster Management module, payments and donations, signal promotion \\
+        Janvi   & Citizen and field frontend, accessibility, shared navigation \\
+        Tanishq & Database schema, public site, dispatcher UI, security fixes, testing reports \\
+        Dhruv   & QA and test lead: test harness, smoke and scenario runners, defect list \\
+        Rudra   & Alert and signal ingestion, English text analysis, help-need tags \\
+        Neeti   & AI lead, session security, documentation \\
+        Dhruvil & Image and multilingual text classifiers, fusion-v2 report classification \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================ S3
+\begin{frame}{Objectives \slidetag{S3}}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.45em}
+        \item Let citizens \textbf{report} cyclone, industrial-fire and urban-flooding incidents in Gujarat and follow them to closure.
+        \item Give dispatchers \textbf{one console} to verify, prioritise, dispatch and close, with every decision made and recorded by a human.
+        \item Close the loop with \textbf{field teams} in real time: acknowledge, progress, backup, position, completion.
+        \item Keep the \textbf{public} informed without exposing personal data: verified map, alerts, shelters, safety guidance.
+        \item Build it as a \textbf{production-style system}: tested, secured, audited and continuously deployed.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{block}{Design rules}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{0.2em}
+          \item AI is advisory only; it never verifies, prioritises or dispatches
+          \item Every state change is written to a SHA-256 hash-chained audit log
+          \item Public coordinates rounded to 4 decimals; no reporter data
+          \item Simulated feeds and sandbox payments are labelled
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================ S4
+\begin{frame}{Milestones \slidetag{S4}}
+  \centering
+  \begin{tikzpicture}[x=0.155cm,y=1cm,
+      sprint/.style={fill=navy,text=white,font=\scriptsize\bfseries,minimum height=0.62cm,inner sep=1pt,anchor=west},
+      buffer/.style={fill=sky!60,text=ink,font=\scriptsize,minimum height=0.62cm,inner sep=1pt,anchor=west},
+      lbl/.style={font=\scriptsize,text width=2.55cm,align=left,anchor=north west}]
+    % day 0 = 11 Sep; widths in days (scaled)
+    \draw[gray!60,line width=0.6pt] (0,0) -- (83,0);
+    \node[sprint,minimum width=49*0.155cm] at (0,0) {Sprint 0 \; 11 Sep -- 29 Oct};
+    \node[sprint,minimum width=6*0.155cm] at (49,0) {S1};
+    \node[buffer,minimum width=2*0.155cm] at (55,0) {};
+    \node[sprint,minimum width=6*0.155cm] at (57,0) {S2};
+    \node[buffer,minimum width=2*0.155cm] at (63,0) {};
+    \node[sprint,minimum width=8*0.155cm] at (65,0) {S3};
+    \node[buffer,minimum width=11*0.155cm] at (73,0) {Buffer 3};
+    \node[lbl] at (0,-0.55) {\textbf{Sprint 0} (11 Sep -- 29 Oct)\\SRS, 119 stories, schema, CI/CD, staff MFA, DM core, mid-evaluation};
+    \node[lbl] at (24,-0.55) {\textbf{Sprint 1} (30 Oct -- 4 Nov)\\Real core loop: report $\rightarrow$ verify $\rightarrow$ public map};
+    \node[lbl] at (41,-0.55) {\textbf{Sprint 2} (7 -- 12 Nov)\\Field teams, recommendations, AI triage, ingestion, donations};
+    \node[lbl] at (58,-0.55) {\textbf{Sprint 3} (15 -- 22 Nov)\\Payment hardening, sessions, admin console, security review, load test};
+    \node[lbl,text width=2.9cm] at (75,-0.55) {\textbf{Buffer 3} (23 Nov -- 3 Dec)\\Report classification, help-need tags, position sharing, testing reports, release};
+  \end{tikzpicture}
+
+  \vspace{1.6cm}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+     & Sprint 0 & Sprint 1 & Sprint 2 & Sprint 3 & Buffer 3 \\
+    \midrule
+    Stories delivered (Done + Partial) & 27 & 17 & 36 & 46 & 3 \\
+    \bottomrule
+  \end{tabular}\\[0.3em]
+  \scriptsize\color{gray} Buffers 1 (5--6 Nov) and 2 (13--14 Nov) absorbed integration and fixes after each sprint.
+\end{frame}
+
+% ================================================================ S5
+\begin{frame}{Use-case diagram and backlog by sprint \slidetag{S5}}
+  \begin{columns}[T]
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{../diagrams/png/use-case.png}\\
+      \scriptsize Five human actors, four external systems (full size in documents 02 and 07)
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[ybar,width=\linewidth,height=4.2cm,bar width=11pt,
+            symbolic x coords={S0,S1,S2,S3,B3},xtick=data,ymin=0,ymax=55,
+            nodes near coords,every node near coord/.append style={font=\scriptsize},
+            ylabel={\scriptsize stories},tick label style={font=\scriptsize},
+            axis lines*=left,ymajorgrids,grid style={gray!20}]
+          \addplot[fill=navy,draw=none] coordinates {(S0,27) (S1,17) (S2,36) (S3,46) (B3,3)};
+        \end{axis}
+      \end{tikzpicture}\\[0.2em]
+      \small
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \multicolumn{2}{@{}l@{}}{141 stories in 18 epics} \\
+        \midrule
+        \pill{okgreen}{Done} & 99 \\
+        \pill{amber}{Partial} & 31 \\
+        \pill{gray}{Backlog} & 11 \\
+        \bottomrule
+      \end{tabular}\\[0.3em]
+      \scriptsize 69 functional requirements: 48 done, 15 partial, 6 not built
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================ S6
+\begin{frame}{Lessons learnt \slidetag{S6}}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \textbf{Freeze the database contract and API first.} Shared migrations on Day 1 of each sprint unblocked the whole team.
+    \item \textbf{State machine + row locks + audit in one transaction} is what makes ``human in the loop'' provable, not just promised.
+    \item \textbf{ML depends on data.} Labelling is the critical path; it has to start in Sprint 0, not Sprint 1.
+    \item \textbf{Smoke-test staging before production.} Our pipeline once reported success with nothing deployed (defect D-01); the staging gate now catches that.
+    \item \textbf{Small pull requests merged daily} beat large catch-up merges in the buffer.
+    \item \textbf{Measure, then optimise.} The load test found the 1,000-row public map default; a bounded limit cut spike p95 on the public map from 424 ms to 20 ms.
+  \end{itemize}
+\end{frame}
+
+% ================================================================ S7
+\begin{frame}{Achievements \slidetag{S7}}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Product}
+      \begin{itemize}\small\setlength{\itemsep}{0.25em}
+        \item End-to-end loop live: report $\rightarrow$ verify $\rightarrow$ recommend $\rightarrow$ dispatch $\rightarrow$ field progress $\rightarrow$ close $\rightarrow$ public map
+        \item Field app: acknowledge, progress, backup requests with decisions, opt-in position sharing
+        \item Real SACHET (NDMA) alerts for Gujarat with a human-gated promotion step
+        \item Advisory AI: triage, photo analysis, multi-modal report classification, help-need tags in five languages
+        \item Citizen UI in English, Hindi and Gujarati
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Quality} {\scriptsize\color{gray}(measured \MeasuredOn)}
+      \begin{itemize}\small\setlength{\itemsep}{0.25em}
+        \item \textbf{\BackendTests} backend tests (\BackendDbTests\ on PostGIS), all passing; coverage \BackendStmtCov\ statements, \BackendBranchCov\ branches
+        \item \textbf{\AiTests} AI-service tests; \AiBranchCov\ branch coverage
+        \item \textbf{\GuiTests} Playwright tests in \GuiSpecs\ specs
+        \item Mutation score \textbf{\MutationScore} of \Mutants\ mutants on 15 critical modules
+        \item Argon2id + TOTP MFA, permissions checked on every request, hash-chained audit log, security scanners in CI
+        \item Payments never show false success: signed verification, replay-safe webhook
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================ S8
+\begin{frame}{Mistakes \slidetag{S8}}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Two parallel prototypes (localStorage/SQLite and the real backend) cost time to reconcile in Sprint 0.
+    \item The text-model target (macro-F1 $\geq$ 0.75 on our three scenarios) was missed; triage ships on a transparent rules baseline.
+    \item Catch-up merges in the buffers instead of small daily pull requests.
+    \item The mid-evaluation documents were deleted in a repository clean-up and had to be restored.
+    \item Sign-offs, rehearsals and release tags were left to the last buffer.
+    \item Rate limiting trusts the forwarded client address; found in the final audit (defect D-19).
+  \end{itemize}
+\end{frame}
+
+% ================================================================ S9
+\begin{frame}{Rating of software artefacts (0--5) \slidetag{S9}}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+    \toprule
+    \textbf{Artefact} & \textbf{Rating} & \textbf{Why} \\
+    \midrule
+    Requirements (SRS, FR/NFR) & 4.5 & Complete and traced; v2 reconciles every requirement with what was built \\
+    User stories and backlog & 4.5 & 141 stories with acceptance criteria, status and delivered sprint \\
+    Design (system, object, UML) & 4 & Class and sequence diagrams for every sprint; contracts documented \\
+    Source code & 4.5 & Layered, linted, reviewed through pull requests \\
+    Testing & 4 & Unit, system, GUI, mutation, load and static testing reports with measured results \\
+    Deployment / DevOps & 4.5 & CI quality gate, staging smoke gate before production \\
+    AI components & 3 & Advisory design is sound; model quality is below the target \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% ================================================================ S10
+\begin{frame}{Overall rating of the project \slidetag{S10}}
+  \centering
+  \vspace{0.6em}
+  {\fontsize{54}{60}\selectfont\bfseries\textcolor{navy}{8}\textcolor{gray}{\,/\,10}}\\[1em]
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Earned by}
+        \small
+        A complete, secure and deployed coordination loop, with honest labelling of what is simulated and what is advisory.
+      \end{block}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Lost for}
+        \small
+        AI model quality below target, and the backlog and partial items listed in the requirements-not-implemented document (08).
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \small Next: live demo (10 min) and repository walkthrough
+\end{frame}
+
+% ================================================================ backup slides
+\appendix
+\begin{frame}[plain]
+  \centering\vfill
+  {\Large\bfseries\textcolor{navy}{Backup slides}}\\[0.4em]
+  \small for the viva
+  \vfill
+\end{frame}
+
+\begin{frame}{Architecture}
+  \centering
+  \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{../diagrams/png/component.png}
+\end{frame}
+
+\begin{frame}{Deployment}
+  \centering
+  \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{../diagrams/png/deployment.png}
+\end{frame}
+
+\begin{frame}{Incident lifecycle (state machine)}
+  \centering
+  \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{../diagrams/png/state-incident.png}
+\end{frame}
+
+\begin{frame}{Testing summary}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Level} & \textbf{Tool} & \textbf{Result (\MeasuredOn)} \\
+    \midrule
+    Unit and white-box & pytest, coverage.py & \BackendTests\ backend tests pass; \BackendStmtCov\ statements, \BackendBranchCov\ branches. \AiTests\ AI-service tests; \AiStmtCov\ / \AiBranchCov \\
+    System and black-box & pytest, \texttt{smoke.py}, \texttt{scenario\_run.py} & Equivalence and boundary cases; RBAC matrix over every route; three scenario lifecycles \\
+    GUI & Playwright (Chromium) & \GuiTests\ tests in \GuiSpecs\ specs: accessibility, XSS, responsive layout, language \\
+    Mutation & mutmut 3 & \MutationScore\ of \Mutants\ mutants killed (from 64.2\%) \\
+    Non-functional & k6, EXPLAIN, verify-audit & Load 50 VUs: 0\% errors, public p95 16.9 ms; soak 10 min: memory flat; public-map queries use indexes; audit chain of 1,312 records intact \\
+    Static & Ruff, mypy, Bandit, Semgrep, Trivy & One open defect: 6 dependency alerts in the model services (\#208) \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Human in the loop: what AI may and may not do}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{AI may}
+        \small
+        \begin{itemize}
+          \item Suggest scenario and priority (triage)
+          \item Read a scene photo (advisory class)
+          \item Classify a report from text, photos and the citizen's choice (fusion-v2)
+          \item Tag social signals with help needs
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Only a human may}
+        \small
+        \begin{itemize}
+          \item Verify, prioritise or close an incident
+          \item Create or escalate a dispatch
+          \item Promote a signal to an incident
+          \item Apply an AI suggestion (recorded with rationale and audited)
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \centering\small AI output is stored separately (\texttt{ai\_recommendations}, \texttt{incident\_classifications}) and never writes to the incident.
+\end{frame}
+
+\end{document}

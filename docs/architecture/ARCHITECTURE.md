@@ -52,7 +52,7 @@ flowchart TD
 
     subgraph AIService["AI & Triage Services"]
         InProcessAI["Backend AI boundary<br/>ai_provider.py guardrails"]
-        TriageAI["drch-ai-triage /triage<br/>rules baseline, optional trained model"]
+        TriageAI["drch-ai-triage /triage, /analyze-needs<br/>rules baseline, optional trained model, help-need tags"]
         DisasterClassifier["IndicBERT /predict<br/>multilingual disaster class"]
         TextAI["Optional English Text Classifier<br/>/analyze-text (advisory; event-held-out baseline)"]
         VisionAI["PyTorch Vision Microservice<br/>models/image_classifier (timm backbone)"]
@@ -101,7 +101,7 @@ IT314_Software_Project/
 │   ├── CODEOWNERS              # Pull request review assignment rules
 │   └── PULL_REQUEST_TEMPLATE.md# Team PR template with verification checklist
 ├── ai-workers/                 # Advisory AI triage service; folder scope: docs/ai/folder-scope.md
-│   ├── triage_service.py       # FastAPI entry point: /triage, /analyze-text, /health
+│   ├── triage_service.py       # FastAPI entry point: /triage, /analyze-text, /analyze-needs, /health
 │   ├── rules.py                # Keyword and points triage rules (drch-triage-v1-rules)
 │   ├── service/                # Runtime helpers: scenario model, English text analysis, optional LLM
 │   ├── artifacts/              # Local trained artifacts the service loads (ignored by Git)
@@ -264,6 +264,13 @@ IT314_Software_Project/
   - The optional LLM second opinion (`service/llm.py`) is off by default. Model card and evaluation: [docs/ai/model-card.md](../ai/model-card.md), [docs/ai/evaluation-report.md](../ai/evaluation-report.md).
 - **Ingested-text disaster classifier:** The ingestion worker sends PII-scrubbed text from new GNEWS/BLUESKY signals to `DISASTER_CLASSIFIER_URL` (`POST /predict`). It stores the raw class, disaster flag, confidence, and probabilities in the signal's `ai_details`; `Non-Disaster` is marked false. This stage does not assign priority or make incident/dispatch decisions. The configured endpoint is staging-only in `render.yaml`; live signal sources remain disabled unless explicitly enabled.
   - Its code is [`models/text_classifier/`](../../models/text_classifier/) (IndicBERT training, ONNX export, deployment app and API test); data, results and the MuRIL comparison are in [docs/ai/models.md](../ai/models.md).
+- **Help-need tags (`POST /analyze-needs`, [`ai-workers/service/multilingual_text.py`](../../ai-workers/service/multilingual_text.py)):**
+  - Tags water, food, shelter, medical help and search and rescue, with evidence words, in English, Hindi, Gujarati and Romanised Hindi and Gujarati; a reviewed word list in every language, plus the English model's need heads when `TEXT_MODEL_DIR` is set.
+  - With `AI_NEEDS_URL` set next to a classifier, ingestion stores the tags on GNEWS and BLUESKY signals in `ai_details.needs`, mapped to aid types and team capabilities. Advisory only; not yet shown in the signal queue. Evaluation: [docs/ai/text-model.md](../ai/text-model.md).
+- **Report classification (fusion-v2, [`backend/app/services/classification/`](../../backend/app/services/classification/)):**
+  - Each report event (submitted, photo added, information reply, manual re-run) queues a versioned job when `CLASSIFIER_MODE` is `shadow` or `live` (default `off`). The worker calls the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo, fuses them with the citizen's scenario (weights 0.45 image, 0.35 text, 0.20 citizen) and evaluates the human-review rules.
+  - Jobs are claimed with `FOR UPDATE SKIP LOCKED` and retried after 30 s, 2 min and 10 min; `classification-sweep.yml` calls `POST /api/v1/internal/classification/sweep` every 15 minutes for staging and production.
+  - Results live in `incident_classifications` (migration 20) and are shown read-only on the DM incident page (`GET /api/v1/dm/incidents/{id}/classification`). They never change the incident.
 - **English Text Analysis (trained in [`models/text_model/`](../../models/text_model/), served by [`ai-workers/service/text_analysis.py`](../../ai-workers/service/text_analysis.py)):**
   - Optional `/analyze-text` endpoint trained on an openly licensed, event-held-out English crisis-message corpus.
   - Predicts disaster relevance, help request/offer, direct reports, and available humanitarian information categories.
@@ -355,6 +362,9 @@ To maintain factual engineering clarity, capabilities in the repository are cata
 | **Advisory Text AI Triage** | **Implemented (Real), rules baseline** | `drch-ai-triage` `/triage` keyword rules behind backend guardrails (`app.services.ai_provider`); a trained scenario model plugs in through `TRIAGE_MODEL_DIR` once S2-05 delivers one |
 | **English Crisis Text Model** | **Experimental / Optional** | Real-data event-held-out baseline trained in `models/text_model`, served by `ai-workers/service/text_analysis.py`; separate `/analyze-text` endpoint, not connected to ingestion |
 | **Image Disaster Classifier** | **Implemented (Real), hosted separately** | ConvNeXt-Tiny service from `models/image_classifier/deployment/app.py`, hosted as its own Render service (PR #186). The backend calls it only when `AI_IMAGE_SERVICE_URL` is set; that variable is not defined in `render.yaml`, and without it photo analysis answers `503 AI_PHOTO_UNAVAILABLE` |
+| **Report Classification (fusion-v2)** | **Implemented (Real), off by default** | `app/services/classification/`, migration 20, sweep workflow and read-only DM card; runs only when `CLASSIFIER_MODE` is `shadow` or `live` and the classifier URLs are set; tested in `test_classification*.py` and `test_ai.py` |
+| **Help-Need Tags on Signals** | **Implemented (Real), advisory** | `/analyze-needs` in `ai-workers`; stored on GNEWS and BLUESKY signals when `AI_NEEDS_URL` is set; not yet shown in the signal queue; tested in `ai-workers/tests/test_analyze_needs.py` and `test_ingestion_needs.py` |
+| **Field Team Position Sharing** | **Implemented (Real), opt-in** | `POST /api/v1/field/location` (active dispatch, inside Gujarat only), migration 21 `resources.position_updated_at`; tested in `test_field_location.py` |
 | **Citizen Photo Storage** | **Implemented (Real), database** | Bytes in PostgreSQL `evidence_blobs` (migration 11), metadata and moderation in `evidence_files`; Cloudinary is planned later (see "Photo storage" in section 8) |
 | **Payment Gateway Integration** | **Simulated (Sandbox / test mode)** | `PaymentGateway` interface with the sandbox `MockGateway` (default) and a Razorpay test-mode adapter (`razorpay_gateway.py`); signed webhook, receipts and server-side endings. No real money moves; a live gateway is not planned for this release |
 | **External Alert & Signal Ingestion** | **Implemented (Real feeds) + Replay** | SACHET CAP adapters (`app/services/ingest/`) run on the scheduler and the `ingest-cron.yml` workflow; the Bluesky and GNEWS text sources remain opt-in (`BLUESKY_SEARCH_ENABLED`, `NEWS_RSS_ENABLED`); new social/news text is sent to the configured multilingual disaster classifier, bounded to 50 signals per run; fallback alerts stay labelled `is_fallback = TRUE` |

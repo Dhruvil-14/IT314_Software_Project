@@ -19,14 +19,14 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | 7 | Design document: class, sequence, activity and state diagrams | [07-design-diagrams.md](07-design-diagrams.md) |
 | 8 | Requirements not completed or not implemented | [08-requirements-not-implemented.md](08-requirements-not-implemented.md) |
 | 9 | Contribution document | [09-contribution.md](09-contribution.md) |
-| 10 | Presentation content (slides S1–S10) | [10-presentation-slides.md](10-presentation-slides.md) |
+| 10 | Presentation content (slides S1–S10) and the LaTeX Beamer slides built from it | [10-presentation-slides.md](10-presentation-slides.md), [slides/resq-presentation.pdf](slides/resq-presentation.pdf) (source [resq-presentation.tex](slides/resq-presentation.tex)) |
 | 11 | Other artifacts (links, mid-evaluation files, UI/UX, AI, operations) | [11-other-artifacts.md](11-other-artifacts.md) |
 | 12 | Requirements and agile planning report v2: what changed since the initial scope, the mid-evaluation open decisions, and the full conflict register (CR-01 to CR-68) | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
 | — | UML sources (PlantUML) and rendered PNGs | [diagrams/](diagrams/) |
 
 ## Testing & quality artifacts
 
-The testing and quality assurance reports live in [`docs/quality/`](../quality/) (links resolve once the testing PRs `#213`, `#217`, `#221`, and `#223` are merged into `main`):
+The testing and quality assurance reports live in [`docs/quality/`](../quality/):
 
 | Testing deliverable | Report | Scope |
 |---|---|---|
@@ -34,7 +34,7 @@ The testing and quality assurance reports live in [`docs/quality/`](../quality/)
 | Static testing | [static-testing.md](../quality/static-testing.md) | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture |
 | Unit & white-box testing | [unit-testing.md](../quality/unit-testing.md) | Branch/path coverage improvements across backend services and routers |
 | System & black-box testing | [system-testing.md](../quality/system-testing.md) | Equivalence partitioning, boundary value analysis, and acceptance test cases |
-| GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | 34 browser UI specs (accessibility, XSS, responsive) + 3 full-stack scenario specs |
+| GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | 34 browser UI tests in 8 specs (accessibility, XSS, responsive) + 3 full-stack scenario specs |
 | Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | `mutmut 3` across 3,787 mutants (64.2% → 84.7% kill rate) |
 | Load & performance testing | [load-test.md](../quality/load-test.md) | k6 multi-profile suite (`smoke`, `load`, `stress`, `spike`, `soak`) with before/after fixes |
 | Non-functional testing | [non-functional-testing.md](../quality/non-functional-testing.md) | Performance, security, reliability, usability/WCAG, compatibility, maintainability |
@@ -58,6 +58,6 @@ The testing and quality assurance reports live in [`docs/quality/`](../quality/)
 | Design document (class, sequence, activity, state) | 07 | Done |
 | Requirements not completed or implemented | 08 | Done |
 | Other artifacts (UI/UX, wireframes, test files and reports) | 11 | Done |
-| Presentation content (slides S1–S10) | 10 | Done |
+| Presentation content (slides S1–S10) | 10, `slides/resq-presentation.pdf` | Done |
 | Contribution document | 09 | Done |
 | Live deployment URL | 11 | Done |

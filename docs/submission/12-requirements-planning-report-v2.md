@@ -9,9 +9,9 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | Baseline file (`b12ef62^:documents/…`) | Problems found at final review | Replaced by |
 |---|---|---|
 | `FR_NFR_API_routes.pdf`: Final SRS (Revised), 29 Sep 2026 | Exactly three roles; no Gujarat limit; numeric targets left "to be approved by [named approver]"; open questions (CR-22 to CR-50) unresolved; 17 built features missing; route list out of date | [01-requirements-srs-v2.md](01-requirements-srs-v2.md) (status of every requirement), [01b-detailed-requirement-specifications.md](01b-detailed-requirement-specifications.md) (full FR and NFR specifications with v2 notes), [api_contracts.md](../architecture/api_contracts.md) (routes) |
-| `DRCH_User_Stories_SRS_Final_v5.xlsx`: 119 stories, 16 epics, conflict register | Planned for five sprints; no delivery status; no stories for field teams or ingestion | [03-user-stories-backlog.md](03-user-stories-backlog.md) (v6, 139 stories, 18 epics, status and delivered sprint); the conflict register is section 7 of this report |
+| `DRCH_User_Stories_SRS_Final_v5.xlsx`: 119 stories, 16 epics, conflict register | Planned for five sprints; no delivery status; no stories for field teams or ingestion | [03-user-stories-backlog.md](03-user-stories-backlog.md) (v6, 141 stories, 18 epics, status and delivered sprint); the conflict register is section 7 of this report |
 | `Report_1.pdf`: Requirements and Agile Planning Report | Ten-week plan; stakeholder and domain rules from before the scope change; open decisions | This report, with [04-sprint-details.md](04-sprint-details.md) |
-| `DRCH_ER_Diagram.pdf` | Schema at migration 02 (21 tables) | [er-diagram.md](../architecture/er-diagram.md), generated from migrations 01–20 (36 tables) |
+| `DRCH_ER_Diagram.pdf` | Schema at migration 02 (21 tables) | [er-diagram.md](../architecture/er-diagram.md), generated from migrations 01–21 (36 tables) |
 
 ## 1. Project overview: initial decisions against the final system
 
@@ -26,8 +26,8 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | AI | Advisory only | Unchanged. Rules baseline behind guardrails; trained models not in production |
 | Contributions | Money and physical aid, both independent of incidents | Money: done (sandbox / test mode). **Physical aid: DM side only; citizen registration not built** |
 | Method | Scrum, 5 sprints × 2 weeks (10 weeks), 10 people with assumed roles | Scrum: **Sprint 0 (11 Sep – 29 Oct) plus 3 one-week sprints**, each followed by a buffer. 10 named members |
-| Backlog | 119 stories, 16 epics, 107 scheduled in S1–S5, 12 Optional held as conditional | **139 stories, 18 epics** (19 added): 97 done, 30 partial, 11 backlog |
-| Requirements | 49 FR, 47 NFR, 26 error cases | 67 FR (18 added), the same 47 NFR, 28 error cases |
+| Backlog | 119 stories, 16 epics, 107 scheduled in S1–S5, 12 Optional held as conditional | **141 stories, 18 epics**: 99 done, 31 partial, 11 backlog |
+| Requirements | 49 FR, 47 NFR, 26 error cases | 69 FR (20 added), the same 47 NFR, 28 error cases |
 
 ## 2. Stakeholders: changes
 

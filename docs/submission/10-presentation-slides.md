@@ -1,6 +1,6 @@
 # ResQ: Presentation Content (slides S1–S10)
 
-Group 30. This is the content of the 5-minute presentation, in the slide order the course requires. The live demo (10 minutes) follows [demo-script.md](../project/demo-script.md).
+Group 30. This is the content of the 5-minute presentation, in the slide order the course requires. The slides themselves are built in LaTeX (Beamer) from this content: source [slides/resq-presentation.tex](slides/resq-presentation.tex), output [slides/resq-presentation.pdf](slides/resq-presentation.pdf), with backup slides for the viva after S10. The live demo (10 minutes) follows [demo-script.md](../project/demo-script.md).
 
 ---
 
@@ -44,14 +44,14 @@ Timeline graphic:
 - **Sprint 2** (7 – 12 Nov): field teams, recommendations, AI triage, ingestion, donations
 - Buffer 2 (13 – 14 Nov)
 - **Sprint 3** (15 – 22 Nov): payment hardening, sessions, admin console, security review, load test
-- Buffer 3 (23 Nov – 3 Dec): testing documents, rehearsals, release v1.0.0, submission
+- Buffer 3 (23 Nov – 3 Dec): report classification, help-need tags, field position sharing, testing reports, release v1.0.0, submission
 
 ## S5. Use-case diagram and backlog by sprint
 
 - Left: the use-case diagram, with five human actors (Citizen, Public, Dispatcher, Field Responder, Administrator) and four external systems.
 
   ![Use-case diagram](diagrams/png/use-case.png)
-- Right: stories delivered per sprint: S0 27 · S1 17 · S2 36 · S3 46 · Buffer 3 1. Status: **97 done, 31 partial, 11 backlog**, of 139 stories in 18 epics.
+- Right: stories delivered per sprint: S0 27 · S1 17 · S2 36 · S3 46 · Buffer 3 3. Status: **99 done, 31 partial, 11 backlog**, of 141 stories in 18 epics.
 
 ## S6. Lessons learnt
 
@@ -60,14 +60,17 @@ Timeline graphic:
 - ML depends on data. Labelling is the critical path, so start it in Sprint 0, not Sprint 1.
 - A CD pipeline that smoke-tests staging before production catches real deployment mistakes. Our pipeline once reported success with nothing deployed (defect D-01).
 - Small pull requests merged daily beat large catch-up merges in the buffer.
+- Measure, then optimise. The load test found the 1,000-row public map default; a bounded limit cut spike p95 on the public map from 424 ms to 20 ms.
 
 ## S7. Achievements
 
 - End-to-end flow live: report → verify → recommend → dispatch → field progress → close → public map.
+- Field app: acknowledge, progress, backup requests with the dispatcher's decision, opt-in position sharing.
+- Advisory AI: triage, photo analysis, multi-modal report classification, help-need tags in five languages; a human makes every decision.
 - Security: Argon2id + TOTP MFA, permissions checked against the database on every request, SHA-256 hash-chained immutable audit log, six security scanners in CI.
 - Payments that never show false success: signed verification, replay-safe webhook, server-side endings.
 - Real SACHET (NDMA) alert ingestion for Gujarat, with a human-gated promotion step.
-- In CI: 2,148 backend tests (818 of them against PostGIS), 570 AI-service tests and 21 Playwright tests in 11 specs; mutation score 84.7% on the critical modules. Public map p95 633 ms.
+- Tests (measured 30 Nov): 2,432 backend tests (987 against PostGIS), all passing, with 96% statement and 89% branch coverage; 642 AI-service tests; 37 Playwright tests in 11 specs; mutation score 84.7% on the critical modules. Load test at 50 users: 0% errors, public map p95 16.9 ms.
 - Citizen UI in three languages (English, Hindi, Gujarati).
 
 ## S8. Mistakes
@@ -77,17 +80,18 @@ Timeline graphic:
 - Catch-up merges in the buffers instead of small daily pull requests.
 - The mid-evaluation documents were deleted from the repository in a cleanup and had to be restored.
 - Sign-offs, rehearsals and release tags were left to the last buffer.
+- Rate limiting trusts the forwarded client address; found in the final audit (defect D-19).
 
 ## S9. Rating of software artefacts (0–5)
 
 | Artefact | Rating | Why |
 |---|---|---|
 | Requirements (SRS, FR/NFR) | 4.5 | Complete and traced; v2 reconciles them with what was built |
-| User stories and backlog | 4.5 | 139 stories with acceptance criteria and status |
+| User stories and backlog | 4.5 | 141 stories with acceptance criteria and status |
 | Design (system, object, UML) | 4 | Diagrams for every sprint; contracts documented |
 | Source code | 4.5 | Layered, linted, reviewed through PRs |
-| Testing | 3.5 | Strong automated suite; formal testing documents in progress |
-| Deployment / DevOps | 4.5 | CI quality gate, staging smoke gate, tagged releases |
+| Testing | 4 | Unit, system, GUI, mutation, load and static testing reports with measured results; 89% branch coverage |
+| Deployment / DevOps | 4.5 | CI quality gate, staging smoke gate before production |
 | AI components | 3 | Advisory design is sound; model quality is below target |
 
 ## S10. Overall rating of the project (out of 10)
