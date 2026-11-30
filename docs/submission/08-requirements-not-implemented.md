@@ -48,6 +48,7 @@ Group 30, as of 30 Nov 2026 (v1.0 release candidate). This document lists every 
 
 | Item | Status on 30 Nov 2026 | Reference |
 |---|---|---|
+| 100% code coverage (course guideline for unit testing) | Not reached: backend 95.96% statements and 89.15% branches, AI service 96.3% and 93.3%; the uncovered parts are listed in [unit-testing.md](../quality/unit-testing.md) section 6 | — |
 | Two demo rehearsals recorded in the demo script, with no open P0 defect | Scheduled for Buffer 3 | S3-15, D-11 |
 | Scenario runner executed three times against staging; timed clean deploy | Runner done; repeated runs scheduled | S3-12, D-11 |
 | Release tags `v1.0.0-rc1` and `v1.0.0`; production pinned to the version image | Scheduled for Buffer 3 | S3-18 |

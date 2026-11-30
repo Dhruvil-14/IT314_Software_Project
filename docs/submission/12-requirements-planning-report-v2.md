@@ -1,6 +1,6 @@
 # ResQ: Requirements and Agile Planning Report, version 2
 
-Group 30, 23 Nov 2026. This report follows *Report_1.pdf*, the Requirements and Agile Planning Report submitted at mid-evaluation (section 0 says where the original is kept). It does not repeat that report. It records **what changed between the initial scope and the delivered system**, section by section, and how each decision left open at mid-evaluation was finally settled. The current requirements are in [01-requirements-srs-v2.md](01-requirements-srs-v2.md), the backlog in [03-user-stories-backlog.md](03-user-stories-backlog.md) and the sprints in [04-sprint-details.md](04-sprint-details.md).
+Group 30, 23 Nov 2026, counts updated 30 Nov 2026. This report follows *Report_1.pdf*, the Requirements and Agile Planning Report submitted at mid-evaluation (section 0 says where the original is kept). It does not repeat that report. It records **what changed between the initial scope and the delivered system**, section by section, and how each decision left open at mid-evaluation was finally settled. The current requirements are in [01-requirements-srs-v2.md](01-requirements-srs-v2.md), the backlog in [03-user-stories-backlog.md](03-user-stories-backlog.md) and the sprints in [04-sprint-details.md](04-sprint-details.md).
 
 ## 0. Mid-evaluation baseline and what replaced it
 

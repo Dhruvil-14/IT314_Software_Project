@@ -16,6 +16,8 @@ All figures in this report were measured on **30 November 2026** on the `docs/fi
 
 coverage.py reports the backend's combined figure (statements and branches together) as **94.5%**.
 
+**Against the course target of 100% code coverage:** the backend reaches 95.96% of statements and 89.15% of branches, not 100%. The remaining 294 statements and 219 branches are listed by module in section 6, with the reason each is not covered (mostly operator commands, rare third-party answer shapes and checks that the API cannot reach).
+
 Before the coverage work in this phase, the same backend suite had 2,223 tests with 91.89% statement and 79.83% branch coverage (combined 89.3%). The 209 tests added in nine new files (section 4) raised branch coverage by **9.3 points**.
 
 ---

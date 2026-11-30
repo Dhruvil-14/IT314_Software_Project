@@ -6,7 +6,7 @@
 | Course | IT314 Software Engineering, Autumn 2026-27 |
 | Group | 30 |
 | Live system | https://it-314-software-project.vercel.app/ |
-| Version | 2.0, 23 Nov 2026. Replaces *Final SRS (Revised)* of 29 Sep 2026, which was submitted at mid-evaluation |
+| Version | 2.1, 30 Nov 2026 (2.0 of 23 Nov 2026 plus the Buffer 3 requirements DM-FR-29 Done, DM-FR-30 and FT-FR-06). Replaces *Final SRS (Revised)* of 29 Sep 2026, which was submitted at mid-evaluation |
 | Parts | **Part A** (this document): scope, changes and the status of every requirement. **Part B**: [full specification of every FR and NFR](01b-detailed-requirement-specifications.md) |
 | Status keys | **Done**: implemented and deployed. **Partial**: part of the requirement is implemented, and the missing part is listed in [08-requirements-not-implemented.md](08-requirements-not-implemented.md). **Backlog**: not implemented. **New**: added after mid-evaluation |
 
