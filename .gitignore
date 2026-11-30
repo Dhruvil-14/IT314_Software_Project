@@ -100,6 +100,16 @@ backups/
 # ------------------------------------------------------------------------------
 *.log
 logs/
+frontend/test-results/
+frontend/playwright-report/
+# LaTeX build files (the slide source and its PDF are committed)
+docs/submission/slides/*.aux
+docs/submission/slides/*.nav
+docs/submission/slides/*.out
+docs/submission/slides/*.snm
+docs/submission/slides/*.toc
+docs/submission/slides/*.fls
+docs/submission/slides/*.fdb_latexmk
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
