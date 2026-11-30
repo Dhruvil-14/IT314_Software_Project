@@ -58,6 +58,15 @@ os.environ["MFA_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
 os.environ["DISPATCH_ACK_TIMEOUT_MINUTES"] = "15"
 os.environ["RATE_LIMIT_ENABLED"] = "false"  # rate limiting has its own test
 os.environ.pop("AI_TRIAGE_URL", None)
+# A developer's .env.local may hold live gateway, email or model settings; the tests must never reach them.
+os.environ["PAYMENT_GATEWAY"] = "mock"
+os.environ["CLASSIFIER_MODE"] = "off"
+for _name in (
+    "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET",
+    "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "GOOGLE_CLIENT_ID",
+    "DISASTER_CLASSIFIER_URL", "AI_IMAGE_SERVICE_URL", "AI_NEEDS_URL",
+):
+    os.environ[_name] = ""
 
 
 def _db_available() -> bool:
