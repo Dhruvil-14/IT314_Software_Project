@@ -57,9 +57,15 @@ The UI was designed directly in code rather than in a separate wireframe tool. T
 | Final report (by module) | [docs/project/final-report.md](../project/final-report.md) |
 | Security review | [docs/quality/security-review.md](../quality/security-review.md) |
 | Load test | [docs/quality/load-test.md](../quality/load-test.md) |
+| Static testing | [docs/quality/static-testing.md](../quality/static-testing.md) |
+| Unit & white-box testing | [docs/quality/unit-testing.md](../quality/unit-testing.md) |
+| System & black-box testing | [docs/quality/system-testing.md](../quality/system-testing.md) |
+| GUI & Playwright E2E testing | [docs/quality/gui-testing.md](../quality/gui-testing.md) |
+| Mutation testing | [docs/quality/mutation-testing.md](../quality/mutation-testing.md) |
+| Non-functional testing | [docs/quality/non-functional-testing.md](../quality/non-functional-testing.md) |
 | Defect list | [docs/quality/defect-list.md](../quality/defect-list.md) |
 | Payment gateway findings | [docs/quality/payment-gateway-findings.md](../quality/payment-gateway-findings.md) |
-| Test suite reference (the testing documents follow separately) | [docs/quality/testing.md](../quality/testing.md) |
+| Test suite reference & index | [docs/quality/testing.md](../quality/testing.md) |
 
 ## 7. Repository process artifacts
 

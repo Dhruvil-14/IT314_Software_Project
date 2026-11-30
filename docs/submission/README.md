@@ -24,6 +24,22 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | 12 | Requirements and agile planning report v2: what changed since the initial scope, the mid-evaluation open decisions, and the full conflict register (CR-01 to CR-68) | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
 | — | UML sources (PlantUML) and rendered PNGs | [diagrams/](diagrams/) |
 
+## Testing & quality artifacts
+
+The testing and quality assurance reports live in [`docs/quality/`](../quality/) (links resolve once the testing PRs `#213`, `#217`, `#221`, and `#223` are merged into `main`):
+
+| Testing deliverable | Report | Scope |
+|---|---|---|
+| Test suite reference & index | [testing.md](../quality/testing.md) | Pytest, PostGIS fixtures, smoke/scenario runners, RBAC matrix |
+| Static testing | [static-testing.md](../quality/static-testing.md) | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture |
+| Unit & white-box testing | [unit-testing.md](../quality/unit-testing.md) | Branch/path coverage improvements across backend services and routers |
+| System & black-box testing | [system-testing.md](../quality/system-testing.md) | Equivalence partitioning, boundary value analysis, and acceptance test cases |
+| GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | 34 browser UI specs (accessibility, XSS, responsive) + 3 full-stack scenario specs |
+| Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | `mutmut 3` across 3,787 mutants (64.2% → 84.7% kill rate) |
+| Load & performance testing | [load-test.md](../quality/load-test.md) | k6 multi-profile suite (`smoke`, `load`, `stress`, `spike`, `soak`) with before/after fixes |
+| Non-functional testing | [non-functional-testing.md](../quality/non-functional-testing.md) | Performance, security, reliability, usability/WCAG, compatibility, maintainability |
+| Security, RBAC & privacy review | [security-review.md](../quality/security-review.md) | Role matrix, PII truncation, CSRF, payment tamper/replay, CI scan gates |
+
 ## Guideline checklist
 
 | Guideline item | Covered by | State |
@@ -32,6 +48,12 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | Sprint details, each sprint with sequence and class diagram | 04 | Done |
 | System design (combined for all implemented sprints) | 05 | Done |
 | Object design | 06 | Done |
+| Unit testing (white-box, Pytest coverage) | [unit-testing.md](../quality/unit-testing.md), [testing.md](../quality/testing.md) | Done |
+| System testing (black-box & acceptance test cases) | [system-testing.md](../quality/system-testing.md) | Done |
+| GUI testing (Playwright E2E) | [gui-testing.md](../quality/gui-testing.md) | Done |
+| Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | Done |
+| Non-functional testing (load, security, usability, reliability) | [non-functional-testing.md](../quality/non-functional-testing.md), [load-test.md](../quality/load-test.md), [security-review.md](../quality/security-review.md) | Done |
+| Static testing | [static-testing.md](../quality/static-testing.md) | Done |
 | Source code | Repository root | Done |
 | Design document (class, sequence, activity, state) | 07 | Done |
 | Requirements not completed or implemented | 08 | Done |
