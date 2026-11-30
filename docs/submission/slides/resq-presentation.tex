@@ -1,6 +1,7 @@
 % ResQ: IT314 final presentation (Group 30).
 % Slides S1-S10 follow the order the course requires; the backup slides after S10 support the viva.
 % Build: latexmk -pdf resq-presentation.tex   (or run pdflatex twice)
+% Speaker notes are hidden in the normal build; to print them, add \setbeameroption{show notes} after \documentclass.
 \documentclass[aspectratio=169,11pt]{beamer}
 
 \usepackage[utf8]{inputenc}
@@ -98,42 +99,30 @@
     \small Citizens report \textbullet\ dispatchers verify and dispatch \textbullet\ field teams respond \textbullet\ the public stays informed\\[0.2em]
     \scriptsize\color{gray} Cyclone \textbullet\ Industrial fire \textbullet\ Urban flooding
   \end{center}
+  \note{ResQ connects citizens who report, dispatchers who verify and dispatch, field teams who respond, and the public. It is live; the demo runs on the URL shown.}
 \end{frame}
 
 % ================================================================ S2
 \begin{frame}{Group leader and task assignment \slidetag{S2}}
-  \small
-  \begin{columns}[T]
-    \begin{column}{0.30\textwidth}
-      \begin{block}{Group leader}
-        \textbf{Siddh}\\[0.2em]
-        Tech lead, integration and release owner, CI/CD
-      \end{block}
-      \vspace{0.4em}
-      \scriptsize
-      Work was split by module with one owner each; every change went through a pull request reviewed against the PR template and the CI quality gate.\\[0.4em]
-      Full record: contribution document (09).
-    \end{column}
-    \begin{column}{0.68\textwidth}
-      \scriptsize
-      \renewcommand{\arraystretch}{1.15}
-      \begin{tabularx}{\linewidth}{@{}l X@{}}
-        \toprule
-        \textbf{Member} & \textbf{Main responsibility} \\
-        \midrule
-        Zalak   & Authentication and MFA, citizen backend, administration console, field backup and position sharing \\
-        Nisarg  & Field-team backend, dispatch state machine, team recommendations, geo \\
-        Shlok   & Disaster Management module, payments and donations, signal promotion \\
-        Janvi   & Citizen and field frontend, accessibility, shared navigation \\
-        Tanishq & Database schema, public site, dispatcher UI, security fixes, testing reports \\
-        Dhruv   & QA and test lead: test harness, smoke and scenario runners, defect list \\
-        Rudra   & Alert and signal ingestion, English text analysis, help-need tags \\
-        Neeti   & AI lead, session security, documentation \\
-        Dhruvil & Image and multilingual text classifiers, fusion-v2 report classification \\
-        \bottomrule
-      \end{tabularx}
-    \end{column}
-  \end{columns}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabularx}{\linewidth}{@{}l X p{0.34\linewidth}@{}}
+    \toprule
+    \textbf{Member} & \textbf{Role and main work} & \textbf{Sprint tasks owned} \\
+    \midrule
+    \textbf{Siddh} \pill{navy}{Leader} & Tech lead, integration and releases, CI/CD; geofence, ingestion adapters, field and donations UI & S1-01, S1-02, S1-18, S1-19, S2-15, S2-16, S3-02, S3-12, S3-15, S3-18 \\
+    Zalak   & Authentication and MFA, citizen backend, admin console, field backup and position sharing & S1-03, S1-04, S2-08, S2-13, S3-06, S3-16 \\
+    Nisarg  & Field-team backend, dispatch state machine, team recommendations, geo & S1-07, S1-11, S2-01, S2-02, S3-13, S3-14 \\
+    Shlok   & Disaster Management module, payments and donations, signal promotion & S1-16, S2-10, S2-12, S3-11 \\
+    Janvi   & Citizen and field frontend, accessibility, shared navigation & S1-05, S1-06, S2-04, S2-11, S3-03 \\
+    Tanishq & Database schema, public site, dispatcher UI, security fixes, testing reports & S1-08, S1-09, S2-03, S3-04 \\
+    Dhruv   & QA and test lead: test harness, smoke and scenario runners & S1-17, S2-14, S3-01, S3-17 \\
+    Rudra   & Alert and signal ingestion, English text analysis, help-need tags & S1-13, S1-15, S2-09, S3-09, S3-10 \\
+    Neeti   & AI lead, session security, documentation & S1-10, S1-12, S2-05, S2-06, S3-05, S3-07 \\
+    Dhruvil & Image and text classifiers, fusion-v2 report classification & S1-14, S2-07, S3-08 \\
+    \bottomrule
+  \end{tabularx}
+  \note{Work was split by module with one owner each. Task IDs come from the sprint plan (04); what each member delivered is in the contribution document (09), which the leader hands to the instructor.}
 \end{frame}
 
 % ================================================================ S3
@@ -160,6 +149,7 @@
       \end{block}
     \end{column}
   \end{columns}
+  \note{Objective 2 is the core: AI suggests, but only a human verifies, prioritises, dispatches or closes, and every decision is audited. Objective 5 is why there is CI/CD, security scanning and measured testing, not just features.}
 \end{frame}
 
 % ================================================================ S4
@@ -195,6 +185,7 @@
     \bottomrule
   \end{tabular}\\[0.3em]
   \scriptsize\color{gray} Buffers 1 (5--6 Nov) and 2 (13--14 Nov) absorbed integration and fixes after each sprint.
+  \note{Sprint 0 covered requirements, design and the delivery pipeline before the sprint calendar; Sprints 1 to 3 were one week each, each with a class and a sequence diagram (04). Buffers absorbed integration and fixes.}
 \end{frame}
 
 % ================================================================ S5
@@ -229,6 +220,7 @@
       \scriptsize 69 functional requirements: 48 done, 15 partial, 6 not built
     \end{column}
   \end{columns}
+  \note{Mid-evaluation backlog: 119 stories in 16 epics; 22 stories and 2 epics (field teams, external alerts) were added. Every partial or backlog item is listed with its reason in document 08.}
 \end{frame}
 
 % ================================================================ S6
@@ -241,6 +233,7 @@
     \item \textbf{Small pull requests merged daily} beat large catch-up merges in the buffer.
     \item \textbf{Measure, then optimise.} The load test found the 1,000-row public map default; a bounded limit cut spike p95 on the public map from 424 ms to 20 ms.
   \end{itemize}
+  \note{Explain two: the audit row is written in the same transaction as the decision, so both happen or neither does; and the load-test fix was measured before and after.}
 \end{frame}
 
 % ================================================================ S7
@@ -268,6 +261,7 @@
       \end{itemize}
     \end{column}
   \end{columns}
+  \note{All quality numbers are measured, with command, environment and date in docs/quality. A revoked session or removed permission takes effect on the next request because the user is reloaded from the database every time.}
 \end{frame}
 
 % ================================================================ S8
@@ -280,6 +274,7 @@
     \item Sign-offs, rehearsals and release tags were left to the last buffer.
     \item Rate limiting trusts the forwarded client address; found in the final audit (defect D-19).
   \end{itemize}
+  \note{The AI miss is labelled honestly: triage uses rules and the model loader is ready. D-19 and D-28 were found by the final audit and the new tests and are recorded with owners.}
 \end{frame}
 
 % ================================================================ S9
@@ -299,6 +294,7 @@
     AI components & 3 & Advisory design is sound; model quality is below the target \\
     \bottomrule
   \end{tabularx}
+  \note{The lowest ratings are where the evidence is weakest: AI model quality, and coverage at 89 percent of branches rather than the 100 percent target.}
 \end{frame}
 
 % ================================================================ S10
@@ -322,6 +318,7 @@
   \end{columns}
   \vspace{1em}
   \small Next: live demo (10 min) and repository walkthrough
+  \note{Hand over to the live demo: citizen report, dispatcher verification, dispatch, field progress, public map.}
 \end{frame}
 
 % ================================================================ backup slides
@@ -392,6 +389,29 @@
   \end{columns}
   \vspace{0.6em}
   \centering\small AI output is stored separately (\texttt{ai\_recommendations}, \texttt{incident\_classifications}) and never writes to the incident.
+\end{frame}
+
+
+\begin{frame}{How the repository was managed}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item Feature branches and fork pull requests into \texttt{main}
+        \item Pull request template: summary, linked issue, changes, verification, checklist
+        \item Issue forms for bugs and features
+        \item Conventional Commits: \texttt{type(scope): summary}
+        \item Leader reviews every pull request (single code owner)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{CI and CD}
+        \footnotesize
+        \textbf{CI quality gate} (blocks a merge): lint, backend tests on PostGIS, AI-service tests, Playwright, Bandit, pip-audit, npm audit, Trivy, Gitleaks, CodeQL.\\[0.3em]
+        \textbf{CD}: images to GHCR $\rightarrow$ staging $\rightarrow$ smoke test $\rightarrow$ production (Render, Vercel).
+      \end{block}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}
