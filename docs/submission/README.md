@@ -32,7 +32,7 @@ The testing and quality assurance reports live in [`docs/quality/`](../quality/)
 |---|---|---|
 | Test suite reference & index | [testing.md](../quality/testing.md) | Pytest, PostGIS fixtures, smoke/scenario runners, RBAC matrix |
 | Static testing | [static-testing.md](../quality/static-testing.md) | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture |
-| Unit & white-box testing | [unit-testing.md](../quality/unit-testing.md) | Branch/path coverage improvements across backend services and routers |
+| Unit & white-box testing | [unit-testing.md](../quality/unit-testing.md) | 2,432 backend tests (96.0% statements, 89.2% branches) and 642 AI-service tests; state-machine path tests |
 | System & black-box testing | [system-testing.md](../quality/system-testing.md) | Equivalence partitioning, boundary value analysis, and acceptance test cases |
 | GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | 34 browser UI tests in 8 specs (accessibility, XSS, responsive) + 3 full-stack scenario specs |
 | Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | `mutmut 3` across 3,787 mutants (64.2% → 84.7% kill rate) |
@@ -48,7 +48,7 @@ The testing and quality assurance reports live in [`docs/quality/`](../quality/)
 | Sprint details, each sprint with sequence and class diagram | 04 | Done |
 | System design (combined for all implemented sprints) | 05 | Done |
 | Object design | 06 | Done |
-| Unit testing (white-box, Pytest coverage) | [unit-testing.md](../quality/unit-testing.md), [testing.md](../quality/testing.md) | Done |
+| Unit testing (white-box, Pytest coverage) | [unit-testing.md](../quality/unit-testing.md), [testing.md](../quality/testing.md) | Done; 96.0% statement and 89.2% branch coverage, short of the 100% target (gap listed in unit-testing.md section 6) |
 | System testing (black-box & acceptance test cases) | [system-testing.md](../quality/system-testing.md) | Done |
 | GUI testing (Playwright E2E) | [gui-testing.md](../quality/gui-testing.md) | Done |
 | Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | Done |
