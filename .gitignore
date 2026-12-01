@@ -164,13 +164,10 @@ $RECYCLE.BIN/
 .Trash-*
 
 # ------------------------------------------------------------------------------
-# 7. Editors and IDEs (team VS Code settings stay shared)
+# 7. Editors and IDEs
 # ------------------------------------------------------------------------------
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+.vs/
+.vscode/
 .history/
 *.code-workspace
 .idea/

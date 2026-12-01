@@ -355,7 +355,7 @@ ResQ follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). V
 | `feat: …` | Minor | `v0.0.1` → `v0.1.0` |
 | Anything else: `fix:`, `docs:`, `ci:`, … or an unrecognised title | Patch | `v0.1.0` → `v0.1.1` |
 
-The title is read from the merge message GitHub writes, so keep it when merging. When several merges are released together, the biggest step wins. **The team marks a breaking change only once**, on the pull request that finishes the project: merging it creates `v1.0.0`. Do not put `!` or `BREAKING CHANGE:` on any earlier pull request. Every merge to `main` is still deployed to staging, smoke-tested, then deployed to production.
+The title is read from the merge message GitHub writes, so keep it when merging. When several merges are released together, the biggest step wins. **Documentation-only updates do not trigger a new release tag** (for example, `v1.0.1` is skipped when runtime code, scripts, and deployment config are unchanged). **The team marks a breaking change only once**, on the pull request that finishes the project: merging it creates `v1.0.0`. Do not put `!` or `BREAKING CHANGE:` on any earlier pull request. Every merge to `main` (with runtime changes) is deployed to staging, smoke-tested, then deployed to production.
 
 Minor and patch versions mark history only: they build no version-tagged images. For the major release, `v1.0.0`, the Release workflow also starts the CD workflow on the new tag, which builds every image under that version without deploying it. How a release candidate (`vX.Y.Z-rcN`) is cut by hand:
 1. Freeze `main`. CI and the staging smoke test must be green.
