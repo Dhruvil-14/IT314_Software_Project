@@ -30,6 +30,7 @@ The mid-evaluation SRS, story workbook, planning report and ER diagram are kept 
 
 The final brand identity and logo components were designed in Canva and Figma, while UI screens and interactive components were implemented directly in code (Next.js App Router + Tailwind CSS) rather than in a separate wireframing tool:
 
+- **Final UI Design (Figma):** https://www.figma.com/design/ZzlKswTbxLfFigcgPuRqeB/ResQ-AI-%E2%80%93--UI-Design?node-id=0-1&t=JEY5xiUaWzmuOVQe-1
 - **Final Logo & Component Kit (Canva):** https://canva.link/ucvxbga9eozfcsq
 - **Logo Designs & Explorations (Figma):** https://www.figma.com/design/OUYiCRN7i2qyhmIMtEB4nu/Untitled?node-id=2-28&t=JC7crLJumqo4O0KE-1
 - **Exported SVG Assets in Repo:** `frontend/public/logo.svg`, `frontend/public/logo-dark.svg`, `frontend/public/logo-symbol.svg`, `frontend/src/app/icon.svg`
