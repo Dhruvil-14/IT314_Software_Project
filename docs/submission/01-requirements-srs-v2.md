@@ -176,7 +176,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | DM-NFR-13 | Dispatch timeliness | Acknowledgement timeout `DISPATCH_ACK_TIMEOUT_MINUTES` with automatic escalation. | Done |
 | DM-NFR-14 | Abuse and moderation handling | Moderation queue; quarantine. | Partial (no backlog threshold alert) |
 | DM-NFR-15 | Content authority | Only approved, versioned content is public; author and approver are recorded. | Done |
-| AM-NFR-01 | Maintainability | Layered routers, services and core modules; ruff lint; 19 forward-only migrations; documentation in `docs/`. | Done |
+| AM-NFR-01 | Maintainability | Layered routers, services and core modules; ruff lint; 22 forward-only migrations; documentation in `docs/`. | Done |
 | AM-NFR-02 | Scalability | Stateless API, connection pool, PostGIS indexes. The rate limiter is per instance. | Partial |
 | AM-NFR-03 | Monitoring | Health endpoints and ingestion health. | Partial |
 | AM-NFR-05 | Backup and recovery | `pg_dump` script, restore only into a `_restore` or `_test` database, Neon branch before each release. | Partial (drill pending) |
@@ -185,7 +185,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | AM-NFR-08 | Notification reliability | The in-app notification is the source of truth; an email failure never fails the action. | Done |
 | AM-NFR-11 | Compliance | Simulated data and sandbox payments are labelled. | Done |
 | AM-NFR-14 | Configuration governance | — | Backlog |
-| AM-NFR-15 | Traceability | This document plus the story workbook (FR → story → sprint). The test part follows with the testing documents. | Partial |
+| AM-NFR-15 | Traceability | This document plus the story workbook (FR → story → sprint), and testing reports in `docs/quality/` (unit, system, GUI, mutation, load, static, non-functional). Per-story test-case matrix remains incomplete. | Partial |
 | DM-NFR-16 (Opt) | Operational continuity | — | Backlog |
 
 ## 5. Error cases (EH) and how they are handled

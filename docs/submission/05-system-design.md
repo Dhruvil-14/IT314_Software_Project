@@ -23,7 +23,7 @@ ResQ is a **three-tier, layered client–server system** with a **backend-for-fr
    - **Services** hold the domain logic.
    - **Core modules** provide audit, auth, errors, geo, rate limiting and uploads.
    - **Payments and ingestion adapters** wrap external systems.
-3. **Data.** Neon PostgreSQL 16 with PostGIS, with forward-only SQL migrations `01`–`19`.
+3. **Data.** Neon PostgreSQL 16 with PostGIS, with forward-only SQL migrations `01`–`22`.
 
 Separately deployed helper services: the AI triage service (`ai-workers`, FastAPI) and the optional image and text classifiers. The backend reaches them only over HTTP through configured URLs, so the core keeps working when they are down.
 

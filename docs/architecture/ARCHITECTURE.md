@@ -151,12 +151,15 @@ IT314_Software_Project/
 │   │   ├── migrate.py          # Sequential SQL schema migration runner
 │   │   └── security.py         # AES-GCM encryption & constant-time comparison helpers
 │   ├── db/
-│   │   ├── migrations/         # Version-controlled idempotent schema migrations
-│   │   │   ├── 01_schema.sql             # Base tables, triggers, hash-chain audit log
-│   │   │   ├── 02_dm_module.sql          # DM extensions, status history, triage results
-│   │   │   ├── 03_core_extensions.sql    # Ingest runs, alerts, fallback flags, campaigns
-│   │   │   ├── 04_spatial_boundaries.sql # PostGIS administrative boundary tables
-│   │   │   └── 10_signal_matching.sql    # Signal geom sync trigger + pending-signal indexes
+│   │   ├── migrations/         # Forward-only SQL migrations (01–22)
+│   │   │   ├── 01_schema.sql                  # Base tables, triggers, hash-chain audit log
+│   │   │   ├── 02_dm_module.sql               # DM extensions, status history, triage results
+│   │   │   ├── 03_core_extensions.sql         # Ingest runs, alerts, fallback flags, campaigns
+│   │   │   ├── 04_spatial_boundaries.sql      # PostGIS administrative boundary tables
+│   │   │   ├── 10_signal_matching.sql         # Signal geom sync trigger + pending-signal indexes
+│   │   │   ├── 20_incident_classifications.sql # fusion-v2 classification queue & history
+│   │   │   ├── 21_team_position_time.sql      # Field team position sharing timestamp
+│   │   │   └── 22_remove_earthquake_data.sql  # Remove legacy earthquake data and scenarios
 │   │   └── seeds/              # Seed data (applied by app.migrate and scripts/seed_reset.py)
 │   │       ├── reference/      # 10_reference_data.sql: reference data, always applied
 │   │       ├── demo/           # Demo incidents and signal clusters (development only)
@@ -393,11 +396,11 @@ flowchart LR
 |---|---|---|
 | Hosting | Neon (database), Render free web services for the backend and the AI triage service (`render.yaml`), a separate Render staging backend `drch-backend-latest` (`https://drch-backend-latest.onrender.com`) next to the production backend `it314-software-project-backend1`, both defined in `render.yaml`, Vercel (frontend and the BFF proxies) | `render.yaml`, [release-runbook.md](../operations/release-runbook.md) §1 |
 | Configuration and secrets | Every secret is entered by Siddh in the Render, Vercel and GitHub consoles; the repository lists names only | [env-variables.md](env-variables.md) |
-| Migrations | Forward-only SQL files applied by `python -m app.migrate` (also at backend start-up) under an advisory lock; a Neon branch is taken before each release | [runbook-migration.md](../operations/runbook-migration.md) |
+| Migrations | Forward-only SQL files applied by `python -m app.migrate` (also at backend start-up) under an advisory lock; a Neon branch is taken before each release | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
 | Continuous deployment | `cd.yml` runs only on `main` or a release tag (a release tag must point at a commit on `main`); the `main` branch ruleset already requires a pull request with the `Pipeline Status / Quality Gate` check green and the branch up to date, so CD does not re-run CI. CD compares each commit with the last CD run that succeeded (not just its parent), so a run cancelled by a newer merge, or one that failed, does not lose its changes. Vercel starts without waiting for any image build, and each Render job waits only for its own image. A merge to `main` publishes the changed images: when the merged tree equals the pull request head, CD retags the image CI already built and scanned (`ci-<head sha>` to `latest` and `sha-<short>`) instead of rebuilding it, and falls back to a normal build otherwise. It then deploys the backend image for that commit to staging, waits for its `GIT_SHA` on `/api/v1/health` and runs the smoke test there. Production (Render) deploys only if that passes, then waits for the same `GIT_SHA`. Vercel and the AI triage service deploy by their own hooks. A deploy whose hook secret is missing is shown as skipped, not successful. A newer push cancels an older CD run | `.github/workflows/cd.yml` |
 | Releases and rollback | A `vX.Y.Z` / `vX.Y.Z-rcN` tag builds all images from that commit with the version as the image tag; releases are deployed and rolled back by pointing Render at a version (or `sha-`) tag | [release-runbook.md](../operations/release-runbook.md) §2, §4 |
 | Cold start | Render free instances sleep; `ingest-cron.yml` wakes the backend every 15 minutes; open `/api/v1/health` before a demo | [release-runbook.md](../operations/release-runbook.md) §1 |
 | Fallback hosting | `docker-compose.prod.yml` runs the same images (PostGIS, backend, frontend, AI workers) on any Docker host; it needs an explicit `IMAGE_TAG` (a release or `sha-` tag, never `latest`), binds the app ports to localhost behind a TLS reverse proxy, and refuses to start when a required secret is missing | `docker-compose.prod.yml` |
 | Photo storage | **Decision (14 Nov 2026): keep citizen photos in the database for this release.** Bytes live in `evidence_blobs` (at most 5 photos of 5 MB per report), so they are covered by the same Neon branch and `scripts/db_backup.py` backup as the rest of the data, deleted with the report or account, and served only through the authenticated citizen and moderator endpoints. No storage service, bucket or extra secret is needed on Render. **Later: Cloudinary.** When storage size or load makes it worth it, upload new photos to a private (authenticated) Cloudinary folder, record it in `evidence_files.storage_key` as `cloudinary:<public id>` (today every row is `db:<evidence id>`, so the prefix tells the two apart and both can be served during the move), serve them through short-lived signed URLs from the same endpoints, copy the existing `evidence_blobs` rows once, and only then drop the bytes. That change needs `CLOUDINARY_URL` on Render and an update to `docs/architecture/env-variables.md`; it is not started | `backend/app/routers/citizen.py`, `backend/app/routers/dm/moderation.py`, migration 11 |
-| Backups | Neon branches before releases; `pg_dump` / `pg_restore` for a portable copy | [runbook-migration.md](../operations/runbook-migration.md) |
+| Backups | Neon branches before releases; `pg_dump` / `pg_restore` for a portable copy | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
 | Demo and rehearsal | Roles, script, on-stage fallbacks and rehearsal log | [demo-script.md](../project/demo-script.md) |

@@ -55,7 +55,7 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | Prototype walkthroughs | Session guide ready | Done inside the team: the Day-3 demo of each sprint (integration gates S1-19, S2-15) acted as walkthroughs |
 | Scenario workshops | Session guide ready | Replaced by scripted end-to-end scenarios: `scripts/smoke.py`, `scripts/scenario_run.py`, and the demo script with on-stage fallbacks |
 | Interviews, surveys, observation with real stakeholders | Session guides ready, not run | **Not run.** No disaster-management staff or citizens could be reached. Requirement changes came from team decisions in sprint planning and reviews. This is recorded as a limitation |
-| Document analysis of provider documentation | Planned | Applied: NDMA CAP guide (SACHET `If-None-Match` caching), Razorpay signature and webhook rules ([payment-gateway-findings.md](../quality/payment-gateway-findings.md)), [ingestion-sources.md](../operations/ingestion-sources.md) |
+| Document analysis of provider documentation | Planned | Applied: NDMA CAP guide (SACHET `If-None-Match` caching), Razorpay signature and webhook rules ([payments.md](../guides/payments.md)), [ingestion-sources.md](../operations/ingestion-sources.md) |
 
 ## 4. Domain requirements: updated
 

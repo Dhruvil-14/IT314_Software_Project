@@ -54,7 +54,7 @@ re-creating or auditing the staging service (values never go in the repository):
 
 Reading a CD run: the last job, **Deployment Summary**, compares what the change needed (frontend, backend, AI triage) with what was actually deployed and fails the run if an expected deployment was skipped or failed. A missing hook or URL secret therefore shows as a red run with the component named in the summary table, not as a green run that deployed nothing. Skipping a component on purpose is declared in the repository variable `CD_SKIP_ALLOWED` (see [env-variables.md](../architecture/env-variables.md#github-actions-secrets-cicd)).
 
-Order: (1) create the Neon branch `backup-pre-<tag>` (see [runbook-migration.md](runbook-migration.md) Step 1); (2) apply migrations with `python -m app.migrate` against the production-like database; (3) set Render variables, deploy the backend, wait for `/api/v1/health`; (4) set Vercel variables and deploy the frontend; (5) create staff accounts with `python -m app.cli create-staff`; (6) run `scripts/smoke.py` against the backend.
+Order: (1) create the Neon branch `backup-pre-<tag>` and a portable `db_backup.py` dump (see [Database backup and restore](#database-backup-and-restore)); (2) apply migrations with `python -m app.migrate` against the production-like database; (3) set Render variables, deploy the backend, wait for `/api/v1/health`; (4) set Vercel variables and deploy the frontend; (5) create staff accounts with `python -m app.cli create-staff`; (6) run `scripts/smoke.py` against the backend.
 
 Cold start: Render free instances sleep. `.github/workflows/ingest-cron.yml` targets staging, calls `/api/v1/health` every 15 minutes and retries up to 9 times before ingesting, which keeps the staging backend warm. It uses `STAGING_BACKEND_URL` and the staging GitHub environment's `INGEST_TOKEN`; production is not polled by this workflow. Before a demo, open `/api/v1/health` once manually.
 
@@ -76,7 +76,22 @@ Use a clean machine and dummy values. Write down every step that did not work as
 | 6. `scripts/smoke.py` passes | | | | |
 | **Total** (target: 30 minutes or less) | | | | |
 
-## 2. Rollback tags
+## 2. Backups and Rollback tags
+
+### Database backup and restore
+
+Before applying schema migrations or tagging a release on staging/production:
+
+1. Create an instantaneous branch in the [Neon Console](https://console.neon.tech) named `backup-pre-<release-tag>-<YYYY-MM-DD>`.
+2. Take a portable logical backup (passes the password via `PGPASSWORD`, never on the command line, and writes to the git-ignored `backups/` directory):
+
+   ```bash
+   python scripts/db_backup.py backup --out backups/pre-<release-tag>.dump
+   ```
+
+3. Verify the dump restores into an empty `_restore` database (`scripts/db_backup.py` refuses any database not ending in `_restore` or `_test` unless `--force` is given for a declared rollback) and run `python -m app.cli verify-audit` against it. Delete local dumps containing personal data once verified.
+
+### Rollback tags
 
 Every release candidate is tagged `vMAJOR.MINOR.PATCH-rcN` by hand (section 4); releases are named
 `vMAJOR.MINOR.PATCH`. Separately, [release.yml](../../.github/workflows/release.yml) gives merges to `main` that touch
@@ -115,7 +130,7 @@ Run it once on **staging** before the freeze, never on production. Part A needs 
 | Missing client tools are reported | `restore` into `drch_restore` on a machine without `pg_restore` | stops with "pg_restore was not found. Install the PostgreSQL 16 client tools" |
 | Backup without a database URL is refused | `DATABASE_URL= python scripts/db_backup.py backup` | argument error "set DATABASE_URL or pass --database-url" |
 | Unit tests of the guards | `python -m pytest backend/tests/test_ops_scripts.py` | 14 passed |
-| Image rollback target exists | `/api/v1/health` on both backends | both report build `54007f9`, so `.../drch_backend:sha-54007f9` is the known-good image to roll back to until a release tag exists |
+| Image rollback target exists (checked 14 Nov) | `/api/v1/health` on both backends | both reported build `54007f9` at the Part A check, so `.../drch_backend:sha-<short>` is the rollback pattern until a release tag exists |
 
 **Part B: live drill on staging (procedure).** The target is to be back on the known-good build in 15 minutes or less.
 

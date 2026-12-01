@@ -1,3 +1,5 @@
+<!-- ResQ Pull Request Template: keep every section below and tick only completed checks. -->
+
 ## Summary
 
 <!-- What changed and why, in two or three sentences. -->

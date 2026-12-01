@@ -199,7 +199,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 | S3-15 | Demo script and rehearsals | Siddh (all) | Script done; rehearsal log in Buffer 3 |
 | S3-16 | Final report and documentation | Zalak (all) | Draft done; sign-offs open |
 | S3-17 | Defect triage | Dhruv (Siddh) | Done ([defect-list.md](../quality/defect-list.md)) |
-| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | In progress: `release.yml` versions every merge to `main` (`v0.0.1` and `v0.0.2` published); `v1.0.0` is created when the final pull request merges |
+| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | In progress: `release.yml` versions every merge to `main` (`v0.0.1`, `v0.0.2` and `v0.0.3` published); `v1.0.0` is created when the final pull request merges |
 
 **Added during the sprint (outside the plan):**
 
@@ -251,6 +251,7 @@ The last buffer closes the project.
 | Testing | Mutation testing of 15 business-critical modules (`mutmut`, 3,787 mutants, final score 84.7%) with targeted tests for surviving mutants; static testing report; stricter lint rules in CI | Tanishq |
 | Robustness | Blocking database work moved off async handlers; a failed best-effort statement no longer breaks the caller's transaction; token checks tolerate a few seconds of clock difference | Tanishq |
 | Security | Adversarial signal set and sanitisation hardening, including invisible characters (PR #204); container security package updates; LLM prompt-block delimiter (PR #218) | Rudra, Zalak |
+| Cleanup & Release | Legacy earthquake data removed across DB/seeds (migration `22_remove_earthquake_data.sql`); `release.yml` skips docs-only merges on `main`; documentation reconciliation | Tanishq |
 
 **Still planned for the buffer:**
 

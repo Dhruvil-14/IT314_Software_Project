@@ -42,7 +42,7 @@ Every test asserts an observable result: the status code and the error code of t
 
 | Item | Value |
 |---|---|
-| Database | `postgis/postgis:16-3.4` in Docker, fresh container; `conftest.py` applies migrations 01–21 and the reference and demo seeds |
+| Database | `postgis/postgis:16-3.4` in Docker, fresh container; `conftest.py` applies migrations 01–22 and the reference and demo seeds |
 | Python and tools | Python 3.13, pytest 9.1, pytest-cov 7.1 (coverage.py 7.17), serial run (no xdist) |
 | Command | `python -m pytest tests -q --cov=app --cov-branch --cov-report=term-missing --cov-report=json` from `backend/` |
 | Wall time | 9 min 38 s with the database; the 1,445 tests that need no database run in 35 s on their own |

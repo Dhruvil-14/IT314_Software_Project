@@ -64,8 +64,7 @@ The final brand identity and logo components were designed in Canva and Figma, w
 
 | Artifact | Where |
 |---|---|
-| Release runbook (deploy, tag, rollback) | [docs/operations/release-runbook.md](../operations/release-runbook.md) |
-| Migration and backup runbook | [docs/operations/runbook-migration.md](../operations/runbook-migration.md) |
+| Release, backup and rollback runbook | [docs/operations/release-runbook.md](../operations/release-runbook.md) |
 | Ingestion sources memo | [docs/operations/ingestion-sources.md](../operations/ingestion-sources.md) |
 | Demo script and rehearsal log | [docs/project/demo-script.md](../project/demo-script.md) |
 | Final report (by module) | [docs/project/final-report.md](../project/final-report.md) |
@@ -78,7 +77,7 @@ The final brand identity and logo components were designed in Canva and Figma, w
 | Mutation testing | [docs/quality/mutation-testing.md](../quality/mutation-testing.md) |
 | Non-functional testing | [docs/quality/non-functional-testing.md](../quality/non-functional-testing.md) |
 | Defect list | [docs/quality/defect-list.md](../quality/defect-list.md) |
-| Payment gateway findings | [docs/quality/payment-gateway-findings.md](../quality/payment-gateway-findings.md) |
+| Payments and donations guide | [docs/guides/payments.md](../guides/payments.md) |
 | Test suite reference & index | [docs/quality/testing.md](../quality/testing.md) |
 
 ## 7. Repository process artifacts

@@ -176,7 +176,7 @@ Proposed from each member's rehearsal role in the sprint plan; Siddh confirms be
 
 ## 5. Known gaps (do not click into these)
 
-Built and on `main` since the 11 Nov version of this list: the payment webhook (`POST /api/v1/payments/webhook/{gateway}`), `GET /api/v1/me/donations`, receipts, Razorpay Checkout, advisory photo analysis, confidence bands in `/dm/analytics`, related-signal suggestions and the LLM adapter library. Built in the 14 Nov member packages: server-side donation cancel and expiry, duplicate scoring with wording similarity, and the LLM adapter wired into `/triage` (off by default).
+Built and on `main` since the 11 Nov version of this list: the payment webhook (`POST /api/v1/payments/webhook/{gateway}`), `GET /api/v1/me/donations`, receipts, Razorpay Checkout, advisory photo analysis, confidence bands in `/dm/analytics`, related-signal suggestions, the LLM adapter library, server-side donation cancel and expiry, duplicate scoring with wording similarity, `fusion-v2` report classification (read-only card on `/dm/incidents/[id]`, `CLASSIFIER_MODE=off` by default), `/analyze-needs` help-need tagging on social signals, and opt-in field team position sharing (`POST /field/location`).
 
 | Gap | Owner | Demo workaround |
 |---|---|---|

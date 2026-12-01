@@ -1,7 +1,7 @@
 # ResQ — Final Report (S3-16)
 
 Gujarat Disaster Management Platform (ResQ / DRCH). Assembled by Zalak from the sections each member owns.
-**Status: final, 24 Nov 2026.** Facts below were read from the code, the docs and the deployed services.
+**Status: final, 30 Nov 2026.** Facts below were read from the code, the docs and the deployed services.
 Every section says what is real and what is simulated.
 
 ## 1. What ResQ is
@@ -19,7 +19,7 @@ dispatches, escalates and closes.
 | Social posts | Replayed team-written fixture (`social_replay.jsonl`), labelled as replay. Live Google News and Bluesky adapters exist and are off by default |
 | Seed demo incidents | `is_simulated = TRUE`, hidden from the public map outside development |
 | Payments | Sandbox mock gateway; a Razorpay test-mode adapter, webhook and receipts exist; no real money moves |
-| AI triage | Rules baseline, advisory only; trained models are research artifacts, not wired in (section 8) |
+| AI triage & classification | Rules baseline on `/triage` (optional trained model loader ready), advisory `fusion-v2` report classification (`CLASSIFIER_MODE`, off by default; read-only card on `/dm/incidents/[id]`) and `/analyze-needs` help-need tagging on social signals (section 8) |
 
 ## 2. Architecture and deployment (owner: Siddh)
 
@@ -43,10 +43,11 @@ dispatches, escalates and closes.
 
 ## 3. Data and schema (owner: Siddh, with Nisarg and Shlok for seeds)
 
-Versioned SQL migrations `01` to `20` in `backend/db/migrations` (core schema, DM module, ingestion and
+Versioned SQL migrations `01` to `22` in `backend/db/migrations` (core schema, DM module, ingestion and
 resource tables, spatial boundaries, citizen flow, audit chain lock, donation receipts, CAP metadata, account
 invitations, signal matching, evidence blobs, payment webhook events, donation endings, signal provenance,
-refresh tokens, shelters, incident notes, removal of earthquake alerts and of unused schema, incident classifications), applied by
+refresh tokens, shelters, incident notes, removal of earthquake alerts and of unused schema, incident classifications,
+team position sharing timestamps, and removal of legacy earthquake data), applied by
 `python -m app.migrate` and at startup. The audit log is append-only and SHA-256 hash-chained with trigger-enforced
 immutability; verify it with `python -m app.cli verify-audit`. Reference data is seeded in every environment; demo
 incidents only when `APP_ENV=development`.
@@ -72,13 +73,25 @@ teams see only their own team's dispatches and report acknowledgement, progress,
 Screens are described in [frontend-citizen-field-guide.md](../guides/frontend-citizen-field-guide.md) and
 [frontend-dispatcher-public-guide.md](../guides/frontend-dispatcher-public-guide.md).
 
-## 6. Dispatch, recommendations and signals (owners: Nisarg, Shlok)
+## 6. Dispatch, field API, recommendations and signals (owners: Nisarg, Shlok)
 
-Verification, rejection, requests for information, priority and closure with an optimistic-concurrency version;
-row-locked resource reservation; automatic escalation of unacknowledged dispatches; ranked team recommendations
-with reasons that never create a dispatch; team-request decisions; a signals queue with promote and dismiss; and
-advisory related-signal suggestions ([signal-matching.md](../architecture/signal-matching.md)). The detailed dispatch and field API
-section is Nisarg's [final-report-dispatch-field.md](final-report-dispatch-field.md).
+Verification, rejection, requests for information, priority and closure with an optimistic-concurrency version (`409 VERSION_CONFLICT` on stale updates);
+row-locked resource reservation (`SELECT ... FOR UPDATE`, returning `409 RESOURCE_CONFLICT` instead of partial writes);
+automatic escalation of unacknowledged dispatches after `DISPATCH_ACK_TIMEOUT_MINUTES` (default 15, guarded by an advisory lock);
+ranked team recommendations that never create a dispatch (`PRIMARY_WEIGHT` 10, `SECONDARY_WEIGHT` 3, minus `DISTANCE_PENALTY_PER_KM` 0.08 via PostGIS `ST_Distance`, `requires_confirmation: true`, tuned with `scripts/evaluate_team_recommendations.py`);
+team-request decisions (`APPROVE` pre-fills a draft without dispatching; `DECLINE` records a rationale; repeated decisions return `409 TEAM_REQUEST_ALREADY_DECIDED`);
+a signals queue with promote and dismiss; and advisory related-signal suggestions ([signal-matching.md](../architecture/signal-matching.md)).
+Request and response shapes for every endpoint live in [api_contracts.md](../architecture/api_contracts.md).
+
+**Dispatch and field API (S2-01, Buffer 3):** dispatcher and field routes share the same transition functions in
+`app/services/dispatch.py` (`REQUESTED → ACKNOWLEDGED → DISPATCHED (EN_ROUTE) → COMPLETED`, with `REJECTED` and
+`FAILED` endings; completing a dispatch releases the team without closing the incident). Responders (`require_field`,
+created with `python -m app.cli create-field` and password + TOTP) use `/field/me`, `/field/assignments`,
+`/field/dispatches/{id}/acknowledgement`, `/rejection`, `/progress` (`EN_ROUTE`, `ON_SCENE`, `DELAYED`),
+`/team-requests` (visibility restricted to the filing team, one open request per capability), `/completion`, and
+opt-in live position sharing (`POST /field/location`, inside Gujarat while a dispatch is active). Another team's
+dispatch answers `404`, never `403`, so its existence is not leaked. Recommendation weights were tuned on rehearsal
+incidents (not learned from historical data), and distances are straight-line PostGIS distances rather than road distances.
 
 **Duplicate grouping (S2-07):** `GET /dm/incidents/{id}/duplicates` still finds candidates with the scenario, time
 and distance or address rules, and now ranks them with a 0–1 score that adds character-trigram wording similarity
@@ -97,26 +110,26 @@ Every path now ends on the server: the donor's cancel (`POST /donations/{id}/can
 `payment.failed` webhook (GATEWAY_DECLINED) or 30 minutes without a verified payment (EXPIRED) all end as `FAILED`
 with the reason recorded and audited. A verified payment of the right amount that arrives later still confirms the
 donation, so captured money is never lost and nothing is confirmed without verification. See
-[payment-gateway-findings.md](../quality/payment-gateway-findings.md).
+[payments.md](../guides/payments.md).
 
 **Load test (S3-13):** 200 public-map requests at concurrency 5 against the deployed backend gave **p95 633 ms**
 (p50 475 ms, no errors) from a client in India to Render's Ohio region ([load-test.md](../quality/load-test.md)).
 **Backups (S3-12):** `scripts/db_backup.py` takes a `pg_dump` backup and restores only into a `_restore` or `_test`
-database unless forced ([runbook-migration.md](../operations/runbook-migration.md)).
+database unless forced ([release-runbook.md](../operations/release-runbook.md#database-backup-and-restore)).
 
 ## 8. Ingestion, signals and AI (owners: Rudra, Neeti, Dhruvil, Zalak)
 
 **Ingestion** ([ingestion-sources.md](../operations/ingestion-sources.md)): a SACHET (Gujarat feed) adapter, a replay
-source, optional Google News and Bluesky text signals (off by default), a 15-minute cadence (GitHub cron in staging and production, the backend poller in development), a token-guarded
+source, optional Google News and Bluesky text signals (off by default, with `/analyze-needs` help-need tagging when `AI_NEEDS_URL` is configured), a 15-minute cadence (GitHub cron in staging and production, the backend poller in development), a token-guarded
 trigger for the GitHub cron, a Poll-now action and a health panel. Signal text is sanitised, language-detected
 and stored with its source and simulated flag; nothing becomes an incident without a human promoting it.
 
-**AI** ([ai/text-label-guideline.md](../ai/text-label-guideline.md), [ai/text-dataset-sources.md](../ai/text-dataset-sources.md)):
-`/triage` runs a rules baseline with guardrails and a human decision is recorded. Measured so far:
+**AI** ([ai/text-label-guideline.md](../ai/text-label-guideline.md), [ai/text-dataset-sources.md](../ai/text-dataset-sources.md), [report-classification-pipeline.md](../ai/report-classification-pipeline.md)):
+`/triage` runs a rules baseline with guardrails and a human decision is recorded; `fusion-v2` queues advisory multi-modal report classifications (`CLASSIFIER_MODE`, off by default, shown read-only on `/dm/incidents/[id]`). Measured so far:
 
 | Model | Result | Limit |
 |---|---|---|
-| Image classifier (ConvNeXt-Tiny, 3,195 test images, via its API) | accuracy 0.840, macro-F1 0.816; weakest `other_disaster` 0.59, `hurricane` 0.72 | weights and service not deployed; photo analysis returns 503 |
+| Image classifier (ConvNeXt-Tiny, 3,195 test images, via its API) | accuracy 0.840, macro-F1 0.816; weakest `other_disaster` 0.59, `hurricane` 0.72 | hosted on Render ([models.md](../ai/models.md)), but not enabled in production (`AI_IMAGE_SERVICE_URL` unset), so standalone photo analysis returns 503 |
 | English text model (`resq-english-crisis-text-v1`) | relevance on an unseen event: F1 0.944 for "related", only 0.24 recall for "not related" | does not classify our three scenarios (`NOT_TRAINED`); not wired into `/triage` |
 | BERTweet research run (HumAID unseen events) | macro-F1 0.695 against 0.565 for TF-IDF | research-only data licence; not deployed |
 
@@ -146,9 +159,9 @@ guide. Browser requests go through BFF proxies that attach the session token and
 
 ## 11. Known limits and future work
 
-See [08-requirements-not-implemented.md](../submission/08-requirements-not-implemented.md) and the open items in [defect-list.md](../quality/defect-list.md): no model on
-our three scenarios, no hosted image service, untuned duplicate-scoring weights, and no recorded 24-hour ingestion
-soak.
+See [08-requirements-not-implemented.md](../submission/08-requirements-not-implemented.md) and the open items in [defect-list.md](../quality/defect-list.md): no trained scenario text model on
+our three scenarios, photo analysis disabled in production (`AI_IMAGE_SERVICE_URL` unset), untuned duplicate-scoring weights,
+and release `v1.0.0` / final rehearsals pending.
 
 ## Section authors
 
