@@ -276,7 +276,7 @@ This work is not counted in section 2.
 | `chore/render-ml-model-urls` | Siddh | IndicBERT choosing the `/triage` scenario; model URLs on Render (will not be merged) |
 | `siddh/cicd` | Siddh | Stop building the frontend image (kept unmerged on purpose) |
 | `siddh/documentation-bugs`, `docs/readme-and-setup` | Siddh | README and CONTRIBUTING rewrites, superseded by the version on `main` |
-| `zalak/changelog` | Zalak | Project changelog and automatic patch releases |
+| `zalak/changelog` | Zalak | Project changelog and automatic semantic versioning on every merge to `main` (`release.yml`, `scripts/next_version.py`) |
 | `zalak/dedupe-csv-export` | Zalak | Shared CSV helper for the staff export |
 
 The branches `tanishq/mutation-testing` and `tanishq/testing-phase` show as not merged only because their commits were applied to `main` as rebased copies; that work is counted in section 2.6.

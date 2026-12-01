@@ -199,7 +199,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 | S3-15 | Demo script and rehearsals | Siddh (all) | Script done; rehearsal log in Buffer 3 |
 | S3-16 | Final report and documentation | Zalak (all) | Draft done; sign-offs open |
 | S3-17 | Defect triage | Dhruv (Siddh) | Done ([defect-list.md](../quality/defect-list.md)) |
-| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh | Open (Buffer 3) |
+| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | In progress: `release.yml` versions every merge to `main` (`v0.0.1` and `v0.0.2` published); `v1.0.0` is created when the final pull request merges |
 
 **Added during the sprint (outside the plan):**
 
@@ -256,7 +256,7 @@ The last buffer closes the project.
 
 - two demo rehearsals recorded in [demo-script.md](../project/demo-script.md);
 - the rollback drill on staging and a production backup before release;
-- the release tags `v1.0.0-rc1` and `v1.0.0`;
+- the `v1.0.0` release, created automatically by the final pull request (an `-rc1` candidate can still be tagged by hand);
 - the demo video and the submission archive.
 
 ## 8. Velocity
