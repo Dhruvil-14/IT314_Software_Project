@@ -24,7 +24,7 @@ The mid-evaluation SRS, story workbook, planning report and ER diagram are kept 
 | Environment variables (names only) | [docs/architecture/env-variables.md](../architecture/env-variables.md) |
 | Related-signal matching design | [docs/architecture/signal-matching.md](../architecture/signal-matching.md) |
 | UML sources and images | [diagrams/](diagrams/) |
-| Architecture class and sequence diagrams (Mermaid) | [class-diagram.md](../architecture/class-diagram.md), [sequence-diagram.md](../architecture/sequence-diagram.md) |
+| Architecture diagrams (Mermaid) | [class-diagram.md](../architecture/class-diagram.md), [sequence-diagram.md](../architecture/sequence-diagram.md), [activity-diagram.md](../architecture/activity-diagram.md), [state-diagram.md](../architecture/state-diagram.md) |
 
 ## 4. UI/UX
 

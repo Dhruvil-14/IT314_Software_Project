@@ -13,7 +13,7 @@ Group 30. This document shows every UML diagram of the submission, explains the 
 | Sequence, per sprint (S0–S3) | [§4.4](#44-sequence-diagrams) | `sprintN-sequence.puml` |
 | Activity (incident response, ingestion run) | [§4.5](#45-activity-diagrams) | `activity-*.puml` |
 | State machine (incident, dispatch, donation, signal and others, classification job) | [§4.6](#46-state-machines) | `state-*.puml` |
-| Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers) and [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes) | `docs/architecture/*.md` |
+| Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers), [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes), [activity diagrams](../architecture/activity-diagram.md) (incident lifecycle & ingestion, authentication & MFA), and [state diagrams](../architecture/state-diagram.md) (incident, dispatch, signal & AI triage, classification job, donation, safety content & team request) | `docs/architecture/*.md` |
 | Entity–relationship | [er-diagram.md](../architecture/er-diagram.md): generated from the migrations; 36 tables, 58 foreign keys | `scripts/generate_er_diagram.py` |
 
 ## 2. Notation and conventions
@@ -40,7 +40,7 @@ The diagrams first drawn for this submission were reviewed against the conventio
 | Use case | Actor associations had arrowheads | Plain associations |
 | Use case | Sign-in modelled as `«include»` of reporting and donating, although guests can donate | Shown as a precondition in a note |
 | Use case | Three staff actors each linked to "Sign in"; Citizen and Public visitor were unrelated | Generalization: *Staff member* ← Dispatcher, Field Responder, Administrator; *Public visitor* ← Citizen |
-| Use case | `«extend»` without extension points | "Review incident" declares the *AI advice* and *duplicate check* extension points |
+| Use case | `«extend»` without extension points | "Review incident" declares the *AI advice*, *duplicate check* and *report classification* extension points |
 | Class | Several attributes on one line; table names used as stereotypes (`«table x»`) and `«module»`, which are not UML | One attribute per line with types and multiplicities; ECB and `«utility»` stereotypes |
 | Class | Abstract `TriageProvider` had no abstract operation | `{abstract} triage(payload)` |
 | Class | Dependencies unlabelled; visibility shown as icons | Labelled `«use»` / `«create»`; text visibility |
