@@ -41,16 +41,17 @@ flowchart TD
     end
 
     subgraph Gateway["2. Validation & Ingestion Gateway"]
-        CheckIdem{"Idempotency-Key present & scenario supported?"}
-        CheckBounds{"Coordinate inside Gujarat boundary?"}
-        RejectReport["Reject Report (422 OUTSIDE_GUJARAT / UNSUPPORTED_SCENARIO)"]
+        ValidateInput{"Scenario supported, Idempotency-Key present, inside Gujarat?"}
+        RejectReport["Reject Report (422 UNSUPPORTED_SCENARIO / IDEMPOTENCY_KEY_REQUIRED / OUTSIDE_GUJARAT)"]
+        CheckIdemReplay{"Idempotency-Key already exists for reporter?"}
+        ReturnExisting["Return existing incident (200 OK)"]
         CreateIncident["Create incident record (status: SUBMITTED, district resolved)"]
         QueueFusion["Queue fusion-v2 classification (incident_classifications: QUEUED)"]
         AcquireIngestLock["Acquire session advisory lock (_INGESTION_LOCK) via cron/poller/Poll now"]
         FetchAndFilter["Run enabled adapters, scrub PII, filter hazard & Gujarat relevance"]
         StoreAlert["Store external_alerts (is_fallback flagged if fallback fixture)"]
         StoreSignal["Store source_signals (status: PENDING)"]
-        PrelabelSocial["Pre-label up to 50 pending social signals (IndicBERT /predict + /analyze-needs)"]
+        PrelabelSocial["Pre-label up to 50 pending social signals (IndicBERT /predict or /triage + optional /analyze-needs)"]
     end
 
     subgraph AIWorker["3. Advisory AI Workers (Non-Authoritative)"]
@@ -104,11 +105,11 @@ flowchart TD
     end
 
     %% Citizen Submission & Validation Flow
-    CitizenReport --> CheckIdem
-    CheckIdem -- No --> RejectReport
-    CheckIdem -- Yes --> CheckBounds
-    CheckBounds -- No --> RejectReport
-    CheckBounds -- Yes --> CreateIncident
+    CitizenReport --> ValidateInput
+    ValidateInput -- No --> RejectReport
+    ValidateInput -- Yes --> CheckIdemReplay
+    CheckIdemReplay -- Yes --> ReturnExisting
+    CheckIdemReplay -- No --> CreateIncident
     CreateIncident --> AuditRecord
     CreateIncident --> QueueFusion
     CreateIncident --> DisplayQueue
@@ -203,7 +204,6 @@ The following diagram specifies the security workflow for user authentication in
 flowchart TD
     subgraph Client["1. User Browser / Client UI"]
         InputCreds["User submits email and password"]
-        CheckStaffMfa{"mfa_required returned?"}
         PromptTotp["Prompt for 6-digit TOTP authenticator code"]
         InputTotp["User enters 6-digit TOTP code"]
         DirectToWorkspace["Redirect to role workspace (/dm, /field, /admin, or /citizen/dashboard)"]
@@ -271,8 +271,7 @@ flowchart TD
     CheckMfaEnrolled -- No --> ReturnNotEnrolled
     CheckMfaEnrolled -- Yes --> IssueMfaToken
 
-    IssueMfaToken --> CheckStaffMfa
-    CheckStaffMfa -- Yes --> SetMfaCookie
+    IssueMfaToken --> SetMfaCookie
     SetMfaCookie --> PromptTotp
     PromptTotp --> InputTotp
     InputTotp --> PostMfaVerify
@@ -292,8 +291,6 @@ flowchart TD
     LogSuccessAudit --> SetSessionCookies
     SetSessionCookies --> DetermineHome
     DetermineHome --> DirectToWorkspace
-
-    CheckStaffMfa -- No (Citizen) --> SetSessionCookies
 ```
 
 This diagram reflects DRCH's role-based authentication and lockout architecture. Citizen (`NORMAL_USER`) accounts authenticate with password credentials and land on `/citizen/dashboard` (or a validated `next` path outside staff areas). Staff roles (`DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) must complete a mandatory second factor: after Argon2id password verification, the server issues a 5-minute purpose-bound `mfa_token` stored in an `httpOnly` cookie, then validates a 6-digit RFC 6238 TOTP code against the AES-GCM encrypted secret. Wrong passwords or wrong TOTP codes increment `failed_login_count` and audit `LOGIN_FAILED`; five consecutive failures lock the account for 15 minutes and bump `token_version` to revoke active sessions, while requests for locked, disabled, or non-existent accounts fail immediately with `401`.

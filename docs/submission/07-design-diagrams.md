@@ -13,7 +13,7 @@ Group 30. This document shows every UML diagram of the submission, explains the 
 | Sequence, per sprint (S0–S3) | [§4.4](#44-sequence-diagrams) | `sprintN-sequence.puml` |
 | Activity (incident response, ingestion run) | [§4.5](#45-activity-diagrams) | `activity-*.puml` |
 | State machine (incident, dispatch, donation, signal and others, classification job) | [§4.6](#46-state-machines) | `state-*.puml` |
-| Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers), [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes), [activity diagrams](../architecture/activity-diagram.md) (incident/ingestion operational flow, authentication and MFA), and [state diagrams](../architecture/state-diagram.md) (incident, dispatch, signal/triage, classification job, donation) | `docs/architecture/*.md` |
+| Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers), [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes), [activity diagrams](../architecture/activity-diagram.md) (incident lifecycle & ingestion, authentication & MFA), and [state diagrams](../architecture/state-diagram.md) (incident, dispatch, signal & AI triage, classification job, donation, safety content & team request) | `docs/architecture/*.md` |
 | Entity–relationship | [er-diagram.md](../architecture/er-diagram.md): generated from the migrations; 36 tables, 58 foreign keys | `scripts/generate_er_diagram.py` |
 
 ## 2. Notation and conventions

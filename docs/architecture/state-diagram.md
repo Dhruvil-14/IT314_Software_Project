@@ -12,7 +12,9 @@ This document specifies the discrete state machines and lifecycle transitions in
 - [ai_provider.py](../../backend/app/services/ai_provider.py) - AI triage outcome status (`ai_rec_status`) and validation guardrails
 - [worker.py](../../backend/app/services/classification/worker.py) - Fusion-v2 report classification job states, retry backoff, and stale sweep
 - [donation_endings.py](../../backend/app/services/donation_endings.py) - Server-side donation endings, lazy TTL expiry, and late capture recovery
-- [01_schema.sql](../../backend/db/migrations/01_schema.sql) - Database enums: `incident_status`, `dispatch_status`, `ai_rec_status`, `signal_status`, `txn_status`
+- [content.py](../../backend/app/routers/dm/content.py) - Safety content draft, approval, publishing, and archiving workflow
+- [field.py](../../backend/app/routers/field.py) - Field backup `team_requests` creation and dispatcher decision workflow
+- [01_schema.sql](../../backend/db/migrations/01_schema.sql) - Database enums: `incident_status`, `dispatch_status`, `ai_rec_status`, `signal_status`, `txn_status`, `content_status`
 - [03_core_extensions.sql](../../backend/db/migrations/03_core_extensions.sql) - Dispatch progress milestones and signal table definitions
 - [13_donation_endings.sql](../../backend/db/migrations/13_donation_endings.sql) - Donation `failure_reason` (`ABANDONED`, `GATEWAY_DECLINED`, `EXPIRED`) and constraints
 - [20_incident_classifications.sql](../../backend/db/migrations/20_incident_classifications.sql) - Fusion-v2 `incident_classifications` job status and trigger constraints
@@ -160,3 +162,30 @@ stateDiagram-v2
 ```
 
 A donation remains `PENDING` until a cryptographically verified verification callback or webhook confirms it (`CONFIRMED`) and issues a receipt under a row lock. Donor cancellations (`ABANDONED`), gateway decline webhooks (`GATEWAY_DECLINED`), and lazy 30-minute expiration (`EXPIRED`) transition the donation to `FAILED` with an audit entry. `FAILED` is recoverable on verified capture so that if the gateway captures funds after timeout or abandonment, the donation is still confirmed and issued a receipt.
+
+---
+
+## 6. Safety Content & Team Request State Diagrams
+
+The following state diagrams model versioned safety content (`content_status`) in [content.py](../../backend/app/routers/dm/content.py) and reinforcement backup requests (`team_requests.status`) in [field.py](../../backend/app/routers/field.py) and [dispatches.py](../../backend/app/routers/dm/dispatches.py).
+
+```mermaid
+stateDiagram-v2
+    state "Safety Content Version (content_status)" as SC {
+        [*] --> DRAFT : Author creates draft [unapproved, advisory lock per scenario+title]
+        DRAFT --> DRAFT : Edit or Approve [Edit while approved_at is NULL, Approve sets approved_at]
+        DRAFT --> PUBLISHED : Publish [PUBLISHER permission and approved_at != NULL]
+        PUBLISHED --> ARCHIVED : Superseded [Newer version of same scenario+title published]
+        ARCHIVED --> [*]
+    }
+
+    state "Backup Team Request (team_requests)" as TR {
+        [*] --> OPEN : Field Team Requests Backup [Active dispatch, capability specified]
+        OPEN --> APPROVED : DM Approves [DISPATCH permission + rationale]
+        OPEN --> DECLINED : DM Declines [DISPATCH permission + rationale]
+        APPROVED --> [*]
+        DECLINED --> [*]
+    }
+```
+
+Safety content versions enter `DRAFT` and may only be edited before approval (`approved_at IS NULL`); a `PUBLISHER` approves and publishes a version (`PUBLISHED`), automatically archiving any prior published version (`ARCHIVED`). Backup `team_requests` start in `OPEN` and transition to `APPROVED` or `DECLINED` when a dispatcher records a decision with rationale.
