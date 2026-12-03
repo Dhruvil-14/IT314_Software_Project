@@ -242,22 +242,49 @@ def create_incident(
 
 
 _MY_COLUMNS = """
-    i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status, i.district,
+    i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
+    CASE
+        WHEN canon.incident_id IS NULL THEN i.status::text
+        WHEN canon.status = 'NEEDS_INFORMATION' THEN 'SUBMITTED'
+        ELSE canon.status::text
+    END AS status,
+    (canon.incident_id IS NOT NULL AND i.status = 'REJECTED') AS is_merged,
     (lower(coalesce(i.address_text, '')) = 'device location at sos time'
      OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
+    i.district,
     i.description, i.address_text, i.landmark, i.people_affected, i.submitted_at, i.updated_at,
     i.latitude::float AS latitude, i.longitude::float AS longitude,
     COALESCE((
         SELECT jsonb_agg(
                    jsonb_build_object(
-                       'status', h.to_status,
-                       'timestamp', h.changed_at,
-                       -- Staff questions/rejections, and the reporter's own replies; never internal notes.
-                       'message', CASE WHEN h.to_status IN ('NEEDS_INFORMATION', 'REJECTED')
-                                         OR h.changed_by = i.reporter_id THEN h.reason END
-                   ) ORDER BY h.changed_at, h.history_id)
-        FROM incident_status_history h
-        WHERE h.incident_id = i.incident_id AND h.from_status IS DISTINCT FROM h.to_status
+                       'status', entry.status,
+                       'timestamp', entry.changed_at,
+                       'message', entry.message
+                   ) ORDER BY entry.changed_at, entry.history_id)
+        FROM (
+            SELECT h.history_id, h.changed_at,
+                   h.to_status::text AS status,
+                   CASE
+                       WHEN h.to_status IN ('NEEDS_INFORMATION', 'REJECTED') OR h.changed_by = i.reporter_id
+                       THEN h.reason
+                   END AS message
+            FROM incident_status_history h
+            WHERE h.incident_id = i.incident_id
+              AND h.from_status IS DISTINCT FROM h.to_status
+              AND NOT (canon.incident_id IS NOT NULL AND h.to_status = 'REJECTED')
+            UNION ALL
+            SELECT ch.history_id, ch.changed_at,
+                   ch.to_status::text AS status,
+                   NULL::text AS message
+            FROM incident_status_history ch
+            WHERE canon.incident_id IS NOT NULL
+              AND ch.incident_id = canon.incident_id
+              AND ch.from_status IS DISTINCT FROM ch.to_status
+              AND (
+                  ch.to_status IN ('VERIFIED', 'DISPATCHED', 'RESOLVED', 'CLOSED')
+                  OR (ch.to_status = 'REJECTED' AND canon.status = 'REJECTED')
+              )
+        ) entry
     ), '[]'::jsonb) AS timeline,
     EXISTS (SELECT 1 FROM incident_status_history w WHERE w.incident_id = i.incident_id
             AND w.reason LIKE 'Reporter asked to withdraw%%') AS withdrawal_requested
@@ -272,7 +299,9 @@ def my_incidents(principal: Citizen, page: Page):
         ).fetchone()["n"]
         items = conn.execute(
             sql.SQL(
-                "SELECT {} FROM incidents i WHERE i.reporter_id = %s "
+                "SELECT {} FROM incidents i "
+                "LEFT JOIN incidents canon ON canon.incident_id = i.canonical_incident_id "
+                "WHERE i.reporter_id = %s "
                 "ORDER BY i.submitted_at DESC LIMIT %s OFFSET %s"
             ).format(sql.SQL(_MY_COLUMNS)),
             (principal.user_id, page.limit, page.offset),
@@ -282,9 +311,11 @@ def my_incidents(principal: Citizen, page: Page):
 
 def _own_incident(conn, incident_id: uuid.UUID, user_id: uuid.UUID) -> dict:
     row = conn.execute(
-        sql.SQL("SELECT {} FROM incidents i WHERE i.incident_id = %s AND i.reporter_id = %s").format(
-            sql.SQL(_MY_COLUMNS)
-        ),
+        sql.SQL(
+            "SELECT {} FROM incidents i "
+            "LEFT JOIN incidents canon ON canon.incident_id = i.canonical_incident_id "
+            "WHERE i.incident_id = %s AND i.reporter_id = %s"
+        ).format(sql.SQL(_MY_COLUMNS)),
         (incident_id, user_id),
     ).fetchone()
     if row is None:

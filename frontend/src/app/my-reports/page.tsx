@@ -455,8 +455,8 @@ export default function MyReportsPage() {
                   {/* Detailed Timeline Drawer */}
                   {isSelected && (
                     <div className="mt-5 pt-4 border-t border-slate-200 text-xs space-y-2">
-                      <ReportPhotos incidentId={report.id} closed={["CLOSED", "REJECTED"].includes(report.status)} />
-                      {["SUBMITTED", "NEEDS_INFORMATION", "VERIFIED"].includes(currentStatus) && (
+                      <ReportPhotos incidentId={report.id} closed={["CLOSED", "REJECTED"].includes(report.status) || Boolean(report.is_merged)} />
+                      {!report.is_merged && ["SUBMITTED", "NEEDS_INFORMATION", "VERIFIED"].includes(currentStatus) && (
                         <div className="pt-2 text-xs">
                           {report.withdrawal_requested ? (
                             <p role="status" className="text-amber-700">

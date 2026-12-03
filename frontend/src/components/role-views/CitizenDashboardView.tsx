@@ -20,8 +20,13 @@ function statusBadge(status: string) {
   switch (status) {
     case "VERIFIED":
       return { label: "Verified", bg: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+    case "DISPATCHED":
     case "LINKED_TO_INCIDENT":
       return { label: "Help Dispatched", bg: "bg-sky-50 text-sky-700 border-sky-200" };
+    case "RESOLVED":
+      return { label: "Resolved", bg: "bg-emerald-50 text-emerald-800 border-emerald-200" };
+    case "CLOSED":
+      return { label: "Closed", bg: "bg-slate-100 text-slate-700 border-slate-200" };
     case "PENDING":
     case "SUBMITTED":
       return { label: "Under Review", bg: "bg-amber-50 text-amber-700 border-amber-200" };
@@ -30,7 +35,7 @@ function statusBadge(status: string) {
     case "NEEDS_FIELD_CHECK":
       return { label: "Field Check", bg: "bg-purple-50 text-purple-700 border-purple-200" };
     case "REJECTED":
-      return { label: "Rejected", bg: "bg-red-50 text-red-700 border-red-200" };
+      return { label: "Not accepted", bg: "bg-red-50 text-red-700 border-red-200" };
     default:
       return { label: status, bg: "bg-slate-50 text-slate-700 border-slate-200" };
   }
@@ -369,7 +374,12 @@ export const CitizenDashboardView: React.FC<CitizenDashboardViewProps> = ({
   // Metrics (real data only)
   const pendingReportsCount = myReports.filter((r) => r.verification_status === "PENDING").length;
   const verifiedReportsCount = myReports.filter(
-    (r) => r.verification_status === "VERIFIED" || r.verification_status === "LINKED_TO_INCIDENT"
+    (r) =>
+      r.verification_status === "VERIFIED" ||
+      r.verification_status === "DISPATCHED" ||
+      r.verification_status === "RESOLVED" ||
+      r.verification_status === "CLOSED" ||
+      r.verification_status === "LINKED_TO_INCIDENT"
   ).length;
   const activeAlertsCount = publicAlerts.length;
 
@@ -743,7 +753,7 @@ export const CitizenDashboardView: React.FC<CitizenDashboardViewProps> = ({
                         <div key={r.id} className="py-3 flex items-center justify-between gap-3">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-slate-800">{r.id}</span>
+                              <span className="font-mono text-xs font-bold text-slate-800">{r.incident_ref || r.id}</span>
                               <span className={`text-[10px] px-2 py-0.5 rounded-full border ${badge.bg}`}>
                                 {badge.label}
                               </span>
@@ -864,7 +874,7 @@ export const CitizenDashboardView: React.FC<CitizenDashboardViewProps> = ({
                             </span>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-xs font-bold text-slate-900">{report.id}</span>
+                                <span className="font-mono text-xs font-bold text-slate-900">{report.incident_ref || report.id}</span>
                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.bg}`}>
                                   {badge.label}
                                 </span>

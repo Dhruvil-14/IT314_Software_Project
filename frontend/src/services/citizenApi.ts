@@ -84,6 +84,7 @@ export interface ReportData {
   status: string;
   submitted_at: string;
   linked_incident_id: string | null;
+  is_merged?: boolean;
   source: string;
   timeline: TimelineEntry[];
   withdrawal_requested?: boolean;
@@ -95,6 +96,7 @@ interface MyIncident {
   scenario: Scenario;
   is_sos?: boolean;
   status: string;
+  is_merged?: boolean;
   district: string | null;
   description: string;
   address_text: string | null;
@@ -136,6 +138,7 @@ function toReport(i: MyIncident): ReportData {
     status: i.status,
     submitted_at: i.submitted_at,
     linked_incident_id: null,
+    is_merged: Boolean(i.is_merged),
     source: "CITIZEN_APP",
     timeline: i.timeline ?? [],
     withdrawal_requested: i.withdrawal_requested ?? false,

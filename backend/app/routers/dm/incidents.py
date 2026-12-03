@@ -56,15 +56,19 @@ _WITHDRAWAL_PENDING = """(i.status IN ('SUBMITTED','NEEDS_INFORMATION','VERIFIED
         WHERE w.incident_id = i.incident_id AND w.reason LIKE 'Reporter asked to withdraw%%'))"""
 
 _LIST_COLUMNS = """
-    i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status,
-    i.verified_priority, i.reported_urgency, i.people_affected, i.address_text, i.landmark,
+    i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
+    COALESCE(canon.status, i.status) AS status,
+    COALESCE(canon.verified_priority, i.verified_priority) AS verified_priority,
+    i.reported_urgency, i.people_affected, i.address_text, i.landmark,
     i.latitude, i.longitude, i.location_source, i.canonical_incident_id,
+    canon.incident_ref AS canonical_incident_ref,
     i.submitted_at, i.updated_at, i.closed_at, i.version,
     (lower(coalesce(i.address_text, '')) = 'device location at sos time'
      OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
     (SELECT COUNT(*) FROM evidence_files e WHERE e.incident_id = i.incident_id) AS evidence_count,
-    (SELECT COUNT(*) FROM dispatch_orders d WHERE d.incident_id = i.incident_id
-        AND d.status IN ('REQUESTED','ACKNOWLEDGED','DISPATCHED')) AS active_dispatches,
+    (SELECT COUNT(*) FROM dispatch_orders d
+        WHERE d.incident_id = COALESCE(i.canonical_incident_id, i.incident_id)
+          AND d.status IN ('REQUESTED','ACKNOWLEDGED','DISPATCHED')) AS active_dispatches,
     """ + _WITHDRAWAL_PENDING + """ AS withdrawal_requested
 """
 
@@ -164,9 +168,11 @@ def list_incidents(
             sql.SQL("SELECT COUNT(*) AS n FROM incidents i {}").format(where), f.params
         ).fetchone()["n"]
         items = conn.execute(
-            sql.SQL("SELECT {} FROM incidents i {} ORDER BY {} LIMIT %(limit)s OFFSET %(offset)s").format(
-                sql.SQL(_LIST_COLUMNS), where, sql.SQL(_SORTS[sort])
-            ),
+            sql.SQL(
+                "SELECT {} FROM incidents i "
+                "LEFT JOIN incidents canon ON canon.incident_id = i.canonical_incident_id "
+                "{} ORDER BY {} LIMIT %(limit)s OFFSET %(offset)s"
+            ).format(sql.SQL(_LIST_COLUMNS), where, sql.SQL(_SORTS[sort])),
             {**f.params, "limit": page.limit, "offset": page.offset},
         ).fetchall()
     return page_body(items, total, page)
@@ -174,7 +180,19 @@ def list_incidents(
 
 def _actions(row: dict, principal: Principal) -> dict:
     """What the UI may offer. The server re-checks every one of these on submit."""
-    s = row["status"]
+    if row.get("canonical_incident_id") is not None:
+        return {
+            "verify": False,
+            "request_information": False,
+            "set_priority": False,
+            "dispatch": False,
+            "resolve": False,
+            "close": False,
+            "reopen": False,
+            "ai_triage": False,
+            "message_agencies": False,
+        }
+    s = row.get("raw_status", row["status"])
     open_ = s != "CLOSED"
     return {
         "verify": s in ("SUBMITTED", "NEEDS_INFORMATION"),
@@ -310,6 +328,98 @@ class IncidentClusterDecision(BaseModel):
     rationale: str = Rationale
 
 
+def _link_or_merge_candidate(
+    conn,
+    principal: Principal,
+    canonical: dict,
+    candidate: dict,
+    *,
+    action: Literal["LINK", "MERGE"],
+    rationale: str,
+    already_linked_msg: str,
+) -> None:
+    """Link or merge one duplicate candidate into `canonical` and notify its reporter when merged."""
+    canon_id = canonical["incident_id"]
+    cand_id = candidate["incident_id"]
+    if candidate["canonical_incident_id"] not in (None, canon_id):
+        raise conflict("ALREADY_LINKED", already_linked_msg)
+    if conn.execute("SELECT 1 FROM incidents WHERE canonical_incident_id = %s LIMIT 1", (cand_id,)).fetchone():
+        raise conflict(
+            "ALREADY_LINKED",
+            f"{candidate['incident_ref']} has its own linked duplicates; choose it as primary instead.",
+        )
+    if action == "MERGE" and candidate["status"] not in ("SUBMITTED", "NEEDS_INFORMATION"):
+        raise conflict(
+            "INVALID_TRANSITION",
+            f"{candidate['incident_ref']} is {candidate['status']}; only unverified reports can be merged (use Link instead).",
+        )
+
+    conn.execute(
+        "UPDATE incidents SET canonical_incident_id = %s, version = version + 1 WHERE incident_id = %s",
+        (canon_id, cand_id),
+    )
+    locked_cand = lock_incident(conn, cand_id)
+    audit.record(
+        conn,
+        actor=principal,
+        action="DUPLICATE_LINKED",
+        entity_type="incident",
+        entity_id=cand_id,
+        rationale=rationale,
+        after={"canonical_incident_id": str(canon_id)},
+        ip=principal.ip,
+    )
+    audit.record(
+        conn,
+        actor=principal,
+        action="DUPLICATE_LINKED",
+        entity_type="incident",
+        entity_id=canon_id,
+        rationale=rationale,
+        after={"linked_candidate_id": str(cand_id)},
+        ip=principal.ip,
+    )
+    if action == "MERGE":
+        update_incident(
+            conn,
+            principal,
+            locked_cand,
+            action="INCIDENT_REJECTED",
+            rationale=f"Duplicate of {canonical['incident_ref']}: {rationale}",
+            to_status="REJECTED",
+        )
+    if canonical["status"] in ("VERIFIED", "DISPATCHED", "RESOLVED") and candidate["reporter_id"] != canonical["reporter_id"]:
+        notify(
+            conn,
+            user_id=candidate["reporter_id"],
+            event_code="INCIDENT_VERIFIED",
+            title=f"Incident report verified ({candidate['incident_ref']})",
+            body="Your incident report has been verified by the response team.",
+            related_id=cand_id,
+        )
+
+
+def _notify_linked_reporters(conn, canonical_row: dict, *, event_code: str, title_prefix: str, body: str) -> None:
+    """Propagate milestone notifications to citizens whose reports were merged/linked into `canonical_row`."""
+    linked = conn.execute(
+        "SELECT incident_id, incident_ref, reporter_id FROM incidents WHERE canonical_incident_id = %s",
+        (canonical_row["incident_id"],),
+    ).fetchall()
+    seen_users = {canonical_row["reporter_id"]}
+    for dup in linked:
+        if dup["reporter_id"] in seen_users:
+            continue
+        seen_users.add(dup["reporter_id"])
+        notify(
+            conn,
+            user_id=dup["reporter_id"],
+            event_code=event_code,
+            title=f"{title_prefix} ({dup['incident_ref']})",
+            body=body,
+            related_id=dup["incident_id"],
+        )
+
+
 @router.post("/incidents/clusters/decide")
 def decide_incident_cluster(body: IncidentClusterDecision, principal: DMUser):
     """Apply LINK, MERGE, or DISMISS across one canonical incident and one or more clustered candidates."""
@@ -358,53 +468,15 @@ def decide_incident_cluster(body: IncidentClusterDecision, principal: DMUser):
         for cid in candidates:
             candidate = rows[cid]
             ensure_open(candidate)
-            if candidate["canonical_incident_id"] not in (None, body.canonical_incident_id):
-                raise conflict("ALREADY_LINKED", f"{candidate['incident_ref']} is already linked to another incident")
-            if conn.execute("SELECT 1 FROM incidents WHERE canonical_incident_id = %s LIMIT 1", (cid,)).fetchone():
-                raise conflict(
-                    "ALREADY_LINKED",
-                    f"{candidate['incident_ref']} has its own linked duplicates; choose it as primary instead.",
-                )
-            if body.action == "MERGE" and candidate["status"] not in ("SUBMITTED", "NEEDS_INFORMATION"):
-                raise conflict(
-                    "INVALID_TRANSITION",
-                    f"{candidate['incident_ref']} is {candidate['status']}; only unverified reports can be merged (use Link instead).",
-                )
-
-            conn.execute(
-                "UPDATE incidents SET canonical_incident_id = %s, version = version + 1 WHERE incident_id = %s",
-                (body.canonical_incident_id, cid),
-            )
-            locked_cand = lock_incident(conn, cid)
-            audit.record(
+            _link_or_merge_candidate(
                 conn,
-                actor=principal,
-                action="DUPLICATE_LINKED",
-                entity_type="incident",
-                entity_id=cid,
+                principal,
+                canonical,
+                candidate,
+                action=body.action,
                 rationale=body.rationale,
-                after={"canonical_incident_id": str(body.canonical_incident_id)},
-                ip=principal.ip,
+                already_linked_msg=f"{candidate['incident_ref']} is already linked to another incident",
             )
-            audit.record(
-                conn,
-                actor=principal,
-                action="DUPLICATE_LINKED",
-                entity_type="incident",
-                entity_id=body.canonical_incident_id,
-                rationale=body.rationale,
-                after={"linked_candidate_id": str(cid)},
-                ip=principal.ip,
-            )
-            if body.action == "MERGE":
-                update_incident(
-                    conn,
-                    principal,
-                    locked_cand,
-                    action="INCIDENT_REJECTED",
-                    rationale=f"Duplicate of {canonical['incident_ref']}: {body.rationale}",
-                    to_status="REJECTED",
-                )
             linked_refs.append(candidate["incident_ref"])
 
         note_text = (
@@ -431,8 +503,13 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
                 """
             SELECT i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.description,
                    {sos} AS is_sos,
-                   i.reported_urgency, i.people_affected, i.status, i.verified_priority,
-                   i.priority_rationale, i.verified_at, v.full_name AS verified_by_name,
+                   i.reported_urgency, i.people_affected,
+                   COALESCE(c.status, i.status) AS status,
+                   i.status AS raw_status,
+                   COALESCE(c.verified_priority, i.verified_priority) AS verified_priority,
+                   COALESCE(c.priority_rationale, i.priority_rationale) AS priority_rationale,
+                   COALESCE(c.verified_at, i.verified_at) AS verified_at,
+                   COALESCE(cv.full_name, v.full_name) AS verified_by_name,
                    i.canonical_incident_id, c.incident_ref AS canonical_incident_ref,
                    i.location_source, i.latitude, i.longitude, i.accuracy_m, i.address_text,
                    i.landmark, i.details, i.version, i.submitted_at, i.updated_at, i.closed_at,
@@ -443,6 +520,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
             JOIN users r ON r.user_id = i.reporter_id
             LEFT JOIN users v ON v.user_id = i.verified_by
             LEFT JOIN incidents c ON c.incident_id = i.canonical_incident_id
+            LEFT JOIN users cv ON cv.user_id = c.verified_by
             WHERE i.incident_id = %s
             """
             ).format(pending=sql.SQL(_WITHDRAWAL_PENDING), sos=sql.SQL(sos_sql("i"))),
@@ -450,6 +528,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
         ).fetchone()
         if incident is None:
             raise not_found("Incident")
+        target_id = incident["canonical_incident_id"] or incident_id
         evidence = conn.execute(
             """
             SELECT evidence_id, file_name, mime_type, size_bytes, sha256, scan_state, uploaded_at
@@ -473,7 +552,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
             FROM dispatch_orders d LEFT JOIN agencies a ON a.agency_id = d.receiving_agency_id
             WHERE d.incident_id = %s ORDER BY d.created_at DESC
             """,
-            (incident_id,),
+            (target_id,),
         ).fetchall()
         messages = conn.execute(
             """
@@ -515,6 +594,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
         open_dependencies=dependencies,
         allowed_actions=_actions(incident, principal),
     )
+    incident.pop("raw_status", None)
     return incident
 
 
@@ -625,6 +705,14 @@ def record_verification(
             body=body.rationale if body.decision != "VERIFIED" else "Your incident report has been verified by the response team.",
             related_id=incident_id,
         )
+        if body.decision in ("VERIFIED", "REJECTED"):
+            _notify_linked_reporters(
+                conn,
+                row,
+                event_code=event,
+                title_prefix=title,
+                body=body.rationale if body.decision != "VERIFIED" else "Your incident report has been verified by the response team.",
+            )
     return {"incident_id": incident_id, "status": updated["status"], "version": updated["version"]}
 
 
@@ -715,6 +803,13 @@ def resolve_incident(
             )
         updated = update_incident(
             conn, principal, row, action="INCIDENT_RESOLVED", rationale=body.rationale, to_status="RESOLVED"
+        )
+        _notify_linked_reporters(
+            conn,
+            row,
+            event_code="INCIDENT_RESOLVED",
+            title_prefix="Incident resolved",
+            body="Your reported incident has been marked resolved by the response team.",
         )
     return {"incident_id": incident_id, "status": updated["status"], "version": updated["version"]}
 
@@ -935,53 +1030,13 @@ def decide_duplicate(
                 "ALREADY_LINKED",
                 "This incident is itself linked as a duplicate. Open its canonical incident instead.",
             )
-        if candidate["canonical_incident_id"] not in (None, incident_id):
-            raise conflict("ALREADY_LINKED", "The candidate is already linked to another incident")
-        if conn.execute(
-            "SELECT 1 FROM incidents WHERE canonical_incident_id = %s LIMIT 1", (candidate_id,)
-        ).fetchone():
-            raise conflict(
-                "ALREADY_LINKED",
-                "The candidate has its own linked duplicates; link in the other direction instead.",
-            )
-        if body.action == "MERGE" and candidate["status"] not in ("SUBMITTED", "NEEDS_INFORMATION"):
-            raise conflict(
-                "INVALID_TRANSITION",
-                "Only unverified candidates can be merged; link it instead to keep its workflow",
-            )
-
-        conn.execute(
-            "UPDATE incidents SET canonical_incident_id = %s, version = version + 1 WHERE incident_id = %s",
-            (incident_id, candidate_id),
-        )
-        candidate = lock_incident(conn, candidate_id)
-        audit.record(
+        _link_or_merge_candidate(
             conn,
-            actor=principal,
-            action="DUPLICATE_LINKED",
-            entity_type="incident",
-            entity_id=candidate_id,
+            principal,
+            canonical,
+            candidate,
+            action=body.action,
             rationale=body.rationale,
-            after={"canonical_incident_id": str(incident_id)},
-            ip=principal.ip,
+            already_linked_msg="The candidate is already linked to another incident",
         )
-        audit.record(
-            conn,
-            actor=principal,
-            action="DUPLICATE_LINKED",
-            entity_type="incident",
-            entity_id=incident_id,
-            rationale=body.rationale,
-            after={"linked_candidate_id": str(candidate_id)},
-            ip=principal.ip,
-        )
-        if body.action == "MERGE":
-            update_incident(
-                conn,
-                principal,
-                candidate,
-                action="INCIDENT_REJECTED",
-                rationale=f"Duplicate of {canonical['incident_ref']}: {body.rationale}",
-                to_status="REJECTED",
-            )
     return {"action": body.action, "incident_id": incident_id, "candidate_id": candidate_id}

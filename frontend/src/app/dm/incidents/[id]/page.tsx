@@ -67,6 +67,18 @@ export default function IncidentPage() {
         <Button onClick={reload} busy={loading}>Refresh</Button>
       </header>
 
+      {i.canonical_incident_id && (
+        <div className="mb-6">
+          <Notice tone="info">
+            Linked to primary incident{" "}
+            <Link href={`/dm/incidents/${i.canonical_incident_id}`} className="font-mono font-semibold underline">
+              {i.canonical_incident_ref ?? i.canonical_incident_id}
+            </Link>
+            . Status, priority, and dispatches shown here match the primary incident; open it to take operational actions.
+          </Notice>
+        </div>
+      )}
+
       {i.withdrawal_requested && (
         <div className="mb-6">
           <Notice tone="high">
