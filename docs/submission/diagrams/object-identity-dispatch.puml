@@ -1,0 +1,96 @@
+@startuml object-identity-dispatch
+!include _style.iuml
+title Class diagram — Identity, Incident & Dispatch Domain (§2.1–2.2)
+
+package "Identity & Access" {
+  class Principal <<entity>> {
+    + user_id : UUID
+    + role : str
+    + permissions : set[str]
+    + mfa_verified : bool
+    + ip : str
+    + has(permission : str) : bool
+  }
+  class FieldPrincipal <<entity>> {
+    + resource_ids : set[UUID]
+  }
+  class auth <<utility>> {
+    + load_principal(...) : Principal
+    + require_citizen(...)
+    + require_dm(...)
+    + require_permission(p : str)
+    + require_field(...)
+    + require_admin(...)
+    + require_inviter(...)
+  }
+  class security <<utility>> {
+    + hash_password(p : str) : str
+    + verify_password(p : str, h : str) : bool
+    + issue_token(...) : str
+    + decode_token(...) : dict
+    + encrypt_mfa_secret(...) : str
+    + verify_totp(...) : bool
+  }
+  class sessions <<control>> {
+    + start_session(...)
+    + rotate(...)
+    + revoke_all(...)
+    + limits_for(role : str)
+  }
+  Principal <|-- FieldPrincipal
+  auth ..> Principal : <<create>>
+  auth ..> FieldPrincipal : <<create>>
+  auth ..> security : <<use>>
+  sessions ..> security : <<use>>
+}
+
+package "Incident & Dispatch Domain" {
+  class incidents <<control>> {
+    + TRANSITIONS : dict
+    + lock_incident(conn, id)
+    + check_version(row, expected)
+    + ensure_open(row)
+    + update_incident(...)
+    + open_dependencies(conn, id)
+    + reopen_target(row)
+  }
+  class dispatch <<control>> {
+    + DISPATCH_TRANSITIONS : dict
+    + lock_dispatch(conn, id)
+    + apply_acknowledgement(...)
+    + apply_rejection(...)
+    + apply_progress(...)
+    + apply_completion(...)
+    + apply_failure(...)
+    + run_dispatch_transition(...)
+    + escalate(...)
+    + escalate_overdue(...)
+  }
+  class resources <<control>> {
+    + reserve(conn, principal, res_id, disp, qty)
+    + release(...)
+    + release_all_for_dispatch(...)
+    + derive_status(...)
+  }
+  class recommendations <<control>> {
+    + get_required_capabilities(...)
+    + recommend_candidate_teams(...)
+    + score_and_rank_teams(...)
+    + get_recommended_teams(...) : list[RecommendedTeam]
+  }
+  class RecommendedTeam <<entity>> {
+    + distance_km : float
+    + matched_capabilities : list[str]
+    + match_percentage : float
+    + rank : int
+    + reasons : list[str]
+  }
+  class duplicate_similarity <<utility>> {
+    + text_similarity(a : str, b : str) : float
+    + combined_score(...) : float
+    + score_candidates(...)
+  }
+  dispatch ..> resources : <<use>>
+  recommendations ..> RecommendedTeam : <<create>>
+}
+@enduml

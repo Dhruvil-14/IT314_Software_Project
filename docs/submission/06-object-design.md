@@ -23,6 +23,8 @@ The frontend follows the same idea:
 
 ## 2. Key classes and responsibilities
 
+![Identity, Incident & Dispatch Domain Classes](diagrams/png/object-identity-dispatch.png)
+
 ### 2.1 Identity and access
 
 | Class / module | Responsibility | Key operations |
@@ -46,69 +48,25 @@ The frontend follows the same idea:
 
 ### 2.3 AI boundary
 
-```text
-            «abstract» TriageProvider
-            + triage(payload) : TriageOutcome
-                 ▲                       ▲
-   UnavailableProvider          HttpTriageProvider
-   (always UNAVAILABLE)         (POST AI_TRIAGE_URL/triage)
-
-ai_provider.get_provider()   chooses the implementation from configuration
-ai_provider.scrub_pii(v)     removes emails, phone numbers, id numbers before sending
-ai_provider.apply_guardrails(raw) → TriageOutcome
-      invalid shape → UNSAFE_OUTPUT; unsupported scenario → out of scope;
-      confidence < AI_LOW_CONFIDENCE_THRESHOLD → LOW_CONFIDENCE
-```
+![Advisory AI Triage Boundary Class Diagram](diagrams/png/object-ai-boundary.png)
 
 `TriageOutcome` holds `status`, `model_name`, `suggested_scenario`, `suggested_priority`, `confidence`, `uncertainty_note` and `factors`. It is stored in `ai_recommendations` and never written into `incidents`.
 
 ### 2.4 Payments
 
-```text
-«abstract» PaymentGateway                     «dataclass» Order
-  name, slug, is_sandbox, checkout_key          order_id, amount, currency, gateway_name, is_sandbox, status
-  + create_order(amount, currency, reference) : Order
-  + verify_payment(...) : Verification        «dataclass» Verification
-  + parse_webhook(raw_body, headers) : WebhookEvent   verified, order_id, payment_id, error_message
-        ▲                    ▲                «dataclass» WebhookEvent
-   MockGateway        RazorpayGateway           event_id, event_type, order_id, payment_id, amount, currency
-   (sandbox only)     (HMAC-SHA256)             + is_capture, + is_failure
-```
+![Payment Gateway Strategy & Donation Models](diagrams/png/object-payments.png)
 
 `payments.get_gateway()` returns the configured gateway. `payment_config_problems()` refuses a sandbox gateway when `APP_ENV=production`. `donation_endings.mark_failed(conn, row, reason)` and `expire_stale_donations(conn)` own the FAILED transitions.
 
 ### 2.5 Ingestion
 
-```text
-«abstract» Adapter (services/ingest/base.py)
-  name; + fetch() → items
-     ▲            ▲                  ▲                  ▲
- SachetAdapter  ReplaySignalAdapter  GoogleNewsAdapter  BlueskySearchAdapter
- (CAP alerts)   (team fixture)       (off by default)   (off by default)
+![External Signal & CAP Ingestion Class Diagram](diagrams/png/object-ingestion.png)
 
-ingestion.run_ingestion(source="ALL")
-  → _ingestion_run_lock()  (pg advisory lock)
-  → for each enabled adapter: _run_adapter → _store_alerts / _store_signals → IngestRunResult
-signals.sanitise_signal_text, detect_language, mentions_hazard, locate_gujarat_text, stable_uid
-signal_matching.find_related_signals(conn, signal_id) → groups with score and explanation
-```
+`ingestion.run_ingestion()` takes a PostgreSQL advisory lock (`_ingestion_run_lock`), runs each enabled adapter, sanitises and detects languages (`signals`), stores alerts/signals (`IngestRunResult`), and surfaces related signals (`signal_matching`).
 
 ### 2.6 Report classification (fusion-v2)
 
-```text
-worker.queue_classification(conn, incident_id, trigger_event, user_label) -> classification_id | None
-    respects CLASSIFIER_MODE ('off' queues nothing); the input hash suppresses duplicate jobs
-worker.run_classification(classification_id=None) -> result | None
-    claims a job (FOR UPDATE SKIP LOCKED) -> clients.classify_text / classify_image per photo
-    -> labels.collapse_*_probabilities -> fusion.fuse_sources(citizen, text, image) -> FusionResult
-    -> review.evaluate_review_rules(...) -> reasons -> stores the row and audits CLASSIFICATION_COMPLETED / _DEGRADED
-worker.sweep_stale_classifications(timeout_minutes=10); worker.run_pending(limit)
-
-fusion: weights image 0.45, text 0.35, citizen 0.20 (re-normalised over the sources present);
-        confidence HIGH >= 0.80, MEDIUM >= 0.60, else LOW
-review: LOW_CONFIDENCE < 0.70, LOW_MARGIN < 0.20, TEXT_IMAGE_CONFLICT at 0.60, USER_LABEL_DISAGREES,
-        PREDICTED_OTHER_DISASTER, PREDICTED_NOT_DISASTER, NO_SUPPORTED_LABEL, IMAGE_NEEDS_REVIEW, MODELS_UNAVAILABLE
-```
+![Multimodal Report Classification Pipeline (fusion-v2)](diagrams/png/object-classification.png)
 
 The result lives only in `incident_classifications` (one current row per incident, versioned). Like the triage advice, it never changes the incident.
 
@@ -190,6 +148,8 @@ context audit::record(conn, actor, action, entity_type, entity_id, ...)
 
 ## 5. Main data classes (persistent)
 
+![Core Persistent Entity Aggregates](diagrams/png/object-domain-entities.png)
+
 The complete relational schema spans **36 persistent tables and 58 foreign keys** across PostgreSQL + PostGIS migrations (`01`–`22`). The core entity aggregates are:
 
 | Aggregate root | Owned / related entities |
@@ -205,6 +165,8 @@ The complete relational schema spans **36 persistent tables and 58 foreign keys*
 | `AuditLog` | append-only hash chain covering all of the above |
 
 ## 6. Frontend object design
+
+![Frontend Component & Adapter Architecture](diagrams/png/object-frontend.png)
 
 | Unit | Responsibility |
 |---|---|

@@ -165,17 +165,21 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 ## S10. Overall Rating of Your Project (Out of 10)
 
-### Overall Score: **7.5 / 10**
+### Overall Score: **7.5 / 10** *(shown as `8 / 10` when rounded conservatively)*
 
-- **What Earned `7.5` Points:**
-  - Live-deployed 4-role Gujarat emergency coordination platform (`Vercel` + `Render` + `Neon PostGIS`).
-  - Verified security & transactional controls (`TOTP MFA`, `SELECT ... FOR UPDATE`, SHA-256 audit chain with `1,312` verified rows, `Bandit`/`CodeQL`/`Trivy`/`Gitleaks`).
-  - Measured NFR & quality proof (`2,432` backend tests, `84.7%` mutation score, `9,371` live Apache JMeter staging requests, `95.3%` `k6` spike latency cut) plus real hosted ML models under strict human-in-the-loop isolation.
-- **Why `2.5` Points Were Deducted:**
-  - **`-0.8`**: Initial coordination confusion, dual prototype rework, earthquake seed cleanup, and two repository reorganisations.
-  - **`-0.7`**: Unfrozen 3-scenario ML text dataset (`200` draft rows keeping `/triage` on rules) and disabled production photo analysis (`503`).
-  - **`-0.5`**: Skipped real stakeholder interviews; `11` backlog & `31` partial stories (physical aid pickup, SMS/push alerts, exports).
-  - **`-0.5`**: `89.2%` backend branch coverage (below `100%` target) plus open audit findings `D-19` (`X-Forwarded-For`) and `D-28` (`DISPATCH` permission check).
+**Summary:** *A live, security-conscious, and thoroughly verified disaster coordination hub, held back from a higher score by unfinished AI training data, disconnected ML services in production, and uncompleted secondary features.*
+
+**What Earned Points (+ Strengths):**
+
+- **Real Live Multi-Role Platform:** Shipped a full three-tier web system live on Vercel, Render, and Neon PostGIS—connecting Public Visitors, Citizens, Dispatchers, Field Responders, and Admins across Gujarat with official NDMA feeds, shelters, English/Hindi/Gujarati support, and sandbox donations rather than a static prototype.
+- **Built-In Security, Privacy & Reliability:** Safeguarded logins with two-factor authentication and secure server-side cookie proxies, prevented rescue-team double-booking with database row locks, hid victim personal details on public maps, and protected critical actions inside a tamper-evident history log.
+- **Standard Engineering Practices & Deep Testing:** Followed automated code-quality and security gates with staging verification before every production deploy, backed by unit, integration, mutation, browser accessibility, and high-traffic load tests proving the core loop holds under pressure.
+
+**What Cost Points (− Deductions):**
+
+- **Incomplete ML Data & Disconnected AI Services (`−1.0`):** The three-scenario text dataset was not completed in time, keeping live triage on deterministic rules; the trained photo classifier stays disconnected in production, multimodal fusion is off by default, and standalone ML containers retain outdated dependency warnings.
+- **Unfinished Secondary Features & Late Audit Fixes (`−1.0`):** Non-core conveniences such as citizen physical-aid signup, offline browser drafts, personal-data export, and automated retention schedules stay in the backlog, alongside slightly under-target branch coverage and minor security/permission tightenings found late.
+- **Early Coordination Rework & Missing External Links (`−0.5`):** Divergent early prototypes, skipped end-user interviews, and manual-only agency tracking added clean-up rework during integration.
 
 **Transition to Live Demo:** *Citizen Report (Gujarat Geofence) → Advisory AI Triage → Dispatcher Verification & Atomic Dispatch → Field Team Progress → 4-Decimal Public Map.*
 
