@@ -1,10 +1,6 @@
 # ResQ: User Stories and Product Backlog
 
-This product backlog specifies **`141` user stories across `18` epics** for ResQ. Each story card records the user story on the front and concrete acceptance criteria on the back. Requirement identifiers align with **Document 01: Software Requirements Specification (Part A)** and sprint cycles align with **Document 04: Sprint Details**.
-
-**Status Key:** **Done** means implemented and deployed. **Partial** means core functionality is delivered, with remaining scope documented in **Document 08: Requirements Not Implemented**. **Backlog** means planned for future enhancement and not part of the delivered platform.
-
-**Schedule Mapping:** **Planned** reflects the initial five 2-week sprint schedule (`S1`–`S5`); **Delivered** reflects actual execution across `S0`, `S1`, `S2`, `S3`, and `Buffer 3`.
+This product backlog specifies **`141` user stories across `18` epics** for ResQ. Each story card records the user story on the front and concrete acceptance criteria on the back.
 
 ## 1. Summary
 

@@ -9,7 +9,7 @@ Comprehensive guide to executing backend unit and integration tests, configuring
 | Level | Tool | Report | Result |
 |---|---|---|---|
 | Unit and white-box | pytest, coverage.py | [unit-testing.md](unit-testing.md) | Backend 2,432 tests pass (987 on PostGIS); 95.96% statements, 89.15% branches. AI service 642 tests pass; 96.3% statements, 93.3% branches |
-| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md) | 10 black-box cases (equivalence partitions, boundaries) and 6 acceptance cases, each traced to requirements |
+| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md) | 50 black-box cases (equivalence partitions, boundaries, concurrency, RBAC) and 20 acceptance cases, each traced to requirements |
 | GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md) | 37 tests in 11 specs; the 34 browser UI tests pass |
 | Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md) | 84.7% of 3,787 mutants detected on 15 critical modules (from 64.2%) |
 | Static | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint | [static-testing.md](static-testing.md) | One open defect (#208, model-service dependencies) |
