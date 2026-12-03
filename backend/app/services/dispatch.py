@@ -36,7 +36,10 @@ DISPATCH_TRANSITIONS: dict[str, set[str]] = {
 
 DISPATCH_SELECT = """
 SELECT d.dispatch_id, d.dispatch_ref, d.incident_id, i.incident_ref,
-       lower(i.scenario::text) AS scenario, d.status, d.priority, d.instructions,
+       lower(i.scenario::text) AS scenario,
+       (lower(coalesce(i.address_text, '')) = 'device location at sos time'
+        OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
+       d.status, d.priority, d.instructions,
        d.receiving_agency_id, a.name AS agency_name, d.acknowledged_by, d.acknowledged_at,
        d.created_at, d.updated_at, u.full_name AS created_by_name,
        (d.status = 'REQUESTED' AND d.created_at < now() - make_interval(mins => %(timeout)s)) AS overdue,

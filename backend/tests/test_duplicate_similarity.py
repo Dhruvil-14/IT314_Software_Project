@@ -16,6 +16,7 @@ from app.services.duplicate_similarity import (
     explain,
     is_sos_report,
     score_candidates,
+    sos_sql,
     text_similarity,
 )
 
@@ -123,5 +124,21 @@ def test_is_sos_report_and_build_incident_clusters():
     assert clusters[0]["group_id"] == "G1"
     assert clusters[0]["size"] == 3
     assert clusters[0]["has_sos"] is True
+    assert clusters[0]["all_sos"] is False
     assert clusters[0]["total_people_affected"] == 8
     assert clusters[0]["max_pairwise_distance_m"] == 120
+
+
+def test_sos_only_cluster_omits_placeholder_scenario_and_sql_has_no_placeholders():
+    sql_expr = sos_sql("i")
+    assert "%" not in sql_expr
+    assert "device location at sos time" in sql_expr
+    now = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+    s1 = {"incident_id": "10", "incident_ref": "INC-10", "scenario": "urban_flooding", "latitude": 23.1885, "longitude": 72.6289, "people_affected": 1, "submitted_at": now, "is_sos": True}
+    s2 = {"incident_id": "11", "incident_ref": "INC-11", "scenario": "urban_flooding", "latitude": 23.1886, "longitude": 72.6290, "people_affected": 1, "submitted_at": now + timedelta(minutes=2), "is_sos": True}
+    clusters = build_incident_clusters([{"a": s1, "b": s2, "distance_m": 15, "minutes_apart": 2, "score": 0.95}])
+    assert len(clusters) == 1
+    assert clusters[0]["has_sos"] is True
+    assert clusters[0]["all_sos"] is True
+    assert clusters[0]["scenario"] is None
+    assert "one-tap SOS distress broadcasts" in clusters[0]["reasons"]

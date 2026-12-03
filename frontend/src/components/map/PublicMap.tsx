@@ -289,7 +289,7 @@ export function PublicMap() {
 
       const icon = L.divIcon({
         className: "custom-incident-pin",
-        html: hazardMarkerHtml(SCENARIO_ICON[inc.scenario] ?? "⚠️", color, activeBaseLayer, "incident"),
+        html: hazardMarkerHtml(inc.is_sos ? "🆘" : SCENARIO_ICON[inc.scenario] ?? "⚠️", color, activeBaseLayer, "incident"),
         iconSize: [34, 34],
         iconAnchor: [17, 17],
       });
@@ -552,7 +552,7 @@ export function PublicMap() {
                 {selectedIncident.severity}
               </span>
               <h3 className="text-base font-bold leading-snug text-slate-900">
-                <span aria-hidden className="mr-1">{SCENARIO_ICON[selectedIncident.scenario] ?? "⚠️"}</span>
+                <span aria-hidden className="mr-1">{selectedIncident.is_sos ? "🆘" : SCENARIO_ICON[selectedIncident.scenario] ?? "⚠️"}</span>
                 {selectedIncident.title}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">Ref: {selectedIncident.id}</p>
@@ -565,7 +565,9 @@ export function PublicMap() {
           <dl className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">Disaster</dt>
-              <dd className="font-semibold capitalize text-slate-800">{selectedIncident.scenario.replace(/_/g, " ")}</dd>
+              <dd className={selectedIncident.is_sos ? "font-bold text-red-600" : "font-semibold capitalize text-slate-800"}>
+                {selectedIncident.is_sos ? "SOS · Urgent Distress" : selectedIncident.scenario.replace(/_/g, " ")}
+              </dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">District</dt>

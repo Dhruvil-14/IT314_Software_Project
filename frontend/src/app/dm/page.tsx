@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { StatusBadge } from "@/components/badges";
+import { ScenarioText, StatusBadge } from "@/components/badges";
 import { BarList } from "@/components/charts";
 import { ScenarioWalkthrough } from "@/components/dm/ScenarioWalkthrough";
 import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, cx } from "@/components/ui";
@@ -117,7 +117,7 @@ function DashboardBody({ d }: { d: Dashboard }) {
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-xs text-muted">{i.incident_ref}</p>
                       <p className="truncate text-sm font-medium">
-                        {scenarioLabel[i.scenario]} · {i.address_text ?? "Location by coordinates"}
+                        <ScenarioText scenario={i.scenario} isSos={i.is_sos} /> · {i.address_text ?? "Location by coordinates"}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">

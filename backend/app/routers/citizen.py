@@ -32,6 +32,7 @@ from app.services.classification.worker import (
     queue_classification,
     run_classification,
 )
+from app.services.duplicate_similarity import is_sos_report
 from app.uploads import read_capped_body, safe_filename, sniff_image_type, strip_image_metadata
 
 logger = logging.getLogger("drch.citizen")
@@ -169,6 +170,9 @@ def create_incident(
         if existing:
             return JSONResponse(status_code=200, content=jsonable_encoder(_created_body(existing)))
         ref = next_incident_ref(conn)
+        urgency = body.reported_urgency
+        if urgency is None and is_sos_report(body.description, body.address_text):
+            urgency = "CRITICAL"
         row = conn.execute(
             """
             INSERT INTO incidents
@@ -185,7 +189,7 @@ def create_incident(
                 principal.user_id,
                 scenario_db(body.scenario),
                 body.description.strip(),
-                body.reported_urgency,
+                urgency,
                 body.people_affected,
                 body.location_source,
                 body.latitude,
@@ -239,6 +243,8 @@ def create_incident(
 
 _MY_COLUMNS = """
     i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status, i.district,
+    (lower(coalesce(i.address_text, '')) = 'device location at sos time'
+     OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
     i.description, i.address_text, i.landmark, i.people_affected, i.submitted_at, i.updated_at,
     i.latitude::float AS latitude, i.longitude::float AS longitude,
     COALESCE((

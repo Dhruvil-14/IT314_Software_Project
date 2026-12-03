@@ -10,6 +10,7 @@ export type IncidentRow = {
   incident_id: string;
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   status: string;
   verified_priority: string | null;
   reported_urgency: string | null;
@@ -33,6 +34,7 @@ export type Dispatch = {
   incident_id: string;
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   agency_name: string;
   status: string;
   priority: string;
@@ -105,7 +107,7 @@ export type Dashboard = {
   };
   verification_queue: Pick<
     IncidentRow,
-    "incident_id" | "incident_ref" | "scenario" | "status" | "reported_urgency" | "people_affected" | "address_text" | "submitted_at"
+    "incident_id" | "incident_ref" | "scenario" | "is_sos" | "status" | "reported_urgency" | "people_affected" | "address_text" | "submitted_at"
   >[];
   by_scenario: { scenario: string; open: number; total: number }[];
   recent_activity: {

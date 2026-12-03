@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ScenarioText } from "@/components/badges";
 import { useAction } from "@/components/use-action";
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, LoadingRows, Notice, PageHeader, Textarea } from "@/components/ui";
 import { api, useQuery } from "@/lib/api";
-import { formatDuration, label, scenarioLabel } from "@/lib/format";
+import { formatDuration, label } from "@/lib/format";
 
 import { useStaff } from "../shell";
 
@@ -15,6 +16,7 @@ type Item = {
   incident_id: string;
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   file_name: string;
   mime_type: string;
   size_bytes: number;
@@ -104,7 +106,7 @@ export default function ModerationPage() {
                     </div>
                     <p className="text-xs text-muted">
                       <Link href={`/dm/incidents/${item.incident_id}`} className="font-mono text-info hover:underline">{item.incident_ref}</Link> ·{" "}
-                      {scenarioLabel[item.scenario]} · {item.mime_type} · {Math.ceil(item.size_bytes / 1024)} KB · uploaded by {item.uploaded_by_name},{" "}
+                      <ScenarioText scenario={item.scenario} isSos={item.is_sos} /> · {item.mime_type} · {Math.ceil(item.size_bytes / 1024)} KB · uploaded by {item.uploaded_by_name},{" "}
                       {formatDuration(item.age_seconds)} ago
                     </p>
                     {item.last_reason && <p className="mt-1 text-xs">Last reason: {item.last_reason}</p>}

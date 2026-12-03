@@ -105,7 +105,7 @@ def export_incidents(
         _INCIDENT_HEADER,
         (
             (
-                r["incident_ref"], r["scenario"], r["status"], r["verified_priority"], r["reported_urgency"],
+                r["incident_ref"], "sos" if r.get("is_sos") else r["scenario"], r["status"], r["verified_priority"], r["reported_urgency"],
                 r["people_affected"], r["address_text"], r["landmark"], r["latitude"], r["longitude"],
                 r["submitted_at"], r["updated_at"], r["closed_at"], r["evidence_count"], r["active_dispatches"],
             )
