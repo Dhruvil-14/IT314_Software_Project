@@ -18,9 +18,15 @@ def _audit(sql, entity_id, action):
     ).fetchall()
 
 
-def _set(sql, resource, **fields):
-    sets = ", ".join(f"{k} = %s" for k in fields)
-    sql.execute(f"UPDATE resources SET {sets} WHERE resource_id = %s", (*fields.values(), resource["resource_id"]))
+def _set(sql, resource, *, status=None, quantity_available=None, version=None):
+    sql.execute(
+        "UPDATE resources "
+        "SET status = COALESCE(%s::resource_status, status), "
+        "    quantity_available = COALESCE(%s::numeric, quantity_available), "
+        "    version = COALESCE(%s::int, version) "
+        "WHERE resource_id = %s",
+        (status, quantity_available, version, resource["resource_id"]),
+    )
 
 
 def _db_row(sql, resource_id):

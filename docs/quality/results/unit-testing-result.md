@@ -89,7 +89,6 @@ The detailed failure name, four error tracebacks, skip reasons, and warning text
 
 No test result, coverage percentage, or resolution is inferred or fabricated.
 
-
 ---
 
 ## 8. Updated Full PostGIS + Branch Coverage Run (3 December 2026)

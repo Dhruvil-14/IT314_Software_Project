@@ -33,8 +33,8 @@ All final submission documents (covering requirements, use cases, backlog, sprin
 | Testing deliverable | Markdown Source | Submission PDF | Scope |
 |---|---|---|---|
 | Unit & white-box testing | [unit-testing.md](../quality/unit-testing.md) | `pdf/13-unit-whitebox-testing.pdf` | 2,432 backend tests (95.96% statements, 89.15% branches) and 642 AI-service tests; state-machine path tests; remaining gap list |
-| System & black-box testing | [system-testing.md](../quality/system-testing.md) | `pdf/14-system-blackbox-testing.pdf` | Equivalence partitioning, boundary value analysis, and acceptance test cases |
-| GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | `pdf/15-gui-testing.pdf` | 34 browser UI tests in 8 specs (accessibility, XSS, responsive) + 3 scenario specs + i18n checks |
+| System & black-box testing | [system-testing.md](../quality/system-testing.md) | `pdf/14-system-blackbox-testing.pdf` | Equivalence partitioning (`BB-01`–`BB-50`), acceptance cases (`AT-01`–`AT-20`), `test_system_blackbox_acceptance.py` (`7/7`), and `391/391` PostGIS system/RBAC execution log |
+| GUI testing (Playwright) | [gui-testing.md](../quality/gui-testing.md) | `pdf/15-gui-testing.pdf` | `39` tests across `13` Playwright specs (`34/34` core mocked-BFF UI run + `navbar-responsive-overlap.spec.ts` + `citizen-gujarati-dashboard.spec.ts` + `3` scenario specs) |
 | Mutation testing | [mutation-testing.md](../quality/mutation-testing.md) | `pdf/16-mutation-testing.pdf` | `mutmut 3` across 3,787 mutants (64.2% → 84.7% kill rate) |
 | Non-functional testing | [non-functional-testing.md](../quality/non-functional-testing.md) | `pdf/17-non-functional-testing.pdf` | Performance, live endurance/volume, security, reliability, usability/WCAG, compatibility, maintainability |
 | Load & performance testing | [load-test.md](../quality/load-test.md) | `pdf/18-load-performance-testing.pdf` | k6 multi-profile suite + Apache JMeter 5.6.3 live staging runs (9,371 samples) |

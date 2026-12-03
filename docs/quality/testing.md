@@ -8,13 +8,13 @@ Comprehensive guide to executing backend unit and integration tests, configuring
 
 | Level | Tool | Report | Result |
 |---|---|---|---|
-| Unit and white-box | pytest, coverage.py | [unit-testing.md](unit-testing.md) | Backend 2,432 tests pass (987 on PostGIS); 95.96% statements, 89.15% branches. AI service 642 tests pass; 96.3% statements, 93.3% branches |
-| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md) | 50 black-box cases (equivalence partitions, boundaries, concurrency, RBAC) and 20 acceptance cases, each traced to requirements |
-| GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md) | 37 tests in 11 specs; the 34 browser UI tests pass |
-| Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md) | 84.7% of 3,787 mutants detected on 15 critical modules (from 64.2%) |
+| Unit and white-box | pytest, coverage.py | [unit-testing.md](unit-testing.md), [`results/unit-testing-result.md`](results/unit-testing-result.md) | Backend `2,432` CI/PostGIS coverage run (`95.96%` statements, `89.15%` branches; `2,488` collected after PR #238/#248/#249) + Windows local log (`2,258` passed, `89%` combined). AI service `642` tests pass (`96.3%` statements, `93.3%` branches) |
+| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md), [`results/system-testing-result.md`](results/system-testing-result.md) | `50` black-box cases (`BB-01`–`BB-50`) and `20` acceptance cases (`AT-01`–`AT-20`), plus verified PostGIS run (`391/391` passed across `test_system_blackbox_acceptance.py` `7/7`, `test_scenario_dispatch_field_flow.py` `3/3`, `test_rbac_matrix.py` `381/381`) |
+| GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md), [`results/gui-testing-result.md`](results/gui-testing-result.md) | `39` tests across `13` specs (`34` core mocked-BFF UI tests `34/34` passed in local run + `navbar-responsive-overlap.spec.ts` + `citizen-gujarati-dashboard.spec.ts` + `3` API scenario specs) |
+| Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md), [`results/mutation-testing-result.md`](results/mutation-testing-result.md) | `84.7%` of `3,787` mutants detected on `15` critical modules (from `64.2%`); local `app.security*` run logged (`92/118 = 78.0%`) |
 | Static | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint | [static-testing.md](static-testing.md) | One open defect (#208, model-service dependencies) |
 | Performance and load | k6 (Docker: smoke, load, stress, spike, soak), Apache JMeter 5.6.3 (live staging: smoke, load, stress, spike, 15-min endurance, volume) | [load-test.md](load-test.md) | **k6:** Load (50 VUs): 0% err, public p95 16.9 ms; 10-min soak: memory flat. **JMeter (9,371 reqs):** 0% err in Smoke/Load/Spike/15-min Endurance/Volume; 0.067% in 30-thread Stress |
-| Other non-functional | `EXPLAIN`, `verify-audit`, security review | [non-functional-testing.md](non-functional-testing.md), [security-review.md](security-review.md) | Public-map queries use indexes; audit chain of 1,312 records intact |
+| Other non-functional | `EXPLAIN`, `verify-audit`, security review | [non-functional-testing.md](non-functional-testing.md), [`results/non-functional-testing-result.md`](results/non-functional-testing-result.md), [security-review.md](security-review.md) | Public-map queries use indexes; audit chain of 1,312 records intact |
 
 Defects found by testing are tracked in [defect-list.md](defect-list.md).
 
@@ -272,5 +272,5 @@ Detailed configuration, parallel database cloning controls, baseline versus fina
 - [Static Testing Report](static-testing.md) — Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture
 - [Unit & White-Box Testing Report](unit-testing.md) — Branch/path coverage improvements and white-box test strategy
 - [System & Black-Box Testing Report](system-testing.md) — Equivalence partitioning, boundary value analysis, and acceptance test cases
-- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (34 UI tests in 8 specs + 3 full-stack scenario specs)
-- [Non-Functional Testing Report](non-functional-testing.md) — Performance, security, reliability, accessibility, responsiveness, and maintainability
+- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (35 UI tests + 1 i18n check + 3 scenario specs across 13 specs; execution log in [`results/gui-testing-result.md`](results/gui-testing-result.md))
+- [Non-Functional Testing Report](non-functional-testing.md) — Performance, security, reliability, accessibility, responsiveness, and maintainability ([`results/non-functional-testing-result.md`](results/non-functional-testing-result.md))

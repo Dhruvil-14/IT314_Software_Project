@@ -29,10 +29,12 @@ GUI testing verifies the rendered Next.js 16 frontend inside headless Chromium u
 | `public-alerts.spec.ts` | 1 | A map alert popup shows a hostile payload (`<img onerror=...>`) as text, and the map repaints after a basemap change | NU-NFR-13, NU-FR-16 |
 | `reset-password.spec.ts` | 2 | The reset token is checked through the BFF (`/api/...`), not the backend port; a page without a token explains what to do | NU-FR-01 |
 | `scroll-layout.spec.ts` | 12 | Full vertical scroll and no horizontal overflow on `/how-to`, `/about`, `/safety`, `/login`, `/signup`, `/forgot-password`, each at 375 px and 1280 px | NU-NFR-06 |
+| `navbar-responsive-overlap.spec.ts` | 1 | Ensures header `Report` link, notification bell, and `Sign out` button never overlap at `1024 px` and `1280 px` desktop widths | NU-NFR-01, NU-NFR-06 |
+| `citizen-gujarati-dashboard.spec.ts` | 1 | Ensures `CitizenDashboardView.tsx` eliminates hardcoded English UI strings and defines non-empty translations in `citizenI18n.ts` (`EN`, `HI`, `GU`) | NU-FR-17 |
 | `cyclone.spec.ts` | 1 | API-level submission check: unauthenticated report 401; Jaipur report 422 `OUTSIDE_GUJARAT`; citizen refused at `/dm/incidents` (403); Porbandar report 201 and `SUBMITTED`, absent from the public feed, visible in the citizen's own view | NU-FR-03, NU-FR-04, NU-FR-16 |
 | `industrial-fire.spec.ts` | 1 | Same pattern for `industrial_fire`: Delhi 422 `OUTSIDE_GUJARAT`; citizen refused at `/dm/signals` (403); Dahej report 201, absent from the public feed | NU-FR-03, NU-FR-04 |
 | `urban-flooding.spec.ts` | 1 | Same pattern for `urban_flooding`: Mumbai 422 `OUTSIDE_GUJARAT`; citizen refused at `/dm/incidents` (403); Ahmedabad report 201, in the citizen's list, absent from the public feed | NU-FR-03, NU-FR-04 |
-| **Total** | **37** | **34 browser UI tests in 8 specs + 3 API-level scenario specs** | |
+| **Total** | **39** | **35 browser UI tests (9 specs) + 1 i18n check + 3 API-level scenario specs (`13` specs)** | |
 
 The scenario specs stop at the citizen's `SUBMITTED` view. The full lifecycle (verify, dispatch, field progress, resolve, close) is tested at system level by `scripts/scenario_run.py` and `backend/tests/test_scenario_dispatch_field_flow.py` (see **Document 14: System & Black-Box Testing Report**).
 
@@ -40,7 +42,7 @@ The scenario specs stop at the citizen's `SUBMITTED` view. The full lifecycle (v
 
 ## 3. Execution results
 
-The 8 UI specs were run against the production build, started the way CI starts it:
+The 8 core mocked-BFF UI specs were executed and archived cleanly in [`results/gui-testing-result.md`](results/gui-testing-result.md) (`44.6 s`, `34 passed, 0 failed, 0 skipped` against `next build --webpack` + `node .next/standalone/server.js`):
 
 | Item | Value |
 |---|---|
@@ -61,7 +63,7 @@ The 8 UI specs were run against the production build, started the way CI starts 
 | reset-password | 2 / 2 |
 | scroll-layout | 12 / 12 |
 
-The 3 scenario specs need a live backend and run in CI with it. `npm run lint` (ESLint) passed with 0 errors and 0 warnings on the same tree. An additional multilingual regression spec (`citizen-gujarati-dashboard.spec.ts`) verifies English, Hindi, and Gujarati `citizenI18n.ts` completeness, bringing the repository suite to 12 spec files / 38 Playwright tests.
+The 3 scenario specs need a live backend and run in CI with it. `npm run lint` (ESLint) passed with 0 errors and 0 warnings on the same tree. Together with `navbar-responsive-overlap.spec.ts` (added in PR #238 to verify responsive header spacing at `1024px` and `1280px`) and `citizen-gujarati-dashboard.spec.ts` (`EN / HI / GU` `citizenI18n.ts` completeness), the full repository Playwright inventory stands at **13 spec files / 39 tests**.
 
 The frontend has no separate component unit runner (no Jest or Vitest); Playwright serves as the frontend verification tool while backend API behaviour is covered by the Python suite (**Document 13: Unit & White-Box Testing Report**).
 

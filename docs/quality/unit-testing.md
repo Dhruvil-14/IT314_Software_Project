@@ -170,4 +170,4 @@ cd ../ai-workers
 python -m pytest tests -q --cov=service --cov=triage_service --cov=rules --cov-branch
 ```
 
-Refer to the **Test Suite Reference** for fixture architecture, CI skipped-test guards (`REQUIRE_DB_TESTS=1`), and guarded seed-reset commands.
+Refer to the **Test Suite Reference** for fixture architecture, CI skipped-test guards (`REQUIRE_DB_TESTS=1`), and guarded seed-reset commands. Detailed local Windows PostGIS execution logs (`2,258` passed with `89%` combined branch/statement coverage before the final `2,488`-test backend collection and `4` `PYTEST_CURRENT_TEST` env-length teardown errors) are archived in [`results/unit-testing-result.md`](results/unit-testing-result.md).

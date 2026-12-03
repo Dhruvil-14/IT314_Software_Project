@@ -116,13 +116,13 @@ This document presents a comprehensive record of individual roles and engineerin
   - Simplified home map controls, built shared frontend session/API utilities, modernised the portal into a unified light theme, added error/loading/not-found UI boundaries, smooth `0.2s` page transitions without unmount flashes, and removed legacy `localStorage` tokens.
   - Built the Gujarat-locked Public Map (district filters, legends, responsive flex mobile controls eliminating overlaps), `/about`, `/how-to`, and verified NDMA/GSDMA `/safety` guidance pages.
   - Delivered the live-data Dispatcher Console featuring AI-vs-human decision analytics charts, explicit `"not verified"` AI labels, duplicate score explanations, secondary team capability matches, backup request queues, resolution prompts, and photo-analysis controls; fixed sign-in link flashing, navbar button stabilisation, and `DispatchModal` hook lint errors.
-  - Redesigned sign-in/sign-up UIs for stressed/mobile users and completed full English/Hindi/Gujarati citizen dashboard, helpline, and map summary translations backed by Playwright regression checks.
+  - Designed sign-in/sign-up UIs for stressed/mobile users, resolved desktop responsive header overlap across `UnifiedSiteHeader` & `Brand` backed by `navbar-responsive-overlap.spec.ts` (`PR #238`), and completed full English/Hindi/Gujarati citizen dashboard, helpline, and map summary translations backed by Playwright regression checks.
 - **Security, Async Concurrency & Reliability Hardening:**
   - Fixed all three open CodeQL alerts (DOM/stored XSS, CLI clear-text MFA logging taint, ReDoS), tolerated 5-second JWT clock skew, built non-interactive CLI provisioning with TTY mock tests, formatted plain-text audit output, and patched container BusyBox vulnerabilities.
   - Offloaded blocking OAuth/webhook DB work onto worker threads, wrapped secondary side-writes inside nested savepoints, bounded public incident reads to `200` rows by default, and switched shelter reads to autocommit read-only mode.
 - **Mutation, Static, k6 & Live JMeter NFR Engineering:**
   - Executed **`mutmut`** mutation testing across `15` critical backend modules (`3,787` mutants, lifting kill score **`64.2% → 84.7%`**) and enabled strict bug/async/datetime CI linting rules.
-  - Engineered the 5-profile Dockerized **k6** suite (cutting 300-user spike `p95` latency by **95.3%** from `423.6 ms` to `20.1 ms`), ran the live staging **Apache JMeter 5.6.3** verification suite (`9,371` HTTP samples across Smoke, Load, Stress, Spike, 15-min Endurance & Volume), and authored unit, system, static, GUI, and NFR testing reports.
+  - Engineered the 5-profile Dockerized **k6** suite (cutting 300-user spike `p95` latency by **95.3%** from `423.6 ms` to `20.1 ms`), ran the live staging **Apache JMeter 5.6.3** verification suite (`9,371` HTTP samples across Smoke, Load, Stress, Spike, 15-min Endurance & Volume), added `test_system_blackbox_acceptance.py` (`7/7`), and authored unit, system, static, GUI, and NFR testing reports plus archived verification result logs (`docs/quality/results/`).
 
 ### 2.7 Dhruv — Quality Assurance Lead, Test Harness & Scenario Automation Engineer
 
@@ -154,7 +154,7 @@ This document presents a comprehensive record of individual roles and engineerin
 - **English Crisis Text Analysis:**
   - Implemented an optional BERTweet-based `/analyze-text` endpoint (Bandit security-clean) and its training/evaluation workflow for classifying humanitarian information categories, kept separate from the disaster-scenario classifier and optionally contributing English help-need predictions through `/analyze-needs` when configured.
 - **Multilingual Help-Need Classification & Dispatcher Classification Interface:**
-  - Implemented advisory help-need tagging across five language variants (**English, Hindi, Gujarati, Romanised Hindi, and Romanised Gujarati**) with optional classification persistence on eligible Google News and Bluesky signals.
+  - Implemented advisory help-need tagging across five language variants (**English, Hindi, Gujarati, Romanised Hindi, and Romanised Gujarati**) with optional classification persistence on eligible Google News and Bluesky signals, and surfaced the advisory help-need tags, detected language, evidence terms, aid types, and team capabilities on `/dm/signals` (`PR #248`).
   - Evaluated precision on held-out events and Gujarat check sets (`0.79` blind micro-F1), added documentation, and verified false-positive protections covering negation, submerged contexts, rain, and flood-water mentions.
   - Implemented a read-only classification inspection API and integrated a classification-history card into the Disaster Management console allowing dispatchers to review report classification outputs without modifying incident records.
 - **Adversarial Input Sanitisation & Container Security:**

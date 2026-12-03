@@ -1,6 +1,6 @@
 # ResQ: Requirements Not Completed or Not Implemented
 
-This register lists every requirement from **Document 01: Software Requirements Specification (Part A)** and every user story from **Document 03: User Stories and Product Backlog** that remains **not built** (`Backlog`) or **partially delivered** (`Partial`) in the delivered platform, along with the rationale and remaining work. Out of **69 functional requirements**, **48** are Done, **15** Partial, and **6** Backlog. Out of **141 user stories**, **99** are Done, **31** Partial, and **11** Backlog.
+This register lists every requirement from **Document 01: Software Requirements Specification (Part A)** and every user story from **Document 03: User Stories and Product Backlog** that remains **not built** (`Backlog`) or **partially delivered** (`Partial`) in the delivered platform, along with the rationale and remaining work. Out of **69 functional requirements**, **48** are Done, **15** Partial, and **6** Backlog. Out of **141 user stories**, **100** are Done, **30** Partial, and **11** Backlog.
 
 ## 1. Not implemented (Backlog)
 
@@ -26,7 +26,7 @@ This register lists every requirement from **Document 01: Software Requirements 
 | NU-FR-14 (Opt) Data export / deletion | Account deletion | Personal-data export (US-N20, US-N36) |
 | DM-FR-10 Inter-agency communication | Agency messages and their status events are recorded by staff; agency directory | Actual delivery to agencies (email or webhook) and their replies (US-D14, US-X01) |
 | DM-FR-13 Aid allocation | DM needs, verification, allocation and delivery events (`US-D17`) | Citizen intake (`US-D17`, see `NU-FR-10`) |
-| DM-FR-30 Help-need tags on social signals | `/analyze-needs` in five languages; tags stored on GNEWS and BLUESKY signals with aid types and team capabilities | Show the tags in the signal queue (US-D51); a blind, native-speaker-labelled test set for Hindi and Gujarati |
+| DM-FR-30 Help-need tags on social signals | `/analyze-needs` in five languages; tags stored on GNEWS and BLUESKY signals with aid types and team capabilities and surfaced on `/dm/signals` (`US-D51`) | Blind, native-speaker-labelled test set for Hindi and Gujarati |
 | DM-FR-28 Photo analysis | Endpoint, audit and UI; classifier trained (accuracy 0.839, macro-F1 0.815), integrated and hosted on Render | Before enabling in production: host the service under a project-owned account, require a bearer token, confirm uploads are not stored or logged, record the dataset licence; then configure `AI_IMAGE_SERVICE_URL` |
 | AM-FR-03 Configuration management | Environment variables, documented in `env-variables.md` | Admin screen, validation and versioned rollback (US-A05, US-A30) |
 | AM-FR-04 Monitoring | `/admin/system`, `/api/v1/health`, ingestion health panel (`US-A06`) | Queue, storage and integration dashboards; alerts (`US-A06`, `US-A19`) |

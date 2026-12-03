@@ -35,7 +35,7 @@ Final brand identity and visual components were authored in Canva and Figma, whi
 | **Auth & Internationalisation** | `AuthShell.tsx`, `SessionProvider.tsx`, `AuthenticatorQr.tsx`, `LanguageSelector.tsx`, `GoogleSignInButton.tsx` | HttpOnly session context, TOTP MFA QR setup, `EN / HI / GU` selector, and Google sign-in |
 | **Citizen Portal** | `CitizenDashboardView.tsx`, `ReportPhotoPicker.tsx`, `EvidencePhotoField.tsx`, `InformationRequestReply.tsx`, `NotificationBell.tsx` | Incident reporting, metadata-stripped photo evidence upload, DM info replies, and notification tray |
 | **Public Map & Guidance** | `PublicMap.tsx`, `PublicPage.tsx` | Gujarat-locked Leaflet map (`4`-decimal rounded public markers), `/safety`, `/about`, and `/how-to` pages |
-| **Disaster Management (`/dm`)** | `LiveOperationsLayer.tsx`, `AlertsDrawer.tsx`, `RelatedSignalsPanel.tsx`, `ScenarioWalkthrough.tsx` | Live incident/team overlays, NDMA SACHET alerts drawer, signal matching cards, and incident triage/dispatch |
+| **Disaster Management (`/dm`)** | `LiveOperationsLayer.tsx`, `AlertsDrawer.tsx`, `RelatedSignalsPanel.tsx`, `IncidentClustersPanel.tsx`, `ScenarioWalkthrough.tsx` | Live incident/team overlays, NDMA SACHET alerts drawer, signal matching & `/dm/signals` help-need analysis, advisory incident cluster actions (`MERGE`/`LINK`/`DISMISS`), and incident triage/dispatch |
 | **Staff & Administration (`/admin`)** | `AccountsDirectory.tsx`, `InviteAccountDialog.tsx`, `PendingInvitations.tsx`, `PermissionEditor.tsx`, `BulkActionBar.tsx`, `AdminNav.tsx` | Staff directory, invitations, granular DM permission editing (`DISPATCH`, `CLOSURE`, `MODERATOR`, etc.), and audit inspection |
 
 ## 4. AI & Machine Learning Documentation and Quantitative Results
@@ -75,9 +75,9 @@ All AI/ML components operate strictly under **human-in-the-loop isolation** (`ai
 
 | Verification / Operations Area | Scope & Measured Proof |
 |---|---|
-| **Unit & White-Box Testing** | `2,432` backend tests (`96.0%` statement / `89.2%` branch coverage) and `642` AI tests (`93.3%` branch coverage), including atomic dispatch state transitions and RBAC matrices |
-| **System & Black-Box Testing** | Equivalence partitioning, boundary value analysis, idempotency conflict checks, and acceptance criteria verification |
-| **GUI & Accessibility E2E (Playwright)** | `34` browser tests across `8` specs verifying keyboard-only citizen flows, contrast/WCAG labels, XSS resistance, mobile layout, and `3` full-stack scenario specs |
+| **Unit & White-Box Testing** | `2,432` backend full-coverage run (`96.0%` statement / `89.2%` branch coverage; `2,488` backend tests collected after PR #238/#248/#249 + local Windows PostGIS log `2,258` passed / `89%` combined in `docs/quality/results/unit-testing-result.md`) and `642` AI tests (`93.3%` branch coverage) |
+| **System & Black-Box Testing** | `50` black-box cases (`BB-01`–`BB-50`), `20` acceptance cases (`AT-01`–`AT-20`), and verified `391/391` PostGIS system run (`test_system_blackbox_acceptance.py` `7/7`, `test_scenario_dispatch_field_flow.py` `3/3`, `test_rbac_matrix.py` `381/381`) in `docs/quality/results/system-testing-result.md` |
+| **GUI & Accessibility E2E (Playwright)** | `39` Playwright checks across `13` specs (`35` browser UI checks across `9` specs including `navbar-responsive-overlap.spec.ts` + `1` i18n check in `citizen-gujarati-dashboard.spec.ts` + `3` live-backend API scenario specs), with `34/34` core mocked-BFF UI log in `docs/quality/results/gui-testing-result.md` |
 | **Mutation Testing (`mutmut 3`)** | Evaluated `3,787` mutants across `15` critical modules, improving mutant kill rate from `64.2%` to **`84.7%`** |
 | **Load & Non-Functional Testing** | `k6` 5-profile suite (`300`-VU spike `p95` reduced **`95.3%`** from `423.6 ms` to **`20.1 ms`**) and live staging **Apache JMeter 5.6.3** verification (`9,371` requests across 6 profiles; **`0.011%`** overall error) |
 | **Static Security & Dependency Analysis** | Blocking CI checks enforcing `Ruff`, `mypy`, `Bandit`, `CodeQL`, `Semgrep`, `pip-audit`, `npm audit`, `Trivy`, `Gitleaks`, and `Hadolint` |

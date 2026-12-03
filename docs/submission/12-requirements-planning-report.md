@@ -15,7 +15,7 @@ This report defines the project scope, stakeholder catalog, requirements elicita
 | AI | **Advisory only.** Guarded rules baseline runs in production; optional multimodal `fusion-v2` and 5-language help-need tagging pipelines operate offline/advisory without altering incident status automatically |
 | Contributions | Monetary donations: complete (sandbox mock and Razorpay test mode). **Physical aid: DM needs/allocation/delivery workflow implemented; citizen intake form deferred to Backlog** |
 | Method | Scrum: **Sprint 0 plus 3 one-week sprints**, each followed by a stabilisation buffer, across 10 named members |
-| Backlog | **141 stories across 18 epics**: 99 done, 31 partial, 11 backlog |
+| Backlog | **141 stories across 18 epics**: 100 done, 30 partial, 11 backlog |
 | Requirements | **69 FRs**, **47 NFRs**, **28 error cases** |
 
 ## 2. Stakeholders

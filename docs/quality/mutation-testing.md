@@ -148,3 +148,5 @@ bash scripts/mutation_test.sh
 # 4. View results summary
 cd backend && mutmut results
 ```
+
+Note: `scripts/mutation_test.sh` symlinks `../ai-workers` into `backend/ai-workers` so tests inspecting repository paths resolve cleanly inside the `backend/` working directory. A scoped verification run log (`app.security*`: `92/118` killed = `78.0%`) is archived in [`results/mutation-testing-result.md`](results/mutation-testing-result.md).

@@ -93,7 +93,7 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 **Right Panel — Product Backlog Summary (`141` Stories Across `18` Epics):**
 
-- **`141` stories (`18` epics):** **`99` Done (`70%`) · `31` Partial (`22%`) · `11` Backlog (`8%`)** | **`69` Functional Requirements (`48` Done, `15` Partial, `6` Backlog) & `47` NFRs**.
+- **`141` stories (`18` epics):** **`100` Done (`71%`) · `30` Partial (`21%`) · `11` Backlog (`8%`)** | **`69` Functional Requirements (`48` Done, `15` Partial, `6` Backlog) & `47` NFRs**.
 
 | Stage | Stories | Plain-English Summary of What Was Delivered |
 |---|---:|---|
@@ -101,7 +101,7 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 | **Sprint 1** | **17** | Citizen registration & reporting, Gujarat map boundary check, report verification, public disaster map |
 | **Sprint 2** | **36** | Field Responder portal, double-booking prevention, proximity team ranking, SACHET alert feeds, sandbox donations |
 | **Sprint 3** | **46** | `/admin` user console, shelters & agencies, rotating sessions, English/Hindi/Gujarati citizen UI, analytics & exports |
-| **Buffer 3** | **4** *(+1 config)* | Background photo + text classification queue, 5-language help tags, private team backup requests & live team location sharing |
+| **Buffer 3** | **3** *(+1 config)* | Background photo + text classification queue, 5-language help tags on `/dm/signals`, private team backup requests & live team location sharing |
 | **Backlog** *(Remaining)* | **11** | Citizen physical-aid pickup registration form, SMS/push alerts, personal data export & automated archival |
 
 ---
@@ -128,7 +128,7 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 3. **Production Security, Transactions & Fast CI/CD:**
    Achieved cleaner repo structure and fast blocking CI/CD pipelines (`Ruff`, PostGIS tests, `Bandit`, `CodeQL`, `Trivy`, `Gitleaks`, staging smoke gate + semantic releases), backed by TOTP MFA, rotating sessions, idempotent transactions, `SELECT ... FOR UPDATE` dispatch locking, and trigger-enforced SHA-256 hash-chained `audit_logs` (`1,312` verified records).
 4. **Measured Testing & NFR Performance Proof:**
-   - Executed **`2,432` backend tests (`96.0%` statement / `89.2%` branch coverage)**, **`642` AI tests**, and Playwright WCAG/trilingual E2E specs.
+   - Executed **`2,432` backend tests (`96.0%` statement / `89.2%` branch coverage; `2,488` total tests collected after final hardening & PRs)**, **`642` AI tests**, `391/391` PostGIS system/RBAC verification (`test_system_blackbox_acceptance.py`), and `13`-spec Playwright WCAG/trilingual/navbar E2E checks.
    - Lifted `mutmut` mutation score from **`64.2%` to `84.7%`** (`3,787` mutants across `15` modules).
    - Validated **`9,371` live Apache JMeter 5.6.3 staging requests** (`0.011%` error across 6 load profiles) and cut 300-VU `k6` spike `p95` latency by **`95.3%` (`423.6 → 20.1 ms`)**.
 

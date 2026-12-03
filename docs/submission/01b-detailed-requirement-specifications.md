@@ -297,7 +297,7 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Success | Relationship recorded |
 | Failure | False match; uncertain similarity; service outage |
 | **Status** | Done (sprint S0, S3) |
-| **Implementation note** | Rules plus character-trigram text score (`"method": "rules+text"`). The weights are not yet tuned |
+| **Implementation note** | Rules plus character-trigram text score (`"method": "rules+text"`) and advisory incident clustering (`/dm/incidents/clusters`, `/clusters/decide`, `IncidentClustersPanel`). Weights are not yet tuned on labelled pairs |
 
 ### DM-FR-05: AI Classification and Triage
 
@@ -657,11 +657,11 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Input | Text of a queued GNEWS or BLUESKY signal |
 | Internal processing | After the disaster classifier, send the text to the AI service `POST /analyze-needs` unless the classifier confidently says Non-Disaster. Detect the language (English, Hindi, Gujarati, Romanised Hindi or Gujarati); apply a reviewed word list in every language (negated mentions and finished rescues do not raise search-and-rescue or medical tags) and, for English, the trained model's need heads when available. Keep only the five fixed tags and map them to aid types and team capabilities. |
 | Expected output | `ai_details.needs` on the signal: tags with evidence words, aid types, team capabilities, language |
-| Application reaction | None yet in the signal queue; the tags are stored with the signal. The signal's disaster label is never changed. |
-| Success | Tags stored |
+| Application reaction | The dispatcher Signals page (`/dm/signals`) displays the `Advisory` badge, language code, help-need tags, evidence terms, source model/rules attribution, aid types, and team capabilities with a review prompt. The signal's disaster label is never changed automatically. |
+| Success | Tags stored and displayed cleanly for dispatcher review |
 | Failure | `AI_NEEDS_URL` not set or the service unavailable: the signal is kept without tags; `AI_NEEDS_URL` alone never starts the classification queue |
 | **Status** | Partial (Buffer 3) |
-| **Implementation note** | Measured on a Gujarat check set (test micro-F1 0.973); see `docs/ai/text-model.md`. Not yet shown to dispatchers |
+| **Implementation note** | Measured on a Gujarat check set (test micro-F1 0.973) and surfaced on `/dm/signals` (`frontend/src/app/dm/signals/page.tsx`); see `docs/ai/text-model.md`. A blind, native-speaker-labelled test set for Hindi and Gujarati remains open |
 
 ## 3. Application Management functional requirements
 

@@ -6,8 +6,8 @@ This product backlog specifies **`141` user stories across `18` epics** for ResQ
 
 | Status | Stories |
 |---|---|
-| Done | 99 |
-| Partial | 31 |
+| Done | 100 |
+| Partial | 30 |
 | Backlog | 11 |
 | **Total** | **141** |
 
@@ -38,7 +38,7 @@ This product backlog specifies **`141` user stories across `18` epics** for ResQ
 | E15 | Usability, Accessibility & Compatibility | 6 | 3 | 3 | 0 |
 | E16 | Data Lifecycle & Privacy Rights | 5 | 0 | 3 | 2 |
 | E17 | Field Team Operations | 6 | 6 | 0 | 0 |
-| E18 | External Alerts & Signal Ingestion | 5 | 4 | 1 | 0 |
+| E18 | External Alerts & Signal Ingestion | 5 | 5 | 0 | 0 |
 
 ## 3. Story cards
 
@@ -275,4 +275,4 @@ This product backlog specifies **`141` user stories across `18` epics** for ResQ
 | US-D48 | As a dispatcher, I want to see ingestion health and poll on demand, so that I can trust the alerts feed. | • Last run, status and counts per source<br>• a poll respects the run lock. | DM-FR-27 | — | S2 | Done |  |
 | US-D49 | As a dispatcher, I want related signals grouped with an explanation, so that one event is not handled several times. | • Score uses distance, time, wording and label<br>• advisory only. | DM-FR-21 | — | S3 | Done |  |
 | US-X11 | As the SACHET alert feed, I want my CAP alerts stored with their source, so that official warnings reach dispatchers and the public map. | • Fallback rows are labelled is_fallback<br>• every ingestion run is recorded. | DM-FR-21 | — | S2 | Done |  |
-| US-D51 | As a dispatcher, I want each social signal tagged with the help it asks for, so that I can match it to aid and team capabilities. | • Five fixed tags with evidence words, in five languages.<br>• Negated mentions do not raise rescue or medical tags.<br>• Advisory only; the signal label never changes. | DM-FR-30 | — | Buffer 3 | Partial | tags stored with the signal; not yet shown in the signal queue |
+| US-D51 | As a dispatcher, I want each social signal tagged with the help it asks for, so that I can match it to aid and team capabilities. | • Five fixed tags with evidence words, in five languages.<br>• Negated mentions do not raise rescue or medical tags.<br>• Advisory only; the signal label never changes.<br>• Displayed with aid types and team capabilities on `/dm/signals`. | DM-FR-30 | — | Buffer 3 | Done | tags stored in `ai_details.needs` and shown on `/dm/signals` |

@@ -49,6 +49,7 @@ docker exec \
 ```
 
 **Verified `mutmut results` summary for `app.security*`:**
+
 - `92 killed`, `26 survived` (exact match to the `92 / 26 / 0` / `78.0%` figures recorded for `app/security.py` in [`../mutation-testing.md`](../mutation-testing.md)).
 
 ---
