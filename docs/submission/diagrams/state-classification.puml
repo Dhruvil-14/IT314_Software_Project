@@ -4,11 +4,11 @@ title State machine — Classification job (incident_classifications.status)
 
 [*] --> QUEUED : queue(trigger) [CLASSIFIER_MODE != off\nand input hash is new]\n/ previous version is_current := false
 QUEUED --> RUNNING : claimed by worker\n(FOR UPDATE SKIP LOCKED) / started_at := now
-RUNNING --> COMPLETED : text and image results fused\n/ store label, confidence, review reasons
-RUNNING --> DEGRADED : some sources unavailable\n/ fuse what is present, reason MODELS_UNAVAILABLE
+RUNNING --> COMPLETED : text/image fused\n(at least one model succeeded, incl. at attempts = 3)\n/ store label, confidence, review reasons
+RUNNING --> DEGRADED : all models unavailable\n(at attempts = 3 or unconfigured)\n/ fuse citizen prior, reason MODELS_UNAVAILABLE
 RUNNING --> QUEUED : call failed [attempts < 3]\n/ retry after 30 s, 2 min, 10 min
-RUNNING --> FAILED : call failed or swept [attempts = 3]\n/ error_code
-RUNNING --> QUEUED : sweep [running > 10 min and attempts < 3]
+RUNNING --> QUEUED : sweep [running > 10 min and attempts + 1 < 3]
+RUNNING --> FAILED : sweep [running > 10 min and attempts + 1 >= 3] / STALE_TIMEOUT\nor incident missing / uncaught error / INCIDENT_NOT_FOUND | PROCESSING_ERROR
 COMPLETED --> [*]
 DEGRADED --> [*]
 FAILED --> [*]
