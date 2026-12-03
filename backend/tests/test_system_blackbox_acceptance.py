@@ -151,12 +151,12 @@ def test_bb_auth_weak_password_and_mfa_challenge(client, staff_user):
     assert r_login.status_code == 200
     body = r_login.json()
     assert body["mfa_required"] is True
-    assert body["challenge_token"]
+    assert body["mfa_token"]
 
     # Wrong TOTP code -> 401
     r_bad_mfa = client.post(
         "/api/v1/auth/mfa/verify",
-        json={"challenge_token": body["challenge_token"], "code": "000000"},
+        json={"mfa_token": body["mfa_token"], "code": "000000"},
     )
     assert r_bad_mfa.status_code == 401
 
@@ -164,7 +164,7 @@ def test_bb_auth_weak_password_and_mfa_challenge(client, staff_user):
     valid_code = pyotp.TOTP(staff_user["totp_secret"]).now()
     r_ok = client.post(
         "/api/v1/auth/mfa/verify",
-        json={"challenge_token": body["challenge_token"], "code": valid_code},
+        json={"mfa_token": body["mfa_token"], "code": valid_code},
     )
     assert r_ok.status_code == 200
     assert r_ok.json()["access_token"]
@@ -173,8 +173,15 @@ def test_bb_auth_weak_password_and_mfa_challenge(client, staff_user):
 @pytest.mark.db
 def test_bb_ai_triage_remains_strictly_advisory(client, staff_user, make):
     """BB-AI-01 / AT-05: Generating AI triage recommendations never changes incident status or dispatches teams."""
-    inc = make.incident(status="VERIFIED", scenario="urban_flooding")
-    r_triage = client.post(f"/api/v1/dm/incidents/{inc['incident_id']}/ai/triage", headers=staff_user["headers"])
+    inc = make.incident(scenario="URBAN_FLOODING")
+    r_verify = client.post(
+        f"/api/v1/dm/incidents/{inc['incident_id']}/verification",
+        headers=staff_user["headers"],
+        json={"decision": "VERIFIED", "priority": "HIGH", "rationale": "Verified for triage test", "version": inc["version"]},
+    )
+    assert r_verify.status_code == 200
+
+    r_triage = client.post(f"/api/v1/dm/incidents/{inc['incident_id']}/ai-triage", headers=staff_user["headers"])
     assert r_triage.status_code in (200, 201, 503)
 
     r_get = client.get(f"/api/v1/dm/incidents/{inc['incident_id']}", headers=staff_user["headers"])
@@ -183,14 +190,11 @@ def test_bb_ai_triage_remains_strictly_advisory(client, staff_user, make):
 
 
 @pytest.mark.db
-def test_bb_field_cross_team_stealth_isolation(client, field_user, make):
+def test_bb_field_cross_team_stealth_isolation(client, field_dispatch, make):
     """BB-FIELD-01: A field team cannot view or transition another team's dispatch (404 stealth isolation)."""
-    other_team = make.resource(kind="TEAM", name=f"Other Team {uuid.uuid4().hex[:6]}")
-    other_inc = make.incident(status="VERIFIED", scenario="industrial_fire")
-    other_dispatch = make.dispatch(other_inc["incident_id"], resource_id=other_team["resource_id"])
-
+    other_team_user = make.field_team_user(callsign="OTHER-BB-1")
     r = client.post(
-        f"/api/v1/field/dispatches/{other_dispatch['dispatch_id']}/acknowledge",
-        headers=field_user["headers"],
+        f"/api/v1/field/dispatches/{field_dispatch['dispatch_id']}/acknowledgement",
+        headers=other_team_user["headers"],
     )
     assert r.status_code == 404
