@@ -1,13 +1,5 @@
 # ResQ: Sprint Details (Sprint 0 to Sprint 3)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 04 · Sprint Execution Details (Sprint 0–3, Buffers, Retrospective, Class & Sequence Diagrams) |
-| **Release** | v1.0.0 |
-
 The project executed as **Sprint 0** (foundations before the weekly sprint cadence) followed by **three one-week build sprints**, each paired with a short **stabilisation buffer** for integration and verification. Task codes (`S1-01` … `S3-18`) align with the sprint schedule, and User Story identifiers match **Document 03: User Stories and Product Backlog (v6)**. Each sprint section includes its incremental **UML class diagram** and **sequence diagram**.
 
 ## 1. Timeline

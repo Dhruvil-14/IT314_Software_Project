@@ -1,13 +1,5 @@
 # ResQ: Non-Functional Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 17 · Non-Functional Testing Report (Performance, Security, Reliability, Usability, Compatibility & Maintainability) |
-| **Release** | v1.0.0 |
-
 This report consolidates all **Non-Functional Testing** performed on ResQ across Performance & Scalability, Endurance & Volume Stability, Security & Privacy, Reliability & Audit Integrity, Database Query Plans, Usability/Accessibility, Compatibility, and Maintainability.
 
 ---

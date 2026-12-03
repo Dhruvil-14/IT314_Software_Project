@@ -1,13 +1,5 @@
 # ResQ: Use Case Specification (v1.0)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 02 · Use Case Specification (Updated to Match Built System v1.0.0) |
-| **Release** | v1.0.0 |
-
 This document updates the use cases of SRS v1 §7 to reflect the delivered `v1.0.0` platform. Requirement identifiers (`NU-FR`, `DM-FR`, `AM-FR`, `FT-FR`) correspond to **Document 01: Software Requirements Specification (v2, Part A)**.
 
 ## 1. Actors

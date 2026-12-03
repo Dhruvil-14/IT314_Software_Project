@@ -1,13 +1,5 @@
 # ResQ: Backend Mutation Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 16 · Backend Mutation Testing Report (`mutmut 3.8.1` — 3,787 Mutants Across 15 Critical Modules) |
-| **Release** | v1.0.0 |
-
 This document reports the mutation testing methodology, parallel-isolation control experiments, baseline and final mutation scores, and survivor analysis conducted for the ResQ backend (`FastAPI + Neon PostgreSQL / PostGIS`).
 
 ---

@@ -1,13 +1,5 @@
 # ResQ: Team Contribution Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 09 · Team Roles & Individual Member Contributions |
-| **Release** | v1.0.0 |
-
 This document presents a comprehensive record of individual roles and engineering deliverables across the ResQ platform for final evaluation. Feature prototypes maintained separately on unmerged branches are noted explicitly.
 
 ---

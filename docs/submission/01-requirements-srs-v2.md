@@ -1,15 +1,7 @@
 # ResQ: Software Requirements Specification, Version 2 (Part A)
 
-| Item | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 01 · Software Requirements Specification (Part A: Scope, Changes & Requirement Status) |
-| **Release** | v1.0.0 |
-| **Live Deployment** | https://it-314-software-project.vercel.app/ |
-| **Companion Part** | Full detailed FR and NFR specifications appear in **Document 01b: Detailed Requirement Specifications (SRS v2, Part B)**. |
-| **Status Key** | **Done**: implemented and deployed. **Partial**: core implemented; remaining scope detailed in **Document 08: Requirements Not Implemented**. **Backlog**: deferred beyond v1.0. **New**: added after mid-evaluation. |
+- **Companion Part:** Full detailed FR and NFR specifications appear in **Document 01b: Detailed Requirement Specifications (SRS v2, Part B)**.
+- **Status Key:** **Done**: implemented and deployed. **Partial**: core implemented; remaining scope detailed in **Document 08: Requirements Not Implemented**. **Backlog**: deferred beyond v1.0. **New**: added after mid-evaluation.
 
 ## 1. Purpose and scope
 

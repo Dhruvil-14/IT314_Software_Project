@@ -1,13 +1,5 @@
 # ResQ: User Stories and Product Backlog (v6, Final)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 03 · Product Backlog & User Story Cards (Version 6 — 141 Stories Across 18 Epics) |
-| **Release** | v1.0.0 |
-
 This product backlog extends the mid-evaluation baseline (`119` stories across `16` epics) with post-mid-evaluation deliverables to reach **`141` user stories across `18` epics**. Each story card records the user story on the front and concrete acceptance criteria on the back. Requirement identifiers align with **Document 01: SRS v2 (Part A)** and sprint cycles align with **Document 04: Sprint Details**.
 
 **Status Key:** **Done** means implemented and deployed. **Partial** means core functionality is delivered, with remaining scope documented in **Document 08: Requirements Not Implemented**. **Backlog** means deferred beyond `v1.0.0`.

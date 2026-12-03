@@ -1,13 +1,5 @@
 # ResQ: Design Document (UML 2.5.1 Diagrams)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 07 · UML 2.5.1 Design Diagrams & Notation Standards |
-| **Release** | v1.0.0 |
-
 This document compiles every structural and behavioural UML diagram of the ResQ `v1.0.0` submission, defines the applied UML 2.5.1 notation standards, summarises refinements made from initial diagram drafts, and provides a reading guide per diagram.
 
 ## 1. Diagram index

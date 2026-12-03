@@ -1,13 +1,5 @@
 # ResQ: Unit & White-Box Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 13 · Unit & White-Box Testing Report (PyTest Coverage & State-Machine Path Verification) |
-| **Release** | v1.0.0 |
-
 Unit and white-box testing verifies individual functions, domain services, and route handlers either in isolation (with external dependencies replaced by test doubles) or against a PostgreSQL 16 + PostGIS test database. Test cases are derived systematically from source code structure: every conditional guard, fallback, and exception branch is exercised with explicit assertions.
 
 ---

@@ -1,13 +1,5 @@
 # ResQ: System Design (Combined for Sprints 0–3)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 05 · Combined System Design Specification (v1.0.0 Architecture) |
-| **Release** | v1.0.0 |
-
 This document specifies the end-to-end architecture of ResQ as delivered in `v1.0.0`, consolidating all components across Sprints 0–3. Per-sprint class and sequence views appear in **Document 04: Sprint Details**, object-level design and OCL-style interface contracts appear in **Document 06: Object Design**, and UML diagram conventions appear in **Document 07: Design Document**.
 
 ## 1. Design goals

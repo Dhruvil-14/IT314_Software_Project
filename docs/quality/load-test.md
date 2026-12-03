@@ -1,13 +1,5 @@
 # ResQ: Performance & Load Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 18 · Performance & Load Testing Report (`k6` Isolated Bottleneck Analysis + Live `Apache JMeter 5.6.3` Staging Suite) |
-| **Release** | v1.0.0 |
-
 This document reports the performance characteristics, multi-profile load testing methodology, bottleneck discoveries, and before/after verification for ResQ (`FastAPI + Neon PostgreSQL / PostGIS`).
 
 ---

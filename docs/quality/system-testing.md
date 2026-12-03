@@ -1,13 +1,5 @@
 # ResQ: System & Black-Box Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 14 · System & Black-Box Testing Report (Equivalence Partitioning, BVA & Acceptance Tests) |
-| **Release** | v1.0.0 |
-
 System testing validates the **complete, integrated ResQ platform** (Next.js BFF + FastAPI + PostGIS) from an external user's perspective without relying on internal implementation details. It covers **Black-Box Test Cases** (equivalence partitioning, boundary value analysis, state transitions) and **Acceptance Level Test Cases** mapped to the three supported disaster scenarios (`cyclone`, `industrial_fire`, `urban_flooding`).
 
 ---

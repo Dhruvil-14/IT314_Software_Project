@@ -1,13 +1,5 @@
 # ResQ: Requirements and Agile Planning Report, Version 2
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 12 · Requirements Evolution, Settled Decisions & Full Conflict Register (`CR-01`–`CR-68`) |
-| **Release** | v1.0.0 |
-
 This report succeeds the mid-evaluation *Requirements and Agile Planning Report (Report 1)*. Rather than repeating the mid-evaluation text verbatim, it documents **every evolution between the initial SRS/plan and the delivered `v1.0.0` system**, records how open mid-evaluation decisions were settled, and tracks the complete conflict register (`CR-01`–`CR-68`). Current requirements appear in **Document 01 (Part A)** and **Document 01b (Part B)**, backlog cards appear in **Document 03**, and execution sprints appear in **Document 04**.
 
 ## 0. Mid-evaluation baseline and final successors

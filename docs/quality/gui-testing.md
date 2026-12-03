@@ -1,13 +1,5 @@
 # ResQ: GUI & End-to-End Browser Testing Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 15 · GUI & End-to-End Browser Testing Report (Playwright Chromium UI & Scenario Suites) |
-| **Release** | v1.0.0 |
-
 GUI testing verifies the rendered Next.js 16 frontend inside headless Chromium using **Playwright**, covering interactive user flows, keyboard-only accessibility, responsive viewports, safe map text rendering, language persistence, and BFF route handling.
 
 ---

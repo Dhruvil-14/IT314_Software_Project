@@ -1,13 +1,5 @@
 # ResQ: Requirements Not Completed or Not Implemented
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 08 · Unfinished, Partial & Deferred Requirements Register (v1.0.0) |
-| **Release** | v1.0.0 |
-
 This register lists every requirement from **Document 01: SRS v2 (Part A)** and every user story from **Document 03: Product Backlog (v6)** that remains **not built** (`Backlog`) or **partially delivered** (`Partial`) at release `v1.0.0`, along with the rationale and remaining work. Out of **69 functional requirements**, **48** are Done, **15** Partial, and **6** Backlog. Out of **141 user stories**, **99** are Done, **31** Partial, and **11** Backlog.
 
 ## 1. Not implemented (Backlog)

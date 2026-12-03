@@ -1,13 +1,5 @@
 # ResQ: Supporting Engineering Artifacts, UI/UX & Verification Overview
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 11 · Other Supporting Artifacts (Deployment Links, UI/UX Specifications, AI Evaluation & Quality Verification Index) |
-| **Release** | v1.0.0 |
-
 This document consolidates the supporting technical, UI/UX, AI/ML evaluation, operations, and quality assurance deliverables that complement the core SRS, design, and sprint documents of ResQ `v1.0.0`.
 
 ## 1. Live System & Deployment Endpoints

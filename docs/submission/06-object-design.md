@@ -1,13 +1,5 @@
 # ResQ: Object Design Specification
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 06 · Object Design, Interface Contracts & Design Patterns |
-| **Release** | v1.0.0 |
-
 Building upon the subsystem decomposition in **Document 05: System Design**, this specification refines ResQ into domain classes, service interfaces, OCL-style contracts, and recurring design patterns. Diagrams adhere to UML 2.5.1 class notation with Entity–Control–Boundary stereotypes and `«utility»` modules (conventions detailed in **Document 07: Design Document, Section 2**).
 
 ## 1. Package structure and layering rules

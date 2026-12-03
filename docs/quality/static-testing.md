@@ -1,13 +1,5 @@
 # ResQ: Static Testing & Security Analysis Report
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 19 · Static Testing Report (Lint, Type Checking, SAST, Dependency & Container Audits) |
-| **Release** | v1.0.0 |
-
 Static testing examines source code, configuration, and dependencies **without executing the application**, uncovering latent faults missed by dynamic tests. This report records the tools executed, triage outcomes, fixes verified with regression tests, and CI gate upgrades.
 
 ## 1. Method

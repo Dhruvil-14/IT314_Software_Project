@@ -1,13 +1,5 @@
 # ResQ: Presentation Content Specification (Slides S1–S10)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 10 · Final Presentation Content (`S1`–`S10`), Live Demo & Viva Brief |
-| **Release** | v1.0.0 |
-
 Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10`)** followed by the **Live Project Demonstration**, **Git Repository Management Demonstration**, and **Viva Reference Q&A**.
 
 > **Note:** Slide wording below serves as the master content script for presentation slides and oral delivery. Detailed per-member deliverables appear in **Document 09: Team Contribution Report**, and the live click-by-click walkthrough follows the **Live Demonstration Script**.
@@ -69,78 +61,62 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 ## S3. Objectives
 
-**Left Column — Problem Context & Gujarat Focus:**
+**Why ResQ Was Built (Problem & Focus):**
 
-- **The Coordination Gap:** During cyclones, floods, and industrial fires, control rooms are hit by duplicate citizen complaints, unverified social posts, disconnected responder updates, and privacy risks if raw victim data is shared publicly.
-- **Why We Focused on Gujarat & 3 Hazards:** Restricting scope to **Gujarat** (`cyclone`, `industrial_fire`, `urban_flooding`) turned a broad idea into a verifiable system—enabling exact PostGIS state/district geofencing, NDMA SACHET + GSDMA safety alignment, trilingual UX (`EN / HI / GU`), and realistic end-to-end validation.
+- **Solve Control-Room Fragmentation:** During cyclones, floods, and industrial fires, responders get flooded with duplicate complaints, unverified social posts, and slow phone coordination—while sharing raw reports risks leaking victim phone numbers and addresses.
+- **Keep Scope Realistic & Verifiable:** Instead of trying to cover every disaster across all of India, we focused on **Gujarat** and three clear emergencies (**Cyclone, Industrial Fire, and Urban Flooding**). This let us validate exact state/district boundaries, match official Indian alert feeds, and support **English, Hindi, and Gujarati**.
 
-**Right Column — 4 Core System Objectives:**
+**Four Core Objectives:**
 
-1. **Structured Incident Reporting & Interactive Map:** Provide idempotent citizen reporting bounded to Gujarat, paired with live hazard feeds (`NDMA SACHET CAP`, `Google News`, `Bluesky`) on an interactive shared map for situational awareness.
-2. **Advisory AI Triage, Clustering & Summaries:** Surface `/triage` severity advice, multimodal `fusion-v2` photo/text predictions, 5-language help-need tags, similarity/clustering candidates, and guarded summaries in separate advisory tables—**dispatchers always verify and decide**.
-3. **Role-Based Access Control & Coordinated Workflow:** Enforce clean portal isolation across **Citizen**, **DM Dispatcher**, **Field Responder** (acknowledge, progress, team backup, opt-in position), and **Public Map** (`4`-decimal rounded coordinates, verified incidents only).
-4. **Transaction Consistency, Security & Auditability:** Guarantee atomic resource allocation (`SELECT ... FOR UPDATE`), TOTP MFA + rotating refresh-token sessions, server-verified donations, and trigger-enforced SHA-256 hash-chained `audit_logs`.
+1. **One Place for Citizen & Live Hazard Intake:** Let citizens submit location-verified reports safely (even if network retries click Submit twice) alongside official disaster alerts (`NDMA SACHET`), news, and social signals on a shared live map.
+2. **Helpful AI That Never Overrides Humans:** Provide severity hints, photo + text classification, duplicate warnings, and multilingual help-need tags in separate advisory panels—a human dispatcher **always** verifies and approves every decision.
+3. **Clear Separation by User Role:** Give **Citizens**, **Dispatchers**, **Field Teams**, **Admins**, and the **Public** dedicated portals (`frontend/`)—so field responders manage their own assignments while the public map hides all personal details (`4`-decimal rounded locations).
+4. **Reliable, Safe & Auditable Operations:** Prevent two dispatchers from double-booking the same rescue team, protect logins with two-factor authentication, keep sandbox donations honest, and log every status change in a tamper-evident history.
 
 ---
 
 ## S4. Milestones
 
-**Top Comparison — Planned vs. Actual Execution:**
+**Plan vs. Actual:** Adapted from `5 × 2-week` sprints (`119` stories, `3` roles) into **Sprint 0 + 3 weekly sprints + Stabilisation Buffers (`B1`–`B3`)** (`141` stories, `4` roles).
 
-- **Initial Plan:** `5 × 2-week` rigid sprints (`10` weeks), `3` roles, pan-India scope, `119` initial stories assuming steady day-one integration.
-- **Actual Execution:** Extended **Sprint 0 foundations + 3 intense 1-week build sprints + stabilisation Buffers (`B1`–`B3`)**, expanding to **4 active roles** and **141 stories across 18 epics**.
-
-**Four Milestone Blocks:**
-
-- **Sprint 0 — Foundations & Prototype Reconciliation:**
-  - Baselined SRS v1, BCNF schema, Docker setup, and blocking CI/CD (`lint`, PostGIS tests, security scans).
-  - Delivered staff TOTP MFA, JWT revocation, and initial DM workflows.
-  - *Reality:* Reconciled parallel `localStorage`/SQLite UI stand-ins against the real FastAPI backend prior to mid-evaluation cleanup.
-- **Sprint 1 + Buffer 1 — End-to-End Core Loop on PostgreSQL:**
-  - Connected citizen registration and Gujarat-geofenced intake → dispatcher verification → public map on live `PostgreSQL + PostGIS`.
-  - Retired UI mocks, added baseline `/triage`, seeded ingestion/donations, and stabilized CI staging smoke checks (`scripts/smoke.py`) in Buffer 1.
-- **Sprint 2 + Buffer 2 — Field Loop, Hazard Feeds & Donations:**
-  - Launched **Field Responder portal** (4th role), atomic dispatch state machine (`409` lock protection), and PostGIS spatial team ranking.
-  - Integrated NDMA SACHET CAP + News/Bluesky ingestion, `Razorpay` sandbox donations, and guarded `/triage` advice.
-  - *Buffer 2:* Absorbed our heaviest cross-module catch-up merges and finalized upload handling.
-- **Sprint 3 + Buffer 3 — Hardening, ML Fusion & Convergence:**
-  - Shipped `/admin` console, shelters, rotating sessions, trilingual `EN/HI/GU` UX, and `30`-min donation expiry.
-  - Removed out-of-scope earthquake records (`migrations 18 & 22`); launched async `fusion-v2` pipeline and 5-language help-need tagging.
-  - *Buffer 3:* Completed `mutmut` (`84.7%`), k6 + Apache JMeter `5.6.3` live NFR testing, UML/SRS reconciliation, and `v1.0.0` release.
+- **Sprint 0 — Foundations:** Requirement gathering (SRS v1 & user stories), System & BCNF database schema design, Docker & blocking CI/CD setup, Staff TOTP MFA, Core DM verification APIs, Reconciling early UI prototype
+- **Sprint 1 + Buffer 1 — Real Core Loop:** Citizen signup & Gujarat-geofenced reporting, Dispatcher verification queue, Public Gujarat map, Baseline `/triage` skeleton, Ingestion & payment foundations, Staging smoke gate, Invitations & password reset
+- **Sprint 2 + Buffer 2 — Field Operations, Feeds & Payments:** Field Responder portal (`4th` role), Atomic dispatch & team locking, Distance-ranked team suggestions, `SACHET CAP` & News/Bluesky ingestion, `Razorpay` sandbox donations & receipts, Citizen info-reply flow, Protected evidence photo storage
+- **Sprint 3 + Buffer 3 — Hardening, ML & Verification:** `/admin` console, Shelters & agencies, Rotating login sessions, Trilingual UI (`EN / HI / GU`), Server-side donation expiry, Earthquake data cleanup, Async `fusion-v2` & 5-language help tags, `mutmut` (`84.7%`), Playwright & `k6`/JMeter load testing, UML/Docs reconciliation & `v1.0.0` release
 
 ---
 
 ## S5. Use Case Diagram / Backlog of User Stories (Sprint Details)
 
-**Left Panel — As-Built Use Case Diagram:**
+**Left Panel — Who Uses What (Use Case Diagram):**
 
-- Embeds the Use Case Diagram (**Document 02: Use Case Specification**) across **4 human actors** (`Citizen`, `DM Dispatcher`, `Field Responder`, `Public Viewer / Admin`) and **external systems** (`Google OAuth`, `NDMA SACHET / News / Bluesky`, `Razorpay`, `ML Inference Services`).
+- Covers all human roles (**Public Visitor**, **Citizen**, **DM Dispatcher**, **Field Responder**, **Administrator**) and external services (**Google Sign-In**, **NDMA SACHET / News / Bluesky**, **Payment Gateway**, **AI Triage & Models**) from **Document 02: Use Case Specification**.
 
-**Right Panel — Backlog Totals & Sprint Delivery Table:**
+**Right Panel — Product Backlog Summary (`141` Stories Across `18` Epics):**
 
-- **Scope Summary:** **`141` user stories across `18` epics** *(grown from `119` at mid-evaluation)* · **`99` Done (`70.2%`) · `31` Partial (`22.0%`) · `11` Backlog (`7.8%`)** · **`69` FRs (`48 Done, 15 Partial, 6 Backlog`) & `47` NFRs**.
+- Expanded from `119` stories (`16` epics) to **`141` stories (`18` epics)**: **`99` Done (`70%`) · `31` Partial (`22%`) · `11` Backlog (`8%`)** | **`69` Functional Requirements (`48` Done, `15` Partial, `6` Backlog) & `47` NFRs**.
 
-| Sprint / Stage | Stories | User Story Scope & Epics Delivered |
+| Stage | Stories | Plain-English Summary of What Was Delivered |
 |---|---:|---|
-| **Sprint 0** | **27** | Staff identity, TOTP MFA, immutable audit logging, BCNF schema, initial DM dispatch |
-| **Sprint 1** | **17** | Citizen signup/reporting, Gujarat PostGIS geofence, dispatcher verification, public map |
-| **Sprint 2** | **36** | Field Responder loop, atomic dispatch (`FOR UPDATE`), spatial ranking, SACHET feeds, donations |
-| **Sprint 3** | **46** | `/admin` console, shelters, agencies, rotating sessions, trilingual UX (`EN/HI/GU`), DM analytics |
-| **Buffer 3** *(+1 Config)* | **4** | Async `fusion-v2` report classification, 5-language help-need tags, team backup & position privacy |
-| **Backlog** *(Deferred)* | **11** | Citizen physical-aid pickup forms, SMS/push alerts, automated incident archival & exports |
+| **Sprint 0** | **27** | Staff login & MFA, tamper-proof audit trail, database schema, initial dispatcher workflows & CI pipeline |
+| **Sprint 1** | **17** | Citizen registration & reporting, Gujarat map boundary check, report verification, public disaster map |
+| **Sprint 2** | **36** | Field Responder portal, double-booking prevention, proximity team ranking, SACHET alert feeds, sandbox donations |
+| **Sprint 3** | **46** | `/admin` user console, shelters & agencies, rotating sessions, English/Hindi/Gujarati citizen UI, analytics & exports |
+| **Buffer 3** | **4** *(+1 config)* | Background photo + text classification queue, 5-language help tags, private team backup requests & live team location sharing |
+| **Backlog** *(Remaining)* | **11** | Citizen physical-aid pickup registration form, SMS/push alerts, personal data export & automated archival |
 
 ---
 
 ## S6. Lessons Learnt by Doing the Software Project (Takeaways)
 
-1. **Software Engineering ≠ Making Features Work Only on Happy Paths:**
-   Initially we focused heavily on getting functionality working; reviewing and stress-testing the system taught us that production software demands **state management, transaction consistency, concurrency control, security, and performance testing**—ensuring repeated requests remain idempotent (`Idempotency-Key`), concurrent dispatches lock safely (`SELECT ... FOR UPDATE`), `SAVEPOINT`s prevent outer transaction failures, and every status transition is audited.
-2. **Define Scope Early & Know When to Restrict Yourself:**
-   Narrowing focus from pan-India and all disasters down to **Gujarat** (`cyclone`, `industrial_fire`, `urban_flooding`) kept delivery achievable and allowed deeper geospatial accuracy, testing, and integration.
-3. **Clarity, Teamwork & Continuous Integration Beat Individual Effort:**
-   High-level multi-module projects cannot be finished by uncoordinated solo coding; team alignment on API contracts, shared DB schemas, UI consistency, time estimation (especially map & UI polish), and frequent small PRs must come before parallel coding—not late catch-up merges.
-4. **Verify With Automated Proof & Keep Ownership Over AI:**
-   Relying blindly on AI without architectural clarity causes rework later; blocking CI gates, `mutmut` mutation testing, JMeter/k6 load benchmarks, and up-to-date documentation turn a working prototype into trustworthy engineering.
+1. **"Working on My Laptop" Is Not Production Software:**
+   Early on we focused mainly on making features work for normal happy paths. Testing and reviewing the live system taught us that real software must survive retries without creating duplicates, lock shared rescue teams so two dispatchers cannot book the same unit, recover cleanly from failed emails/alerts without breaking database saves, and stay responsive under traffic spikes.
+2. **Choose a Focused Scope Early & Stick to It:**
+   Narrowing our scope from pan-India and all hazards to **Gujarat** (`Cyclone, Fire, Flood`) was one of our best decisions—it gave us realistic map boundaries, authentic Indian alerts, and time to test the full response loop properly.
+3. **Clear Contracts & Daily Coordination Beat Heroic Solo Coding:**
+   Splitting `10` people across frontend (`frontend/`), backend (`backend/`), AI (`ai-workers/`, `models/`), and QA works only when screen designs, API contracts, and database tables are agreed up front—otherwise teams build mismatched halves that require stressful last-minute rework.
+4. **Never Rely Blindly on AI — Verify Everything With Real Evidence:**
+   Using AI assistants without shared architectural discipline created cleanup work later; automated CI checks, mutation testing (`mutmut`), real cloud load testing (`JMeter`/`k6`), and keeping documentation updated alongside code are what make a project trustworthy.
 
 ---
 
@@ -161,14 +137,14 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 ## S8. Mistakes
 
-1. **Incomplete Requirements, Edge Cases & Workflow Finalization Before Coding:**
-   Started implementation without finalizing all requirements, state transitions, idempotency checks, and workflow contracts—causing early design changes, rework between a parallel `localStorage`/SQLite UI prototype and the FastAPI backend (`Sprint 0`), and out-of-scope earthquake seeds removed later (`migrations 18 & 22`).
-2. **Initial Team Coordination Drift & Repo Restructuring:**
-   Lack of strict day-one sync created confusion across frontend/backend boundaries, screen-consistency issues across portals, underestimated time for map integration & UI refinement, two repository restructurings (`ai-workers/` vs. `models/`, `docs/` cleanup), and compressed late verification during Buffer merges.
-3. **Delayed Performance Testing, Concurrency & AI Dataset Discipline:**
-   Prioritized feature delivery over early load, race-condition, and error-handling rigor—resulting in bottlenecks surfaced later by k6 (`LIMIT 1000` payloads, blocking OAuth/webhooks, missing `SAVEPOINT`s) and leaving the 3-scenario text dataset unfrozen at `200` draft rows (keeping `/triage` on labelled rules and production photo analysis at `503`).
-4. **Open Security/Audit Gaps Caught Late:**
-   Error-handling and audit checks needed iterative strengthening, and final audit left two open defects at `v1.0.0` release—spoofable `X-Forwarded-For` proxy trust in rate limiting (`D-19`) and reservation routes checking `DMUser` without enforcing `DISPATCH` (`D-28`)—alongside `89.2%` backend branch coverage short of `100%`.
+1. **Starting Code Before Locking Requirements & Workflows:**
+   We began building screens and APIs before finalizing edge cases, user flows, and exact scope—causing early UI code (`localStorage`/SQLite prototype) to diverge from the real FastAPI backend, plus out-of-scope earthquake data entering seeds that had to be stripped out later.
+2. **Weak Initial Team Coordination & Repo Reorganization Rework:**
+   Poor early synchronization caused inconsistent UI navigation across screens, underestimated effort for map integration and frontend polish, two structural reorganizations of `docs/` and `ai-workers/`/`models/`, and large catch-up merges crammed into buffer days.
+3. **Postponing Performance Testing, Edge Cases & AI Dataset Freezing:**
+   Focusing mainly on basic feature completion meant performance bottlenecks (large `1,000`-row public map payloads, blocking OAuth/webhook calls, and transaction-abort bugs) stayed hidden until late `k6` and static testing—and our text triage dataset stalled at `200` draft rows, keeping production triage on rules and photo analysis disabled (`503`).
+4. **Minor Security & Coverage Gaps Found Only at Final Audit:**
+   Because dedicated security and branch audits ran late, two medium issues remain open in `v1.0.0` (rate limiting still trusts caller-spoofable IP headers, and resource reservation routes require a staff role rather than the stricter `DISPATCH` permission), and backend branch coverage stands at `89.2%` instead of `100%`.
 
 ---
 

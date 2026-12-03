@@ -1,13 +1,5 @@
 # ResQ: Detailed Requirement Specifications (SRS v2, Part B)
 
-| Field | Detail |
-|---|---|
-| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
-| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
-| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
-| **Document** | 01b · Detailed Requirement Specifications (Companion to Document 01: SRS v2, Part A) |
-| **Release** | v1.0.0 |
-
 This document forms **Part B** of the Software Requirements Specification (complementing **Document 01: SRS v2, Part A**, which records scope changes and requirement statuses). It provides the **full operational specification of every functional and non-functional requirement**: inputs, internal processing, expected outputs, application reactions, success/failure conditions, and verification criteria.
 
 **Baseline & Revision Policy.** Specifications for the 49 original FRs and 47 NFRs preserve the mid-evaluation *Final SRS (Revised)*. Each entry appends its **v2 status** and, where the delivered system evolved beyond mid-evaluation wording, a **v2 note** reflecting `v1.0.0`. The 20 functional requirements introduced after mid-evaluation are fully specified in Section 4.
