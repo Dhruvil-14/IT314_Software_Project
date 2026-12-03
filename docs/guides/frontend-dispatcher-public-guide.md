@@ -21,7 +21,7 @@ This manual serves as the definitive operational specification and user runbook 
 | `/` | General Public | Public GIS map locked to Gujarat State boundaries, real-time verified incident markers, scenario and district filters, and emergency dial buttons. Signed-in users are sent to their own dashboard; Disaster Management sees the same map at `/dm/live-map`. | `frontend/src/app/page.tsx`, `frontend/src/components/map/PublicMap.tsx`, `frontend/src/components/public/PublicPage.tsx`, `frontend/src/lib/geo.ts` |
 | `/about`, `/how-to`, `/safety` | General Public | Platform scope disclosure (real vs. simulated), multi-role step-by-step guides, and verified NDMA/GSDMA/ERSS hazard safety guidelines. | `frontend/src/app/about/page.tsx`, `frontend/src/app/how-to/page.tsx`, `frontend/src/app/safety/page.tsx` |
 | `/login`, `/signup` | All Users | Accessible trilingual authentication (English, Hindi, Gujarati), offline indicator, immediate emergency call buttons, and TOTP staff challenge. | `frontend/src/app/login/page.tsx`, `frontend/src/components/auth/AuthShell.tsx`, `frontend/src/components/auth/AuthLanguage.tsx` |
-| `/dm/incidents/[id]` | Dispatcher / Supervisor | Incident verification, priority assignment, duplicate linking, advisory AI text triage, advisory photo analysis, and team dispatch allocation. | `frontend/src/app/dm/incidents/[id]/page.tsx`, `dispatch-panel.tsx`, `ai-panel.tsx`, `decision-panel.tsx`, `duplicates-panel.tsx` |
+| `/dm/incidents/[id]` | Dispatcher / Supervisor | Incident verification, priority assignment, duplicate linking, advisory AI text triage, advisory photo analysis, read-only fusion-v2 report classification card, and team dispatch allocation. | `frontend/src/app/dm/incidents/[id]/page.tsx`, `dispatch-panel.tsx`, `ai-panel.tsx`, `classification-panel.tsx`, `decision-panel.tsx`, `duplicates-panel.tsx` |
 | `/dm/team-requests` | Dispatcher / Lead | Review additional resource requests submitted from field units; approve to generate pre-filled dispatch drafts or decline with rationale. | `frontend/src/app/dm/team-requests/page.tsx` |
 | `/dm/signals` | Dispatcher / Supervisor | Ingested external signals queue (CAP/SACHET, social alerts); promote signal to verified incident candidate or dismiss with rationale. | `frontend/src/app/dm/signals/page.tsx` |
 | `/dm/analytics` | SEOC Command Staff | Operational analytics, median time-to-verify/close, AI vs. human decision distribution chart, and confidence band evaluations. | `frontend/src/app/dm/analytics/page.tsx` |
@@ -48,6 +48,7 @@ flowchart TD
 ```
 
 ### 3.1 Geographic Locking & Privacy Safeguards
+
 1. **Gujarat Bounding Invariant:** Map viewport is locked via `setMaxBounds` to Gujarat coordinates ($20.1^\circ\text{N} - 24.7^\circ\text{N}, 68.1^\circ\text{E} - 74.5^\circ\text{E}$). Panning outside Gujarat is strictly prevented in both client and server.
 2. **Reporter Confidentiality:** The public API and map components never expose citizen names, phone numbers, email addresses, or uncurated free-text descriptions. Only canonical incident references, verified scenario types, districts, urgency ratings, and timestamps are displayed.
 3. **Coordinate Truncation:** Incident coordinates displayed on the public map are rounded to 4 decimal places (~11 meters), preventing tactical reconnaissance of individual residences while ensuring accurate neighborhood-level community warnings.
@@ -67,43 +68,54 @@ sequenceDiagram
     participant AI as AI services (triage, image classifier)
 
     Dispatcher->>DM_UI: Select Incident from /dm/incidents
-    DM_UI->>Backend: GET /api/v1/dm/incidents/{id}
-    Backend-->>DM_UI: Incident Details + Allowed Actions
+    DM_UI->>BFF: GET /api/dm/incidents/{id}
+    BFF->>Backend: GET /api/v1/dm/incidents/{id} (Bearer token)
+    Backend-->>BFF: Incident Details + Allowed Actions
+    BFF-->>DM_UI: 200 OK (Incident Details)
     
     rect rgb(240, 248, 255)
         Note over Dispatcher,AI: Advisory AI Decision Support
         Dispatcher->>DM_UI: Request AI Triage / Upload Scene Photo
         DM_UI->>BFF: POST /api/dm/incidents/{id}/ai-triage or /photo-analyse
-        BFF->>Backend: Same request with the session token
-        Backend->>AI: Inference request (personal data removed; photo sent only for analysis)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/ai-triage or /photo-analyse (Bearer token)
+        Backend->>AI: Inference request (personal data removed, photo sent only for analysis)
         AI-->>Backend: Advisory prediction and confidence
-        Backend-->>DM_UI: Advisory result (audited; incident unchanged)
+        Backend-->>BFF: Advisory result (audited, incident unchanged)
+        BFF-->>DM_UI: Advisory result
         Note over DM_UI: Render "Advisory Only — Not Verified"
     end
 
     rect rgb(255, 250, 240)
         Note over Dispatcher,Backend: Human-in-the-Loop Verification
         Dispatcher->>DM_UI: Verify Incident (Assign Priority & Rationale)
-        DM_UI->>Backend: POST /incidents/{id}/verification (Idempotency-Key)
-        Backend-->>DM_UI: Status Updated to VERIFIED
+        DM_UI->>BFF: POST /api/dm/incidents/{id}/verification (version, decision, priority, rationale)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/verification (Bearer token)
+        Backend-->>BFF: 200 OK (status=VERIFIED, version)
+        BFF-->>DM_UI: Status Updated to VERIFIED
     end
 
     rect rgb(240, 255, 240)
         Note over Dispatcher,Backend: Team Allocation & Dispatch
-        DM_UI->>Backend: GET /incidents/{id}/team-recommendations
-        Backend-->>DM_UI: Ranked Teams (Capabilities, Distance, Secondary Tags)
+        DM_UI->>BFF: GET /api/dm/incidents/{id}/team-recommendations
+        BFF->>Backend: GET /api/v1/dm/incidents/{id}/team-recommendations (Bearer token)
+        Backend-->>BFF: Ranked Teams (Capabilities, Distance, Secondary Tags)
+        BFF-->>DM_UI: Ranked Teams
         Dispatcher->>DM_UI: Select Recommended Unit & Confirm Dispatch
-        DM_UI->>Backend: POST /incidents/{id}/dispatches
-        Backend-->>DM_UI: Dispatch Order Created (REQUESTED)
+        DM_UI->>BFF: POST /api/dm/incidents/{id}/dispatches (Idempotency-Key)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/dispatches (Idempotency-Key, Bearer token)
+        Backend-->>BFF: 201 Created (Dispatch Order REQUESTED)
+        BFF-->>DM_UI: Dispatch Order Created (REQUESTED)
     end
 ```
 
 ### 4.1 Strict Human-in-the-Loop Governance
+
 - **No Autonomous State Transitions:** Machine learning models (both text triage and image classification) are strictly advisory. AI systems cannot change an incident's status, verify an emergency, or trigger resource dispatch autonomously.
 - **Separate Audit Recording:** When a dispatcher accepts, modifies, or rejects an AI recommendation, the human decision, rationale, timestamp, and operator ID are recorded in `ai_recommendations` and chained into the immutable SHA-256 audit log.
 - **Photo Analysis (S3-08):** A dispatcher can upload one JPEG, PNG or WebP scene photo (up to 10 MB) from the AI panel. The backend checks the file's real type from its first bytes, sends it to the image classifier and returns the top class with a confidence. `fire`, `flood` and `hurricane` map to the supported scenarios `industrial_fire`, `urban_flooding` and `cyclone`; `earthquake`, `landslide` and `other_disaster` are shown as out of scope, and `not_disaster` as "no disaster detected". The photo is never stored on the incident, the result is never a verification, and each analysis writes an `AI_PHOTO_ANALYSED` audit entry. If the model is not configured or does not answer, the panel shows "Photo analysis model is currently unavailable" and manual triage carries on. Set `AI_IMAGE_SERVICE_URL` to enable it. When the frontend is hosted on a platform that caps request bodies (for example about 4.5 MB on Vercel), larger photos are rejected before they reach the backend.
 
 ### 4.2 Team Recommendation & Dispatch Integration
+
 - **Multi-Factor Scoring:** Available response teams (`NDRF`, `SDRF`, Municipal Fire Brigades) are scored by:
   $$\text{Score} = (\text{Primary Capability Groups} \times 10) + (\text{Secondary Matches} \times 3) - (\text{Distance km} \times 0.08)$$
 - **Advisory Labeling:** Recommendations are clearly marked with: *"Advisory — you confirm the dispatch"*.

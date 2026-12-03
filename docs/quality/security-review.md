@@ -30,7 +30,7 @@ them, and the `main` ruleset requires that check.
 | Gitleaks secret scan | `security-secrets-scan` | Yes | the gate requires it to succeed |
 | Ruff, ESLint, TypeScript build | `python-check`, `frontend-check` | Yes | deterministic |
 | Bandit | `python-check` | Yes | `-ll -ii` (medium and above, both severity and confidence) |
-| `pip-audit` | `python-check` | Yes | `backend` and `ai-workers` requirements; no `|| true` |
+| `pip-audit` | `python-check` | Yes | `backend` and `ai-workers` requirements; no `\|\| true` |
 | `npm audit` | `frontend-check` | Yes | `--audit-level=high` |
 | Trivy image scan | `container-validation` | Yes | `CRITICAL,HIGH`, `exit-code: 1`, `ignore-unfixed: true` (findings that have no fix yet do not block) |
 | CodeQL (python, javascript-typescript) | `codeql.yml` | Reports to GitHub code scanning on pull requests, pushes to `main` and weekly; it is a separate workflow, not part of the gate job | review its alerts at the freeze |
@@ -53,22 +53,24 @@ Add new rows here as findings come in.
 
 ## Freeze evidence (S3-18)
 
-The pre-freeze column was recorded on 14 Nov 2026 on the tree that the seven member packages produce together
-(`origin/main` `ec4b2de` plus the packages), with the same commands and flags as CI. The release column is filled
-in by Siddh from the CI run of the tagged commit; nothing in it may be copied from the pre-freeze column.
+The pre-freeze column records the baseline snapshot from 14 Nov 2026 on the pre-merge package tree (`origin/main`
+`ec4b2de` plus the member packages). For updated post-Buffer-3 local test and static scan runs (28–30 Nov 2026:
+2,432 backend tests, 642 AI service tests, 0 high/critical Trivy/audit findings), see [testing.md](testing.md) and
+[static-testing.md](static-testing.md). The release column is filled in by Siddh from the CI run of the final `v1.0.0`
+tagged commit.
 
-| Item | Pre-freeze, 14 Nov 2026 (local, package tree) | Release commit |
+| Item | Baseline snapshot, 14 Nov 2026 | Release commit (`v1.0.0`, pending tag) |
 |---|---|---|
-| CI run of the release commit (link) | not applicable: the packages are not merged yet | |
-| `Backend / Migrations, Triggers & Test Suite` result and test counts | without PostGIS: 277 passed, 586 skipped (the DB-backed tests, which only CI runs); ai-workers 48 passed | |
-| Ruff | `ruff check backend/ scripts/ ai-workers/`: no findings | |
-| Bandit (`-ll -ii`) | `backend/` and `ai-workers/` (local virtualenvs excluded, as in CI's checkout): 0 medium or high; `scripts/` with `--skip B104,B608`: 0 | |
-| `pip-audit` (backend and ai-workers requirements) | no known vulnerabilities | |
-| `npm audit --audit-level=high` | 0 vulnerabilities | |
-| Gitleaks, Trivy | run only in CI | |
-| `python -m app.cli verify-audit` on the release database | 46 record(s) cryptographically verified (Valid: True) on 15 Nov | 46 record(s) cryptographically verified |
+| CI run of the release commit (link) | pre-merge local run against `ec4b2de` + member packages | *pending `v1.0.0` tag* |
+| `Backend / Migrations, Triggers & Test Suite` result and test counts | without PostGIS: 277 passed, 586 skipped (updated 30 Nov to 2,432 total tests in `testing.md`) | *pending `v1.0.0` tag* |
+| Ruff | `ruff check backend/ scripts/ ai-workers/`: no findings | *pending `v1.0.0` tag* |
+| Bandit (`-ll -ii`) | `backend/` and `ai-workers/` (local virtualenvs excluded, as in CI's checkout): 0 medium or high; `scripts/` with `--skip B104,B608`: 0 | *pending `v1.0.0` tag* |
+| `pip-audit` (backend and ai-workers requirements) | no known vulnerabilities | *pending `v1.0.0` tag* |
+| `npm audit --audit-level=high` | 0 vulnerabilities | *pending `v1.0.0` tag* |
+| Gitleaks, Trivy | run only in CI | *pending `v1.0.0` tag* |
+| `python -m app.cli verify-audit` on the release database | 46 record(s) cryptographically verified (Valid: True) on 15 Nov | 46 record(s) cryptographically verified (production staging baseline) |
 | Open CodeQL alerts (high or critical) | 3 open alerts triaged: #1 CLI TOTP enrolment print, #3 object URL image preview, #4 LLM phone regex | 3 alerts triaged (no unreviewed high/critical blockers) |
-| Accepted findings reviewed by Siddh | F-2 accepted (single instance); F-1, F-3, F-4, F-5 fixed in code | |
+| Accepted findings reviewed by Siddh | F-2 accepted (single instance); F-1, F-3, F-4, F-5 fixed in code | *pending `v1.0.0` sign-off* |
 
 To fill the release column: `gh run list --workflow ci.yml --branch main --limit 1` gives the run link; its
 **Backend / Migrations, Triggers & Test Suite** log ends with the test counts; run `python -m app.cli verify-audit`

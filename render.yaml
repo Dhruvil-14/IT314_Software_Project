@@ -46,6 +46,14 @@ services:
         sync: false
       - key: DISASTER_CLASSIFIER_URL
         sync: false          # https://<classifier-host>/predict; set in the Render dashboard, empty = AI_TRIAGE_URL prelabel path
+      - key: AI_IMAGE_SERVICE_URL
+        sync: false          # image classifier base URL; empty = photo analysis 503 and image source skipped
+      - key: AI_NEEDS_URL
+        sync: false          # https://<drch-ai-triage>.onrender.com/analyze-needs; empty = no help-need tags
+      - key: CLASSIFIER_MODE
+        sync: false          # off (default), shadow or live
+      - key: CLASSIFIER_SWEEP_TOKEN
+        sync: false          # same value as the GitHub environment secret used by classification-sweep.yml
       - key: GOOGLE_MAPS_API_KEY
         sync: false
       - key: GOOGLE_CLIENT_ID
@@ -95,6 +103,16 @@ services:
         sync: false
       - key: AI_TRIAGE_TOKEN
         sync: false
+      - key: DISASTER_CLASSIFIER_URL
+        sync: false          # https://<classifier-host>/predict; empty = no signal or text classification
+      - key: AI_IMAGE_SERVICE_URL
+        sync: false          # image classifier base URL; empty = photo analysis 503 and image source skipped
+      - key: AI_NEEDS_URL
+        sync: false          # https://<drch-ai-triage>.onrender.com/analyze-needs; empty = no help-need tags
+      - key: CLASSIFIER_MODE
+        sync: false          # off (default), shadow or live
+      - key: CLASSIFIER_SWEEP_TOKEN
+        sync: false          # same value as the GitHub environment secret used by classification-sweep.yml
       - key: GOOGLE_MAPS_API_KEY
         sync: false
       - key: GOOGLE_CLIENT_ID

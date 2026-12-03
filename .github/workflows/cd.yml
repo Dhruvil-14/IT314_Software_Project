@@ -354,6 +354,7 @@ jobs:
     needs: [publish-backend]
     if: |
       always() &&
+      !cancelled() &&
       github.ref == 'refs/heads/main' &&
       needs.publish-backend.result == 'success'
     environment:
@@ -481,6 +482,7 @@ jobs:
     needs: [detect-changes]
     if: |
       always() &&
+      !cancelled() &&
       github.ref == 'refs/heads/main' &&
       needs.detect-changes.result == 'success' &&
       (needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.backend == 'true' || needs.detect-changes.outputs.ai-workers == 'true' || github.event_name == 'workflow_dispatch')
@@ -650,6 +652,7 @@ jobs:
     needs: [detect-changes, check-hooks, deploy-vercel, deploy-staging, smoke, deploy-render, deploy-render-ai]
     if: |
       always() &&
+      !cancelled() &&
       github.ref == 'refs/heads/main'
     steps:
       - name: Compare what changed with what was deployed

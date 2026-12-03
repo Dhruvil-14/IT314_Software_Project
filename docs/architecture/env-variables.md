@@ -81,7 +81,6 @@ When `APP_ENV` is `staging` or `production` the backend refuses to start unless 
 | `NEXT_PUBLIC_API_URL` | build time | `http://localhost:8000` | Baked into the bundle; only used by `next.config.ts` rewrites. |
 | `NEXT_PUBLIC_PAYMENT_SANDBOX` | no | `false` | When `true`, enables sandbox payment test flow on `/donate`; never set in production. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | build time | - | Google OAuth web client id for the "Sign in with Google" button (same value as the backend `GOOGLE_CLIENT_ID`). |
-| `NEXT_PUBLIC_DEMO_MODE` | no | `false` | **Development only.** Enables local demo fallbacks; must be unset in staging/production. |
 
 ## AI triage service (`ai-workers/`)
 
@@ -110,8 +109,8 @@ Both services read their configuration from the environment. Both model reposito
 | `HF_MODEL_REPO_ID` | image classifier | **yes** | - | Public Hugging Face repository with the checkpoint. The service refuses to start without it. |
 | `HF_MODEL_FILENAME` | image classifier | no | `best_model.pt` | Checkpoint file name in that repository. |
 | `HF_MODEL_REVISION` | image classifier | no | default branch | Repository revision to download. |
-| `HF_TOKEN` (S) | `models/text_classifier/train/export_onnx_int8.py --upload-repo` only | - | Write token for uploading an exported model. Set it locally for that command only, never on a deployed service. |
-| `DISASTER_DATA_ROOT` | image classifier training | `data_disaster_types` | Local dataset folder for `train/`. |
+| `HF_TOKEN` (S) | `models/text_classifier/train/export_onnx_int8.py --upload-repo` only | no | - | Write token for uploading an exported model. Set it locally for that command only, never on a deployed service. |
+| `DISASTER_DATA_ROOT` | image classifier training | no | `data_disaster_types` | Local dataset folder for `train/`. |
 
 ## Database container
 
@@ -133,13 +132,14 @@ Entered by Siddh under repository or GitHub environment settings as indicated be
 
 | Secret | Used by | Purpose |
 |---|---|---|
-| `PROD_BACKEND_URL` | `cd.yml` (production live-commit check) | Base URL of the production backend (`https://<backend>.onrender.com`). Unset = the production check is skipped. |
-| `STAGING_BACKEND_URL` | `cd.yml` (staging smoke), `ingest-cron.yml` | Base URL of the staging backend. Unset = staging deploy, smoke, or scheduled ingestion is skipped. |
+| `PROD_BACKEND_URL` | `cd.yml` (production live-commit check), `classification-sweep.yml` | Base URL of the production backend (`https://<backend>.onrender.com`). Unset = the production check is skipped. |
+| `STAGING_BACKEND_URL` | `cd.yml` (staging smoke), `ingest-cron.yml`, `classification-sweep.yml` | Base URL of the staging backend. Unset = staging deploy, smoke, or scheduled ingestion is skipped. |
 | `RENDER_STAGING_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of the staging backend service; unset = staging is skipped. |
 | `RENDER_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of the production backend `it314-software-project-backend1`; unset = no backend redeploy. |
 | `RENDER_AI_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of `drch-ai-triage`; unset = the AI service is redeployed by hand. |
 | `VERCEL_DEPLOY_HOOK` | `cd.yml` | Vercel deploy hook for the frontend. |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `ci.yml` | Vercel preview build. |
+| `CLASSIFIER_SWEEP_TOKEN` | `classification-sweep.yml` | Environment secret in both `staging` and `production`; same value as that backend's `CLASSIFIER_SWEEP_TOKEN`. Unset = that environment's sweep is skipped with a warning. |
 | `INGEST_TOKEN` | `ingest-cron.yml` | Staging environment secret; same value as the staging backend's `INGEST_TOKEN`. |
 | `SMOKE_STAFF_EMAIL`, `SMOKE_STAFF_PASSWORD`, `SMOKE_STAFF_TOTP_SECRET` | `cd.yml` | Smoke account on the **staging** backend (a `DISASTER_MGMT` user created with `app.cli create-staff` against the staging database). |
 
