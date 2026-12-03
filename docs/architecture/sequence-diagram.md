@@ -11,9 +11,10 @@ This document details the dynamic runtime interactions of the Disaster Response 
 - [notes.py](../../backend/app/routers/dm/notes.py) - Internal incident notes collaboration endpoint
 - [field.py](../../backend/app/routers/field.py) - Field team mission polling, acknowledgement, progress, and completion
 - [auth.py](../../backend/app/routers/auth.py) - Staff two-factor login, lockout counters, and citizen registration
-- [security.py](../../backend/app/security.py) - Argon2id hashing, RFC 6238 TOTP verification, and AES-GCM encryption
+- [security.py](../../backend/app/security.py) - Argon2id hashing, RFC 6238 TOTP verification, and Fernet encryption
 - [ingestion.py](../../backend/app/services/ingestion.py) - Adapter execution, alert deduplication, and signal staging
 - [ai_provider.py](../../backend/app/services/ai_provider.py) - PII redaction, confidence checks, and guardrails
+- [worker.py](../../backend/app/services/classification/worker.py) - Background multimodal classification worker (IndicBERT + ConvNeXt fusion)
 - [signal_matching.py](../../backend/app/services/signal_matching.py) - Heuristic Jaccard and spatiotemporal signal clustering
 - [duplicate_similarity.py](../../backend/app/services/duplicate_similarity.py) - Trigram cosine similarity for incident deduplication
 - [dispatch.py](../../backend/app/services/dispatch.py) - Dispatch state transitions and automated background escalation
@@ -27,68 +28,82 @@ This document details the dynamic runtime interactions of the Disaster Response 
 
 ---
 
-## 1. Sequence (a): Report Ingestion, Triage, Clustering, & Priority Scoring
+## 1. Sequence (a): Report Submission, Classification, Triage, Duplicate Check, & Verification
 
-This sequence shows an incoming emergency report passing through PostGIS boundary validation, PII redaction, advisory AI triage scoring, heuristic spatiotemporal clustering, and human dispatcher verification.
+This sequence shows an incoming citizen report passing through PostGIS boundary validation, queuing asynchronous multimodal classification, optional DM AI triage scoring, heuristic duplicate candidate ranking, and human dispatcher verification.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Citizen as Citizen / Ingest Source
-    participant API as CitizenRouter / IngestionWorker
+    actor Citizen as Citizen Reporter
+    participant API as CitizenRouter / IncidentsRouter
     participant Geo as GeoService (app.geo)
+    participant Worker as ClassificationWorker (classification/worker.py)
     participant AI as AiProvider (ai_provider.py)
     participant Triage as TriageService (ai-workers:8001)
     participant DB as Neon PostgreSQL (PostGIS)
-    participant Matcher as SignalMatchingEngine
+    participant DupSim as DuplicateSimilarity (duplicate_similarity.py)
     actor Dispatcher as DM Dispatcher Console
 
-    Citizen->>API: Submit Report (scenario, description, lat, lon)
+    Citizen->>API: POST /api/v1/incidents (Idempotency-Key, scenario, description, lat, lon)
     
     API->>Geo: is_in_gujarat(latitude, longitude)
     alt Point outside Gujarat boundary
         Geo-->>API: False
-        API-->>Citizen: 422 OUT_OF_BOUNDS (Location must be within Gujarat)
+        API-->>Citizen: 422 OUTSIDE_GUJARAT (Coordinates outside Gujarat)
     else Point within Gujarat boundary
         Geo-->>API: True
         API->>DB: INSERT INTO incidents (status=SUBMITTED, geom)
         DB-->>API: Return incident_id, incident_ref
+        API->>DB: INSERT INTO incident_classifications (status=QUEUED, trigger=INITIAL_SUBMIT)
+        API-->>Citizen: 201 Created (incident_id, incident_ref, status=SUBMITTED)
 
-        API->>AI: get_provider().triage(payload)
-        Note over AI: scrub_pii removes emails, phone numbers, 12-digit IDs
-        AI->>Triage: POST /triage (scrubbed text, scenario, urgency)
-        
-        alt AI Worker Unavailable or Timeout
-            Triage-->>AI: HTTP Error or Timeout (10s)
-            AI-->>API: TriageOutcome (status: UNAVAILABLE)
-        else AI Worker Responds
-            Triage-->>AI: 200 OK (model, scenario, priority, confidence, factors)
-            Note over AI: apply_guardrails validates confidence >= 0.6 and schema
-            alt Low confidence (<0.6) or unsupported scenario (OTHER)
-                AI-->>API: TriageOutcome (status: LOW_CONFIDENCE, suggested_scenario: None)
-            else Valid confidence and supported scenario
-                AI-->>API: TriageOutcome (status: GENERATED, suggested_priority)
+        Note over Worker, DB: Asynchronous Background Classification
+        Worker->>DB: Claim QUEUED job (FOR UPDATE SKIP LOCKED) & scrub_pii
+        Worker->>Worker: Call IndicBERT text & ConvNeXt image classifiers, fuse probabilities
+        Worker->>DB: UPDATE incident_classifications (status=COMPLETED or DEGRADED) & audit log
+
+        opt Dispatcher requests advisory AI triage
+            Dispatcher->>API: POST /api/v1/dm/incidents/{id}/ai-triage
+            API->>AI: get_provider().triage(payload)
+            Note over AI: scrub_pii removes emails, phone numbers, 12-digit IDs
+            AI->>Triage: POST /triage (scrubbed text, scenario, urgency)
+            alt AI Worker Unavailable or Timeout
+                Triage-->>AI: HTTP Error or Timeout (10s)
+                AI-->>API: TriageOutcome (status=UNAVAILABLE)
+            else AI Worker Responds
+                Triage-->>AI: 200 OK (model, scenario, priority, confidence, factors)
+                Note over AI: apply_guardrails validates confidence >= 0.6 and schema
+                alt Low confidence (<0.6) or unsupported scenario (OTHER)
+                    AI-->>API: TriageOutcome (status=LOW_CONFIDENCE, suggested_scenario=None)
+                else Valid confidence and supported scenario
+                    AI-->>API: TriageOutcome (status=GENERATED, suggested_priority)
+                end
             end
+            API->>DB: INSERT INTO ai_recommendations (status, suggested_priority)
+            API-->>Dispatcher: 200 OK (recommendation)
         end
 
-        API->>DB: INSERT INTO ai_recommendations (status, suggested_priority)
-        API-->>Citizen: 201 Created (incident_id, incident_ref, status: SUBMITTED)
+        Note over Dispatcher, DupSim: Duplicate Check & Verification
+        Dispatcher->>API: GET /api/v1/dm/incidents/{id}/duplicates
+        API->>DupSim: score_candidates(base_description, candidate_rows)
+        DupSim-->>API: Ranked candidate pairs (trigram cosine + distance + time + address)
+        API-->>Dispatcher: Candidate duplicates with similarity rationale
 
-        Note over Matcher, DB: Background Clustering / Duplicate Analysis
-        Dispatcher->>API: GET /api/v1/dm/incidents/:id/duplicates
-        API->>Matcher: score_candidates(incident, candidate_rows)
-        Matcher-->>API: Ranked candidate pairs (trigram cosine + distance + time)
-        API-->>Dispatcher: Candidate duplicates with similarity explanation
+        opt Set priority separately beforehand
+            Dispatcher->>API: PUT /api/v1/dm/incidents/{id}/priority (priority, rationale, version)
+            API->>DB: UPDATE incidents SET verified_priority=HIGH, version=version+1
+        end
 
-        Dispatcher->>API: PATCH /api/v1/dm/incidents/:id (status: VERIFIED, priority: HIGH, rationale)
+        Dispatcher->>API: POST /api/v1/dm/incidents/{id}/verification (decision=VERIFIED, priority, rationale, version)
         API->>DB: UPDATE incidents SET status=VERIFIED, verified_priority=HIGH, version=version+1
         API->>DB: INSERT INTO incident_status_history (SUBMITTED -> VERIFIED)
-        API->>DB: INSERT INTO audit_logs (action: INCIDENT_VERIFIED, hash_chain)
-        API-->>Dispatcher: 200 OK (verified incident)
+        API->>DB: INSERT INTO audit_logs (action=INCIDENT_VERIFIED, hash_chain)
+        API-->>Dispatcher: 200 OK (incident_id, status=VERIFIED, version)
     end
 ```
 
-This sequence captures the core ingestion pipeline. Coordinates are verified via PostGIS containment queries before database insertion. Before forwarding text to the advisory triage microservice (`ai-workers:8001`), the backend scrubs reporter PII. The model suggestion is validated by backend guardrails; confidence values below 0.6 or unsupported scenarios are flagged as `LOW_CONFIDENCE` and routed for manual inspection. A human dispatcher examines heuristic duplicate and related-signal scores before assigning an operational priority (`CRITICAL`, `HIGH`, `MEDIUM`, or `LOW`) and recording the verification in the audit trail.
+This sequence captures the report intake and triage flow. Coordinates are verified via PostGIS containment queries (`OUTSIDE_GUJARAT` if outside) before database insertion, and classification is queued asynchronously without blocking the `201 Created` response. When a dispatcher explicitly triggers advisory AI triage (`POST /api/v1/dm/incidents/{id}/ai-triage`), the backend scrubs reporter PII before calling `ai-workers:8001` and validates the output with `apply_guardrails` (`confidence >= 0.6`). A human dispatcher inspects duplicate candidates from `duplicate_similarity.py` before setting priority (`PUT .../priority`) and recording verification (`POST .../verification`) with optimistic locking (`version`).
 
 ---
 
@@ -109,7 +124,7 @@ sequenceDiagram
     participant FieldRouter as FieldRouter (routers/field.py)
     actor Responder as Field Responder (Mobile PWA)
 
-    Dispatcher->>DispRouter: POST /api/v1/dm/incidents/:id/dispatches (resources, agency, instructions)
+    Dispatcher->>DispRouter: POST /api/v1/dm/incidents/{id}/dispatches (Idempotency-Key, resources, agency, instructions)
     DispRouter->>DispService: create_dispatch(conn, incident_id, resources)
     
     DispService->>DB: Lock incident row (SELECT FOR UPDATE)
@@ -216,21 +231,22 @@ sequenceDiagram
             Security-->>AuthAPI: True
             alt Role is Citizen (NORMAL_USER)
                 AuthAPI->>DB: Reset failure counter and update last_login_at
-                AuthAPI->>Security: issue_token(user_id, token_version, typ: access, mfa: false)
-                AuthAPI->>Audit: record(action: LOGIN_SUCCEEDED, rationale: password)
-                AuthAPI-->>BFF: 200 OK (access_token, role: NORMAL_USER, mfa_required: false)
-                BFF->>User: Set httpOnly session cookies and redirect to /citizen/dashboard
+                AuthAPI->>Security: issue_token(user_id, token_version, typ=access, mfa=false)
+                AuthAPI->>DB: INSERT INTO refresh_tokens (token_hash, family_id, mfa=false)
+                AuthAPI->>Audit: record(action=LOGIN_SUCCEEDED, rationale=password)
+                AuthAPI-->>BFF: 200 OK (access_token, refresh_token, role=NORMAL_USER, mfa_required=false)
+                BFF->>User: Set httpOnly session and refresh cookies and redirect to /citizen/dashboard
             else Role is Staff (DISASTER_MGMT, FIELD_TEAM, APP_MGMT)
                 Note over AuthAPI: Mandatory Staff MFA Challenge (RFC 6238)
-                AuthAPI->>Security: issue_token(user_id, token_version, typ: mfa, 5 mins)
-                AuthAPI-->>BFF: 200 OK (mfa_required: true, mfa_token)
+                AuthAPI->>Security: issue_token(user_id, token_version, typ=mfa, 5 mins)
+                AuthAPI-->>BFF: 200 OK (mfa_required=true, mfa_token)
                 BFF-->>User: Set short-lived mfa cookie and prompt for 6-digit TOTP code
 
                 User->>BFF: Submit 6-digit TOTP code
                 BFF->>AuthAPI: POST /api/v1/auth/mfa/verify (mfa_token, code)
-                AuthAPI->>Security: decode_token(mfa_token, typ: mfa)
+                AuthAPI->>Security: decode_token(mfa_token, typ=mfa)
                 AuthAPI->>DB: Load user_auth by user_id (FOR UPDATE)
-                AuthAPI->>Security: decrypt_mfa_secret(stored_secret) via AES-GCM
+                AuthAPI->>Security: decrypt_mfa_secret(stored_secret) via Fernet
                 AuthAPI->>Security: verify_totp(secret, code)
 
                 alt Code invalid or expired
@@ -253,7 +269,7 @@ sequenceDiagram
     end
 ```
 
-This sequence specifies user authentication. Citizen accounts authenticate with passwords and receive access tokens directly. Staff accounts enforce a two-stage verification: password validation via Argon2id followed by an RFC 6238 TOTP verification using an AES-GCM encrypted secret. The system tracks consecutive login failures; five failed attempts trigger an automated 15-minute account lockout and an increment to `token_version`, which immediately invalidates all active sessions. Successful authentication yields a signed JWT access token and a rotating refresh session stored in HTTP-only cookies.
+This sequence specifies user authentication. Citizen accounts authenticate with passwords and receive an access token plus a rotating refresh session in `refresh_tokens`. Staff accounts enforce a two-stage verification: password validation via Argon2id followed by an RFC 6238 TOTP verification using a Fernet-encrypted secret. The system tracks consecutive login failures; five failed attempts trigger an automated 15-minute account lockout and an increment to `token_version`, which immediately invalidates all active sessions. Successful authentication yields a signed JWT access token and a rotating refresh session stored in HTTP-only cookies.
 
 ---
 
@@ -273,32 +289,33 @@ sequenceDiagram
     participant Audit as AuditService (app.audit)
 
     Note over Dispatcher, NotesAPI: Flow 1: Dispatch Team Internal Notes (Append-Only Shift Log)
-    Dispatcher->>NotesAPI: POST /api/v1/dm/incidents/:id/notes (body: Road flooded, advised team to use bypass)
+    Dispatcher->>NotesAPI: POST /api/v1/dm/incidents/{id}/notes (body: Road flooded, advised team to use bypass)
     Note over NotesAPI: Rate Limit: 60 notes per hour
     NotesAPI->>DB: SELECT 1 FROM incidents WHERE incident_id = id
     NotesAPI->>DB: INSERT INTO incident_notes (incident_id, author_id, body)
-    NotesAPI->>Audit: record(action: INCIDENT_NOTE_ADDED, entity_id: incident_id)
-    NotesAPI-->>Dispatcher: 201 Created (note_id, author_name, created_at, mine: true)
+    NotesAPI->>Audit: record(action=INCIDENT_NOTE_ADDED, entity_id=incident_id)
+    NotesAPI-->>Dispatcher: 201 Created (note_id, author_name, created_at, mine=true)
 
-    Dispatcher->>NotesAPI: GET /api/v1/dm/incidents/:id/notes
+    Dispatcher->>NotesAPI: GET /api/v1/dm/incidents/{id}/notes
     NotesAPI->>DB: SELECT notes FROM incident_notes WHERE incident_id = id ORDER BY created_at DESC
     DB-->>NotesAPI: List of shift notes
     NotesAPI-->>Dispatcher: 200 OK (Shared chronological shift log)
 
     Note over Dispatcher, Citizen: Flow 2: Dispatcher-Citizen Information Clarification Protocol
-    Dispatcher->>DMAPI: PATCH /api/v1/dm/incidents/:id (status: NEEDS_INFORMATION, rationale: Specify water depth)
-    DMAPI->>DB: Lock incident row (SELECT FOR UPDATE)
+    Dispatcher->>DMAPI: POST /api/v1/dm/incidents/{id}/information-requests (question: Specify water depth, version)
+    DMAPI->>DB: Lock incident row (SELECT FOR UPDATE) & check_version
     DMAPI->>DB: UPDATE incidents SET status=NEEDS_INFORMATION, version=version+1
     DMAPI->>DB: INSERT INTO incident_status_history (SUBMITTED -> NEEDS_INFORMATION)
-    DMAPI->>Audit: record(action: INCIDENT_NEEDS_INFO, rationale: Specify water depth)
-    DMAPI-->>Dispatcher: 200 OK (status: NEEDS_INFORMATION)
+    DMAPI->>Audit: record(action=INFORMATION_REQUESTED, rationale=Specify water depth)
+    DMAPI->>DB: INSERT INTO notifications (event_code=INCIDENT_INFORMATION_REQUESTED)
+    DMAPI-->>Dispatcher: 201 Created (incident_id, status=NEEDS_INFORMATION, version)
 
-    Citizen->>CitizenAPI: GET /api/v1/me/incidents/:id
+    Citizen->>CitizenAPI: GET /api/v1/me/incidents/{id}
     CitizenAPI->>DB: Query incident scoped to reporter_id
     DB-->>CitizenAPI: Incident record with timeline
-    CitizenAPI-->>Citizen: 200 OK (status: More information requested, rationale: Specify water depth)
+    CitizenAPI-->>Citizen: 200 OK (status=Needs your reply, message=Specify water depth)
 
-    Citizen->>CitizenAPI: POST /api/v1/me/incidents/:id/information-response (message: Water depth is roughly 4 feet near market)
+    Citizen->>CitizenAPI: POST /api/v1/me/incidents/{id}/information-response (message: Water depth is roughly 4 feet near market)
     Note over CitizenAPI: Rate Limit: 20 responses per hour
     CitizenAPI->>DB: Check incident status (SELECT FOR UPDATE)
     alt Incident status is not NEEDS_INFORMATION
@@ -306,9 +323,10 @@ sequenceDiagram
     else Incident status is NEEDS_INFORMATION
         CitizenAPI->>DB: UPDATE incidents SET status=SUBMITTED, version=version+1
         CitizenAPI->>DB: INSERT INTO incident_status_history (NEEDS_INFORMATION -> SUBMITTED)
-        CitizenAPI->>Audit: record(action: INFORMATION_PROVIDED, rationale: Reporter replied)
-        CitizenAPI-->>Citizen: 200 OK (status: SUBMITTED, updated timeline)
+        CitizenAPI->>Audit: record(action=INFORMATION_PROVIDED, rationale=Reporter replied to an information request)
+        CitizenAPI->>DB: Queue classification job (trigger=INFO_REPLY)
+        CitizenAPI-->>Citizen: 201 Created (incident_id, status=SUBMITTED, status_label)
     end
 ```
 
-This sequence illustrates collaborative incident communication. Instead of unauthenticated free-text chat rooms, DRCH supports two formal, audit-logged mechanisms. First, dispatchers utilize `incident_notes` as an immutable shift log where notes cannot be edited or deleted, ensuring reliable handovers between disaster management shifts. Second, when additional field intelligence is required, dispatchers transition an incident to `NEEDS_INFORMATION`. The citizen receives the request on their report timeline and submits an `InformationReply` via `/information-response`, which automatically returns the incident to `SUBMITTED` for immediate re-evaluation.
+This sequence illustrates collaborative incident communication. Instead of unauthenticated free-text chat rooms, DRCH supports two formal, audit-logged mechanisms. First, dispatchers utilize `incident_notes` as an immutable shift log where notes cannot be edited or deleted, ensuring reliable handovers between disaster management shifts. Second, when additional field intelligence is required, dispatchers call `POST /api/v1/dm/incidents/{id}/information-requests` to move the incident to `NEEDS_INFORMATION`. The citizen sees the question on their report timeline and submits a reply via `POST /api/v1/me/incidents/{id}/information-response` (`201 Created`), which returns the incident to `SUBMITTED` and queues an `INFO_REPLY` classification run.

@@ -15,41 +15,51 @@ flowchart TD
     subgraph Inputs["Citizen Inputs"]
         CIT_LBL["Reported Category<br/>(Scenario)"]
         CIT_TXT["Description Text<br/>(Multilingual)"]
-        CIT_IMG["Uploaded Photos<br/>(1-5 JPEG/PNG)"]
+        CIT_IMG["Uploaded Photos<br/>(1-5 JPEG/PNG/WebP)"]
     end
 
-    subgraph Triggers["Pipeline Triggers"]
+    subgraph Triggers["Pipeline Triggers & Upload Sanitization"]
         T1["POST /api/v1/incidents"]
-        T2["POST /attachments (Photo)"]
+        T2["POST /me/incidents/{id}/attachments<br/>(Strip EXIF metadata before storing blob)"]
         T3["POST /me/incidents/{id}/information-response"]
         T4["CLI: classify-pending"]
-        T5["Internal Sweep Cron"]
+        T5["Internal Sweep Cron<br/>(POST /api/v1/internal/classification/sweep)"]
     end
 
-    Inputs --> Triggers
+    CIT_LBL --> T1
+    CIT_TXT --> T1
+    CIT_IMG --> T2
+    Inputs --> T3
     Triggers -->|Queue row with input_hash| DB_QUEUE[("PostgreSQL<br/>incident_classifications<br/>(status: QUEUED)")]
 
     subgraph Worker["Background Classification Worker"]
-        POLL["FOR UPDATE SKIP LOCKED<br/>(Concurreny Safe)"]
-        PII["Scrub PII from text"]
-        IMG_PREP["Strip EXIF metadata"]
-        
-        TEXT_API["IndicBERT Text Model<br/>(ONNX INT8 on Render)"]
-        IMAGE_API["ConvNeXt Image Model<br/>(PyTorch on Render)"]
-        
-        FUSION["Bayesian Probability Fusion<br/>(Weighted Combination)"]
-        RULES["Evaluate Review Rules<br/>(Confidence, Margins, Conflicts)"]
+        POLL["Claim with FOR UPDATE SKIP LOCKED<br/>(status: RUNNING, started_at := now)"]
+        PII["Scrub PII from text (scrub_pii)"]
+
+        TEXT_API["IndicBERT Text Model<br/>(POST /predict)"]
+        IMAGE_API["ConvNeXt Image Model<br/>(POST /predict on stored blobs)"]
+
+        ERR_CHK{"Transient ML error<br/>with attempts < 3?"}
+        RETRY["Re-queue with backoff<br/>(30s -> 2m -> 10m)"]
+
+        FUSION["Weighted Probability Fusion<br/>(0.45 image + 0.35 text + 0.20 citizen)"]
+        RULES["Evaluate Review Rules<br/>(Confidence, Margins, Conflicts, MODELS_UNAVAILABLE)"]
+        ML_OK{"At least one<br/>ML model succeeded?"}
     end
 
     DB_QUEUE --> POLL
     POLL --> PII --> TEXT_API
-    POLL --> IMG_PREP --> IMAGE_API
-    TEXT_API --> FUSION
-    IMAGE_API --> FUSION
+    POLL --> IMAGE_API
+    TEXT_API --> ERR_CHK
+    IMAGE_API --> ERR_CHK
+    ERR_CHK -- Yes --> RETRY --> DB_QUEUE
+    ERR_CHK -- "No (succeeded or attempts == 3)" --> FUSION
     CIT_LBL --> FUSION
-    FUSION --> RULES
+    FUSION --> RULES --> ML_OK
 
-    RULES -->|Update with final label & confidence| DB_DONE[("PostgreSQL<br/>incident_classifications<br/>(status: COMPLETED)")]
+    ML_OK -- Yes --> DB_DONE[("PostgreSQL<br/>incident_classifications<br/>(status: COMPLETED)")]
+    ML_OK -- No --> DB_DEG[("PostgreSQL<br/>incident_classifications<br/>(status: DEGRADED / MODELS_UNAVAILABLE)")]
+    POLL -- "Stale sweep (>10m, attempts == 3)<br/>/ INCIDENT_NOT_FOUND / PROCESSING_ERROR" --> DB_FAIL[("PostgreSQL<br/>incident_classifications<br/>(status: FAILED)")]
 ```
 
 ---
@@ -138,7 +148,8 @@ Both models are hosted as independent microservices on Render:
 | **Text Classifier** | IndicBERT ONNX INT8 | `https://it314-software-project-text-classifier.onrender.com` |
 | **Image Classifier** | ConvNeXt-Tiny (PyTorch) | `https://it314-software-project-dktp.onrender.com` |
 
-- **Security & Privacy:** Reporter PII (phone numbers, emails, names, coordinates) is stripped using `scrub_pii()` before sending text to the text model. Image EXIF metadata (including GPS coordinates) is stripped before sending to the image model.
+- **Security & Privacy:** Reporter PII (phone numbers, emails, 12-digit IDs) is scrubbed using `scrub_pii()` before sending text to the text model. Image EXIF, GPS, and text metadata are stripped at upload time in `citizen.py` (`strip_image_metadata()`) before hashing or storing bytes in `evidence_blobs`.
+- **Retries & Terminal States:** Transient ML errors re-queue the job when `attempts < 3` with exponential backoff (`30 s`, `2 min`, `10 min`). If ML models remain unavailable at `attempts == 3`, the run finishes as `COMPLETED` (when at least one ML model succeeded) or `DEGRADED` (`MODELS_UNAVAILABLE`); `FAILED` is recorded only on `STALE_TIMEOUT` (swept while `RUNNING` at `attempts == 3`), `INCIDENT_NOT_FOUND`, or an uncaught `PROCESSING_ERROR`.
 
 ---
 

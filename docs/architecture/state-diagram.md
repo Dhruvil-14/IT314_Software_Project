@@ -68,27 +68,32 @@ stateDiagram-v2
     [*] --> REQUESTED : Dispatch Created [Incident VERIFIED/DISPATCHED, SELECT ... FOR UPDATE resource lock]
 
     REQUESTED --> ACKNOWLEDGED : Acknowledge [Responder/Agency accepts]
-    REQUESTED --> REJECTED : Reject [Operational refusal reason, release resources]
     REQUESTED --> REQUESTED : Overdue Escalation [created_at < now() - timeout, log DISPATCH_ESCALATED]
 
     ACKNOWLEDGED --> DISPATCHED : Progress EN_ROUTE [Advances parent incident to DISPATCHED]
-    ACKNOWLEDGED --> FAILED : Fail [Aborted prior to departure, release resources]
 
     state DISPATCHED {
         [*] --> ON_MISSION : Active field response
-        ON_MISSION --> ON_MISSION : Progress Milestone [ON_SCENE, DELAYED, or UPDATE recorded]
+        ON_MISSION --> ON_MISSION : Progress Milestone [ON_SCENE, DELAYED, or UPDATE in dispatch_progress]
         ON_MISSION --> ON_MISSION : Backup Team Request [Open team_request for DM approval]
     }
 
-    DISPATCHED --> COMPLETED : Complete [Mission summary submitted, release resources, notify dispatcher]
-    DISPATCHED --> FAILED : Fail [Operation failed, reason logged, release resources]
+    DISPATCHED --> COMPLETED : Complete [Mission summary submitted, release resources, write audit row]
+
+    REQUESTED --> REJECTED : Reject [Any non-terminal state allowed by apply_rejection]
+    ACKNOWLEDGED --> REJECTED : Reject [apply_rejection]
+    DISPATCHED --> REJECTED : Reject [apply_rejection]
+
+    REQUESTED --> FAILED : Fail [Any non-terminal state allowed by apply_failure]
+    ACKNOWLEDGED --> FAILED : Fail [apply_failure]
+    DISPATCHED --> FAILED : Fail [apply_failure]
 
     COMPLETED --> [*] : Resources Released
     REJECTED --> [*] : Resources Released
     FAILED --> [*] : Resources Released
 ```
 
-This diagram illustrates the lifecycle of a dispatch order. Creating a dispatch puts it in `REQUESTED` with resource rows locked via `SELECT ... FOR UPDATE`. If left unacknowledged past `dispatch_ack_timeout_minutes`, the background worker logs `DISPATCH_ESCALATED` without altering status. Once acknowledged, reporting `EN_ROUTE` transitions both the dispatch and verified incident to `DISPATCHED`; subsequent field milestones (`ON_SCENE`, `DELAYED`, `UPDATE`) and backup `team_requests` are logged during deployment. Terminal outcomes (`COMPLETED`, `REJECTED`, `FAILED`) automatically release all reserved resources back to inventory, and conflicting late requests are refused with `409`.
+This diagram illustrates the lifecycle of a dispatch order. Creating a dispatch puts it in `REQUESTED` with resource rows locked via `SELECT ... FOR UPDATE`. If left unacknowledged past `dispatch_ack_timeout_minutes`, the background worker logs `DISPATCH_ESCALATED` and notifies supervisors without altering status. Once acknowledged, reporting `EN_ROUTE` transitions both the dispatch and verified incident to `DISPATCHED`; subsequent field milestones (`ON_SCENE`, `DELAYED`, `UPDATE`) are stored in `dispatch_progress` and backup requests in `team_requests`. Completion releases resources and writes an audit row (without notifying the dispatcher), while `apply_rejection` and `apply_failure` allow transitioning from any non-terminal state (`REQUESTED`, `ACKNOWLEDGED`, `DISPATCHED`).
 
 ---
 
@@ -128,18 +133,18 @@ stateDiagram-v2
     [*] --> QUEUED : Queue Classification [CLASSIFIER_MODE != off and new input_hash]
 
     QUEUED --> RUNNING : Claim Job [FOR UPDATE SKIP LOCKED, started_at := now]
-    RUNNING --> COMPLETED : Fused Result Stored [Text + Image/User sources combined]
-    RUNNING --> DEGRADED : Partial Sources Unavailable [Fused available inputs, MODELS_UNAVAILABLE]
-    RUNNING --> QUEUED : Retryable Error [attempts < 3, backoff 30s / 2m / 10m]
+    RUNNING --> COMPLETED : ML Succeeded [Fused sources stored, attempts <= 3]
+    RUNNING --> DEGRADED : ML Unavailable [attempts == 3 or skipped, MODELS_UNAVAILABLE]
+    RUNNING --> QUEUED : Retryable ML Error [attempts < 3, backoff 30s / 2m / 10m]
     RUNNING --> QUEUED : Stale Job Sweep [started_at > 10m and attempts < 3]
-    RUNNING --> FAILED : Exhausted Retries or Swept [attempts == 3, error_code recorded]
+    RUNNING --> FAILED : Stale Sweep / Missing Incident / Crash [STALE_TIMEOUT, INCIDENT_NOT_FOUND, PROCESSING_ERROR]
 
     COMPLETED --> [*]
     DEGRADED --> [*]
     FAILED --> [*]
 ```
 
-Whenever a citizen submits a report, uploads evidence (`PHOTO_ADDED`), or replies to an information request (`INFO_REPLY`), a versioned classification job enters `QUEUED` (deduplicated by `input_hash` and `pipeline_version`). Workers claim jobs with `SKIP LOCKED` and combine citizen label, IndicBERT text predictions, and ConvNeXt image predictions. Transient model failures retry up to three times with exponential backoff (`30s`, `2m`, `10m`) and stale `RUNNING` rows are recovered by `sweep_stale_classifications()`. Completed, degraded, and failed outcomes are stored solely as advisory evidence and never alter the incident status or priority.
+Whenever a citizen submits a report, uploads evidence (`PHOTO_ADDED`), or replies to an information request (`INFO_REPLY`), a versioned classification job enters `QUEUED` (deduplicated by `input_hash` and `pipeline_version`). Workers claim jobs with `SKIP LOCKED` and combine citizen label, IndicBERT text predictions, and ConvNeXt image predictions. Transient ML errors retry with backoff (`30s`, `2m`, `10m`) while `attempts < 3`; when ML calls still fail at `attempts == 3`, the worker stores a `COMPLETED` (partial source available) or `DEGRADED` (`MODELS_UNAVAILABLE`) result. `FAILED` occurs only via `sweep_stale_classifications()` (`STALE_TIMEOUT`), a missing incident (`INCIDENT_NOT_FOUND`), or an uncaught `PROCESSING_ERROR`. Completed, degraded, and failed outcomes never alter the incident status or priority.
 
 ---
 
@@ -172,11 +177,12 @@ The following state diagrams model versioned safety content (`content_status`) i
 ```mermaid
 stateDiagram-v2
     state "Safety Content Version (content_status)" as SC {
-        [*] --> DRAFT : Author creates draft [unapproved, advisory lock per scenario+title]
-        DRAFT --> DRAFT : Edit or Approve [Edit while approved_at is NULL, Approve sets approved_at]
-        DRAFT --> PUBLISHED : Publish [PUBLISHER permission and approved_at != NULL]
-        PUBLISHED --> ARCHIVED : Superseded [Newer version of same scenario+title published]
-        ARCHIVED --> [*]
+        [*] --> Draft : Author creates version [status=DRAFT, approved_at=NULL]
+        Draft --> Draft : Edit [PATCH while approved_at is NULL]
+        Draft --> Approved : Publisher approves [status=DRAFT, approved_at set]
+        Approved --> Published : Publisher publishes [status=PUBLISHED]
+        Published --> Superseded : Newer version published [status=ARCHIVED]
+        Superseded --> [*]
     }
 
     state "Backup Team Request (team_requests)" as TR {
@@ -188,4 +194,4 @@ stateDiagram-v2
     }
 ```
 
-Safety content versions enter `DRAFT` and may only be edited before approval (`approved_at IS NULL`); a `PUBLISHER` approves and publishes a version (`PUBLISHED`), automatically archiving any prior published version (`ARCHIVED`). Backup `team_requests` start in `OPEN` and transition to `APPROVED` or `DECLINED` when a dispatcher records a decision with rationale.
+Safety content versions follow the lifecycle `Draft` -> `Approved` -> `Published` -> `Superseded` (stored in `safety_content` with `content_status` values `'DRAFT'`, `'PUBLISHED'`, `'ARCHIVED'`, where approval sets `approved_at` while remaining `'DRAFT'` until published and publishing archives prior `'PUBLISHED'` rows). Backup `team_requests` start in `OPEN` and transition to `APPROVED` or `DECLINED` when a dispatcher records a decision with rationale.

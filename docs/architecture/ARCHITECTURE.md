@@ -23,22 +23,27 @@ The report form offers only these three values and the API accepts nothing else:
 ```mermaid
 flowchart TD
     subgraph Clients["Client Layer"]
-        CitizenUI["Citizen Portal & Mobile PWA<br/>Next.js 16 App Router"]
+        CitizenUI["Citizen & Donor Portal<br/>Next.js 16 App Router"]
         DispatcherUI["DM Command Center Console<br/>Next.js 16 / Tailwind / Leaflet"]
         FieldUI["Field Team Operations View<br/>Mobile-responsive Web"]
+        AdminUI["Admin Console (/admin)<br/>Staff Accounts & Audit Verifier"]
     end
 
-    subgraph Edge["Ingestion & Schedulers"]
-        CronIngest["Ingestion Cron Scheduler<br/>GitHub Actions / cron-job.org"]
-        VercelProxy["Vercel Next.js API Routes<br/>/api/dm/* & /api/citizen/*"]
+    subgraph Edge["Schedulers & BFF Proxies"]
+        CronIngest["GitHub Actions Cron<br/>ingest-cron.yml (staging) &<br/>classification-sweep.yml (staging/prod)"]
+        VercelProxy["Next.js BFF API Routes<br/>/api/dm/*, /api/citizen/*, /api/field/*,<br/>/api/admin/*, /api/invitations/*, /api/session"]
     end
 
     subgraph BackendGateway["FastAPI Gateway & Core Application"]
         MainApp["FastAPI Core (backend/main.py)<br/>Uvicorn / Python 3.12"]
         AuthRouter["Auth & MFA Router<br/>Argon2id + TOTP RFC 6238"]
-        DMRouters["DM Portals & Workspaces<br/>Incidents, Dispatches, Resources"]
-        PublicRouter["Public Privacy-Preserving API<br/>Sanitized Verified Incidents"]
-        InternalRouter["Internal Maintenance Router<br/>Advisory-Locked Ingest Runner"]
+        CitizenRouter["Citizen & Donations Routers<br/>/api/v1/incidents, /me, /donations"]
+        FieldRouter["Field Router<br/>/api/v1/field/*"]
+        DMRouters["DM Routers (/api/v1/dm/*)<br/>Incidents, Dispatches, Resources, Signals"]
+        AdminRouter["Admin Router (/api/v1/admin/*)<br/>Accounts & Audit Chain"]
+        PublicRouter["Public API (/api/v1/public/*)<br/>Sanitized Verified Incidents & Campaigns"]
+        InternalRouter["Internal Router (/api/v1/internal/*)<br/>Ingestion Runner & Classification Sweep"]
+        ClassWorker["Classification Worker<br/>services/classification/worker.py"]
         GeoService["PostGIS Spatial Engine<br/>Gujarat Boundary Geofence & Fallback"]
         AuditService["Append-Only Audit Log<br/>Trigger SHA-256 Hash Chaining"]
         DispatchService["Dispatch & Resource Locking<br/>SELECT ... FOR UPDATE"]
@@ -50,37 +55,50 @@ flowchart TD
         InMemCache[("In-Memory Spatial RAM Cache<br/>Gujarat Boundaries & Districts")]
     end
 
-    subgraph AIService["AI & Triage Services"]
-        InProcessAI["Backend AI boundary<br/>ai_provider.py guardrails"]
-        TriageAI["drch-ai-triage /triage, /analyze-needs<br/>rules baseline, optional trained model, help-need tags"]
-        DisasterClassifier["IndicBERT /predict<br/>multilingual disaster class"]
-        TextAI["Optional English Text Classifier<br/>/analyze-text (advisory; event-held-out baseline)"]
-        VisionAI["PyTorch Vision Microservice<br/>models/image_classifier (timm backbone)"]
+    subgraph AIService["AI & Classifier Microservices"]
+        InProcessAI["Backend AI Boundary<br/>ai_provider.py guardrails"]
+        TriageAI["drch-ai-triage (/triage, /analyze-needs,<br/>/analyze-text)<br/>ai-workers service"]
+        DisasterClassifier["IndicBERT Text Classifier (/predict)<br/>models/text_classifier"]
+        VisionAI["ConvNeXt Image Classifier (/predict)<br/>models/image_classifier"]
     end
 
     CitizenUI --> VercelProxy
     DispatcherUI --> VercelProxy
     FieldUI --> VercelProxy
+    AdminUI --> VercelProxy
     VercelProxy --> MainApp
     CronIngest --> InternalRouter
 
     MainApp --> AuthRouter
+    MainApp --> CitizenRouter
+    MainApp --> FieldRouter
     MainApp --> DMRouters
+    MainApp --> AdminRouter
     MainApp --> PublicRouter
     MainApp --> InternalRouter
 
+    CitizenRouter --> GeoService
+    CitizenRouter --> ClassWorker
     DMRouters --> DispatchService
     DMRouters --> GeoService
     DMRouters --> AuditService
     DMRouters --> InProcessAI
     InProcessAI -->|HTTP, AI_TRIAGE_URL| TriageAI
     InternalRouter -->|HTTP, DISASTER_CLASSIFIER_URL| DisasterClassifier
+    InternalRouter -->|HTTP, AI_NEEDS_URL| TriageAI
+    InternalRouter --> ClassWorker
+    ClassWorker -->|HTTP, DISASTER_CLASSIFIER_URL| DisasterClassifier
+    ClassWorker -->|HTTP, AI_IMAGE_SERVICE_URL| VisionAI
+    DMRouters -.->|HTTP, AI_IMAGE_SERVICE_URL| VisionAI
 
     DispatchService --> NeonDB
+    CitizenRouter --> NeonDB
+    FieldRouter --> NeonDB
+    AdminRouter --> NeonDB
+    ClassWorker --> NeonDB
     GeoService --> NeonDB
     GeoService --> InMemCache
     AuditService --> AuditTable
-    DMRouters -.-> VisionAI
 ```
 
 ---
@@ -149,7 +167,7 @@ IT314_Software_Project/
 │   │   ├── errors.py           # Standardized API error handlers (SRS s.15.7)
 │   │   ├── geo.py              # PostGIS boundary validation & OSM/Google fallback geocoder
 │   │   ├── migrate.py          # Sequential SQL schema migration runner
-│   │   └── security.py         # AES-GCM encryption & constant-time comparison helpers
+│   │   └── security.py         # Fernet MFA secret encryption & constant-time comparison helpers
 │   ├── db/
 │   │   ├── migrations/         # Forward-only SQL migrations (01–22)
 │   │   │   ├── 01_schema.sql                  # Base tables, triggers, hash-chain audit log
@@ -184,7 +202,7 @@ IT314_Software_Project/
 ├── frontend/                   # Next.js 16 / React 19 / Tailwind CSS Web Application
 │   ├── src/
 │   │   ├── app/                # Next.js App Router pages and proxy endpoints
-│   │   │   ├── api/            # Server-side API proxy routes (dm, citizen, session)
+│   │   │   ├── api/            # Server-side BFF proxy routes (dm, citizen, field, admin, invitations, session)
 │   │   │   ├── citizen/        # Citizen dashboard
 │   │   │   ├── dm/             # Dispatcher command center workspace
 │   │   │   │   ├── incidents/  # Incident queue, triage, decision & dispatch panels
@@ -221,11 +239,11 @@ IT314_Software_Project/
 - **Application Lifespan & Startup ([`backend/main.py`](../../backend/main.py)):**
   - Instantiates the FastAPI application, mounts error handlers, and configures CORS.
   - Controls lifecycle initialization via `lifespan(app)`: executes schema migrations ([`backend/app/migrate.py`](../../backend/app/migrate.py)), preloads Gujarat PostGIS boundary polygons into RAM cache, and starts background workers.
-  - Mounts routes under `/api/v1` namespaces (`/api/v1/auth`, `/api/v1/dm`, `/api/v1/public`, `/api/v1/internal`) alongside `/health` and `/api/v1/health`.
+  - Mounts routes under `/api/v1` namespaces (`/api/v1/auth`, `/api/v1/admin`, `/api/v1/incidents`, `/api/v1/me`, `/api/v1/field`, `/api/v1/donations`, `/api/v1/payments/webhook/{gateway}`, `/api/v1/dm`, `/api/v1/public`, `/api/v1/internal`) alongside `/health` and `/api/v1/health`.
 
 - **Authentication & Security ([`backend/app/auth.py`](../../backend/app/auth.py), [`backend/app/security.py`](../../backend/app/security.py)):**
   - **Zero Supabase:** Strictly application-managed authentication.
-  - Staff authentication enforces a two-step handshake: Argon2id password verification followed by RFC 6238 TOTP validation using encrypted secrets (AES-GCM / Fernet).
+  - Staff authentication enforces a two-step handshake: Argon2id password verification followed by RFC 6238 TOTP validation using Fernet-encrypted secrets.
   - Failed logins are tracked; five consecutive failed attempts lock the account for 15 minutes and invalidate active sessions by bumping `token_version`.
 
 - **Database & Concurrency Management ([`backend/app/db.py`](../../backend/app/db.py)):**
@@ -251,8 +269,8 @@ IT314_Software_Project/
 - **Next.js App Router Structure ([`frontend/src/app/`](../../frontend/src/app/)):**
   - Unified codebase serving Citizen, Dispatcher, Administrator, and Responder views through role-guarded routes and views.
   - Each role has its own area: Disaster Management (`DISASTER_MGMT`) works in `/dm`, with navigation filtered by permission; Application Management (`APP_MGMT`) uses the administration console at `/admin` (account directory, invitations, audit log and system status); field responders use `/field`; citizens use `/citizen/dashboard`. A signed-in visitor of another role is redirected to their own area (`homeFor(role)` in `lib/session.ts`), and `/dashboard` sends each role there too. Administrators still have no operational access: the backend answers 403 on every `/api/v1/dm`, `/api/v1/field`, `/api/v1/me` and `/api/v1/incidents` route (`test_admin_has_no_operational_access`).
-  - Route protection has three layers. `proxy.ts` sends visitors with no session cookie to `/login` before anything is rendered; each workspace layout (`/dm`, `/field`) asks the backend who the user is (`currentUser()`), redirects to `/login` when nobody is signed in and to the user's own home (`homeFor(role)`) when the role is wrong; the backend re-checks role, MFA and permission on every API call. The BFF proxies (`/api/dm`, `/api/field`, `/api/invitations`, `/api/citizen`) answer 401 JSON without a session and forward nothing else. Static JavaScript bundles of staff pages are public like any Next.js asset but contain no data; all data comes from guarded API calls.
-  - Uses server-side API proxy routes (`/api/dm/[...path]` and `/api/citizen/[...path]`) to securely forward requests to the FastAPI backend while managing session cookies.
+  - Route protection has three layers. `proxy.ts` sends visitors with no session cookie to `/login` before anything is rendered; each workspace layout (`/dm`, `/field`, `/admin`) asks the backend who the user is (`currentUser()`), redirects to `/login` when nobody is signed in and to the user's own home (`homeFor(role)`) when the role is wrong; the backend re-checks role, MFA and permission on every API call. The BFF proxies (`/api/dm`, `/api/field`, `/api/admin`, `/api/invitations`, `/api/citizen`) answer 401 JSON without a session and forward nothing else. Static JavaScript bundles of staff pages are public like any Next.js asset but contain no data; all data comes from guarded API calls.
+  - Uses server-side BFF API proxy routes (`/api/dm/[...path]`, `/api/citizen/[...path]`, `/api/field/[...path]`, `/api/admin/[[...path]]`, `/api/invitations/[[...path]]`, and `/api/session`) to securely forward requests to the FastAPI backend while managing session cookies.
 - **Session state ([`frontend/src/components/auth/SessionProvider.tsx`](../../frontend/src/components/auth/SessionProvider.tsx)):**
   - The root layout mounts one `SessionProvider`. `useSession()` gives any component the signed-in state (`authenticated`, `role`, `name`) from `GET /api/session` without its own request; the provider stays mounted across client navigation, re-checks quietly after each route change and shows a placeholder only before the first answer, so the header does not flicker between pages.
 
@@ -387,19 +405,28 @@ flowchart LR
     Smoke -->|2. passes| Render["Render production<br/>it314-software-project-backend1 (FastAPI)"]
     CD -->|hook, sha image| AI["Render<br/>drch-ai-triage (advisory)"]
     CD -->|deploy hook| Vercel["Vercel<br/>Next.js frontend + BFF"]
-    Render --> Neon[("Neon PostgreSQL 16 + PostGIS")]
-    Cron["ingest-cron.yml<br/>every 15 min: wake + ingest"] --> Render
+    Staging --> Neon[("Neon PostgreSQL 16 + PostGIS")]
+    Render --> Neon
+    IndicBERT["Separate Render/HF Service<br/>IndicBERT Text Classifier"]
+    ConvNeXt["Separate Render Service<br/>ConvNeXt Image Classifier"]
+    Render -.-> IndicBERT
+    Render -.-> ConvNeXt
+    Staging -.-> IndicBERT
+    Staging -.-> ConvNeXt
+    IngestCron["ingest-cron.yml<br/>every 15 min (staging only)"] --> Staging
+    SweepCron["classification-sweep.yml<br/>every 15 min (staging & prod)"] --> Staging
+    SweepCron --> Render
     Tag["git tag vX.Y.Z[-rcN]"] --> CDTag["cd.yml (tag build)"] --> GHCRv[("GHCR images tagged vX.Y.Z")]
 ```
 
 | Concern | How it is handled | Reference |
 |---|---|---|
-| Hosting | Neon (database), Render free web services for the backend and the AI triage service (`render.yaml`), a separate Render staging backend `drch-backend-latest` (`https://drch-backend-latest.onrender.com`) next to the production backend `it314-software-project-backend1`, both defined in `render.yaml`, Vercel (frontend and the BFF proxies) | `render.yaml`, [release-runbook.md](../operations/release-runbook.md) §1 |
+| Hosting | Neon (database), Render free web services for the backend and the AI triage service (`render.yaml`), a separate Render staging backend `drch-backend-latest` (`https://drch-backend-latest.onrender.com`) next to the production backend `it314-software-project-backend1`, separate hosted IndicBERT (`DISASTER_CLASSIFIER_URL`) and ConvNeXt (`AI_IMAGE_SERVICE_URL`) model services, and Vercel (frontend and BFF proxies) | `render.yaml`, [release-runbook.md](../operations/release-runbook.md) §1 |
 | Configuration and secrets | Every secret is entered by Siddh in the Render, Vercel and GitHub consoles; the repository lists names only | [env-variables.md](env-variables.md) |
 | Migrations | Forward-only SQL files applied by `python -m app.migrate` (also at backend start-up) under an advisory lock; a Neon branch is taken before each release | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
 | Continuous deployment | `cd.yml` runs only on `main` or a release tag (a release tag must point at a commit on `main`); the `main` branch ruleset already requires a pull request with the `Pipeline Status / Quality Gate` check green and the branch up to date, so CD does not re-run CI. CD compares each commit with the last CD run that succeeded (not just its parent), so a run cancelled by a newer merge, or one that failed, does not lose its changes. Vercel starts without waiting for any image build, and each Render job waits only for its own image. A merge to `main` publishes the changed images: when the merged tree equals the pull request head, CD retags the image CI already built and scanned (`ci-<head sha>` to `latest` and `sha-<short>`) instead of rebuilding it, and falls back to a normal build otherwise. It then deploys the backend image for that commit to staging, waits for its `GIT_SHA` on `/api/v1/health` and runs the smoke test there. Production (Render) deploys only if that passes, then waits for the same `GIT_SHA`. Vercel and the AI triage service deploy by their own hooks. A deploy whose hook secret is missing is shown as skipped, not successful. A newer push cancels an older CD run | `.github/workflows/cd.yml` |
 | Releases and rollback | A `vX.Y.Z` / `vX.Y.Z-rcN` tag builds all images from that commit with the version as the image tag; releases are deployed and rolled back by pointing Render at a version (or `sha-`) tag | [release-runbook.md](../operations/release-runbook.md) §2, §4 |
-| Cold start | Render free instances sleep; `ingest-cron.yml` wakes the backend every 15 minutes; open `/api/v1/health` before a demo | [release-runbook.md](../operations/release-runbook.md) §1 |
+| Cold start | Render free instances sleep; `ingest-cron.yml` targets `staging` every 15 minutes and `classification-sweep.yml` runs on both `staging` and `production` every 15 minutes; open `/api/v1/health` before a demo | [release-runbook.md](../operations/release-runbook.md) §1 |
 | Fallback hosting | `docker-compose.prod.yml` runs the same images (PostGIS, backend, frontend, AI workers) on any Docker host; it needs an explicit `IMAGE_TAG` (a release or `sha-` tag, never `latest`), binds the app ports to localhost behind a TLS reverse proxy, and refuses to start when a required secret is missing | `docker-compose.prod.yml` |
 | Photo storage | **Decision (14 Nov 2026): keep citizen photos in the database for this release.** Bytes live in `evidence_blobs` (at most 5 photos of 5 MB per report), so they are covered by the same Neon branch and `scripts/db_backup.py` backup as the rest of the data, deleted with the report or account, and served only through the authenticated citizen and moderator endpoints. No storage service, bucket or extra secret is needed on Render. **Later: Cloudinary.** When storage size or load makes it worth it, upload new photos to a private (authenticated) Cloudinary folder, record it in `evidence_files.storage_key` as `cloudinary:<public id>` (today every row is `db:<evidence id>`, so the prefix tells the two apart and both can be served during the move), serve them through short-lived signed URLs from the same endpoints, copy the existing `evidence_blobs` rows once, and only then drop the bytes. That change needs `CLOUDINARY_URL` on Render and an update to `docs/architecture/env-variables.md`; it is not started | `backend/app/routers/citizen.py`, `backend/app/routers/dm/moderation.py`, migration 11 |
 | Backups | Neon branches before releases; `pg_dump` / `pg_restore` for a portable copy | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
