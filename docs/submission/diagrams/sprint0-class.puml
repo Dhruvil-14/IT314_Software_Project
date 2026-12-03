@@ -97,6 +97,11 @@ package "Entity (persistent)" {
     APP_MGMT
     FIELD_TEAM
   }
+  note bottom of RoleCode
+    Schema enum includes all four roles;
+    NORMAL_USER activated in Sprint 1 (S1-03)
+    and FIELD_TEAM in Sprint 2 (S2-01).
+  end note
   enum DmPermission <<enumeration>> {
     PUBLISHER
     MODERATOR
@@ -107,7 +112,7 @@ package "Entity (persistent)" {
 }
 
 User "1" *-- "1" UserAuth
-User "1" --> "0..*" DmPermission : permissions
+User "1" -right-> "0..*" DmPermission : permissions
 User "1" -- "0..*" Incident : reports >
 Incident "1" *-- "0..*" IncidentStatusHistory
 Incident "1" *-- "0..*" AIRecommendation

@@ -40,6 +40,9 @@ else signed webhook
     DR -> DB : insert payment_webhook_events\nON CONFLICT DO NOTHING
     alt event already processed
       DR --> GW : 200 (replay ignored)
+    else amount or currency mismatch
+      DR -> DB : audit DONATION_WEBHOOK_REJECTED (AMOUNT_MISMATCH)
+      DR --> GW : 200
     else capture with exact amount and currency
       DR -> DB : CONFIRMED (no second receipt)
       DR --> GW : 200

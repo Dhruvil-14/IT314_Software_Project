@@ -79,6 +79,12 @@ package "Entity" {
     +body : String
     +createdAt : DateTime
   }
+  class User <<entity>> {
+    {see Sprint 0}
+  }
+  class Incident <<entity>> {
+    {see Sprint 0}
+  }
   enum FailureReason <<enumeration>> {
     ABANDONED
     GATEWAY_DECLINED
@@ -88,7 +94,7 @@ package "Entity" {
 
 PaymentGateway <|-- MockGateway
 PaymentGateway <|-- RazorpayGateway
-DonationsRouter --> "1" PaymentGateway : gateway
+DonationsRouter ..> PaymentGateway : <<use>>
 DonationsRouter ..> DonationEndings : <<use>>
 DonationsRouter ..> PaymentWebhookEvent : <<create>>\n(at most once per event)
 PaymentGateway ..> WebhookEvent : <<create>>
@@ -97,4 +103,7 @@ Donation "1" -- "0..*" PaymentWebhookEvent
 Donation --> FailureReason
 AdminRouter ..> SessionService : <<use>>
 SessionService "1" --> "0..*" RefreshToken : manages
+User "0..1" <-- "0..*" Shelter : createdBy / updatedBy
+User "1" <-- "0..*" IncidentNote : author
+Incident "1" *-- "0..*" IncidentNote
 @enduml

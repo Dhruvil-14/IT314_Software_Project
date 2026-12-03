@@ -4,7 +4,7 @@ title Sprint 0 — Sequence: staff sign-in with password and TOTP, then verifyin
 autonumber
 
 actor Dispatcher as D
-boundary "Login page\n+ BFF /api/session" as FE
+boundary "Login page\n+ Server Action" as FE
 boundary "AuthRouter" as AR
 control "Security" as SEC
 boundary "DmIncidentsRouter" as IR
@@ -21,7 +21,7 @@ AR -> DB : select user and user_auth
 AR -> SEC : verifyPassword(hash, password)
 alt wrong password
   AR -> DB : failed_login_count += 1\n(5th failure: lock 15 min, token_version += 1)
-  AR -> AU : record(LOGIN, FAILURE)
+  AR -> AU : record(LOGIN_FAILED, FAILURE)
   AR --> FE : 401 INVALID_CREDENTIALS
 else password valid and MFA enabled
   AR -> SEC : issueToken(user, "mfa")
@@ -31,7 +31,7 @@ else password valid and MFA enabled
   FE -> AR : POST /auth/mfa/verify
   activate AR
   AR -> SEC : verifyTotp(decrypted secret, code)
-  AR -> AU : record(LOGIN, SUCCESS)
+  AR -> AU : record(LOGIN_SUCCEEDED, SUCCESS)
   AU -> DB : insert audit_logs\n(trigger sets row_hash = SHA-256(prev_hash ‖ row))
   AR --> FE : 200 session tokens
   deactivate AR

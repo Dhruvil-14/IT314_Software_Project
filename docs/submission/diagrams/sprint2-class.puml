@@ -94,6 +94,9 @@ package "Entity" {
     +status : String
     +isSimulated : Boolean
   }
+  class DonationCampaign <<entity>> {
+    {see Sprint 1}
+  }
   class Donation <<entity>> {
     +amount : Decimal
     +status : TxnStatus
@@ -127,4 +130,5 @@ Adapter <|-- SachetAdapter
 Adapter <|-- ReplaySignalAdapter
 IngestionService "1" o-- "1..*" Adapter
 IngestionService ..> SourceSignal : <<create>>
+DonationCampaign "1" -- "0..*" Donation
 @enduml
