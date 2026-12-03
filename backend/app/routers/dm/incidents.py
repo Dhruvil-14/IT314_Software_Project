@@ -31,6 +31,7 @@ from app.services.duplicate_similarity import (
     combined_score,
     is_sos_report,
     score_candidates,
+    sos_sql,
     text_similarity,
 )
 from app.services.incidents import (
@@ -54,11 +55,12 @@ _WITHDRAWAL_PENDING = """(i.status IN ('SUBMITTED','NEEDS_INFORMATION','VERIFIED
         SELECT 1 FROM incident_status_history w
         WHERE w.incident_id = i.incident_id AND w.reason LIKE 'Reporter asked to withdraw%%'))"""
 
-_LIST_COLUMNS = """
+_LIST_COLUMNS = f"""
     i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status,
     i.verified_priority, i.reported_urgency, i.people_affected, i.address_text, i.landmark,
     i.latitude, i.longitude, i.location_source, i.canonical_incident_id,
     i.submitted_at, i.updated_at, i.closed_at, i.version,
+    {sos_sql("i")} AS is_sos,
     (SELECT COUNT(*) FROM evidence_files e WHERE e.incident_id = i.incident_id) AS evidence_count,
     (SELECT COUNT(*) FROM dispatch_orders d WHERE d.incident_id = i.incident_id
         AND d.status IN ('REQUESTED','ACKNOWLEDGED','DISPATCHED')) AS active_dispatches,
@@ -186,7 +188,7 @@ def _actions(row: dict, principal: Principal) -> dict:
     }
 
 
-_CLUSTER_PAIR_SQL = """
+_CLUSTER_PAIR_SQL = f"""
 WITH dismissed AS (
     SELECT LEAST(entity_id, (after_state->>'candidate_id')::uuid) AS a_id,
            GREATEST(entity_id, (after_state->>'candidate_id')::uuid) AS b_id
@@ -214,7 +216,7 @@ JOIN incidents b
   ON a.incident_id < b.incident_id
  AND b.status IN ('SUBMITTED', 'NEEDS_INFORMATION', 'VERIFIED', 'DISPATCHED')
  AND b.canonical_incident_id IS NULL
- AND a.scenario = b.scenario
+ AND (a.scenario = b.scenario OR {sos_sql("a")} OR {sos_sql("b")})
  AND abs(EXTRACT(EPOCH FROM (a.submitted_at - b.submitted_at))) <= %(window)s * 3600
  AND (
        (a.geom IS NOT NULL AND b.geom IS NOT NULL AND ST_DWithin(a.geom, b.geom, %(radius)s))
@@ -424,6 +426,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
             sql.SQL(
                 """
             SELECT i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.description,
+                   {sos} AS is_sos,
                    i.reported_urgency, i.people_affected, i.status, i.verified_priority,
                    i.priority_rationale, i.verified_at, v.full_name AS verified_by_name,
                    i.canonical_incident_id, c.incident_ref AS canonical_incident_ref,
@@ -438,7 +441,7 @@ def get_incident(incident_id: uuid.UUID, principal: DMUser):
             LEFT JOIN incidents c ON c.incident_id = i.canonical_incident_id
             WHERE i.incident_id = %s
             """
-            ).format(pending=sql.SQL(_WITHDRAWAL_PENDING)),
+            ).format(pending=sql.SQL(_WITHDRAWAL_PENDING), sos=sql.SQL(sos_sql("i"))),
             (incident_id,),
         ).fetchone()
         if incident is None:

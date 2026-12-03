@@ -239,3 +239,32 @@ def test_mark_notification_read_is_owner_scoped(client, make):
     nid = client.get("/api/v1/me/notifications", headers=a["headers"]).json()["items"][0]["notification_id"]
     assert client.post(f"/api/v1/me/notifications/{nid}/read", headers=b["headers"]).status_code == 404
     assert client.post(f"/api/v1/me/notifications/{nid}/read", headers=a["headers"]).status_code == 200
+
+
+def test_sos_broadcast_defaults_to_critical_and_sets_is_sos_flag(client, make):
+    citizen = make.citizen()
+    sos_payload = {
+        "scenario": "urban_flooding",
+        "description": "CRITICAL SOS BROADCAST: Citizen triggered one-tap emergency distress signal via ResQ citizen dashboard.",
+        "people_affected": 1,
+        "location_source": "GPS",
+        "latitude": 23.1885,
+        "longitude": 72.6289,
+        "address_text": "Device location at SOS time",
+    }
+    res = _post(client, citizen, payload=sos_payload)
+    assert res.status_code == 201, res.text
+    created = res.json()
+
+    mine = client.get("/api/v1/me/incidents", headers=citizen["headers"]).json()["items"]
+    own_row = next(i for i in mine if i["incident_id"] == created["incident_id"])
+    assert own_row["is_sos"] is True
+
+    staff = make.staff()
+    dm_list = client.get("/api/v1/dm/incidents", headers=staff["headers"], params={"q": created["incident_ref"]}).json()["items"]
+    assert dm_list[0]["is_sos"] is True
+    assert dm_list[0]["reported_urgency"] == "CRITICAL"
+
+    dm_detail = client.get(f"/api/v1/dm/incidents/{created['incident_id']}", headers=staff["headers"]).json()
+    assert dm_detail["is_sos"] is True
+    assert dm_detail["reported_urgency"] == "CRITICAL"

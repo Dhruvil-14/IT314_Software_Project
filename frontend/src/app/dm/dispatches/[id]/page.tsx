@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import { PriorityBadge, ScenarioText, StatusBadge } from "@/components/badges";
 import { useAction } from "@/components/use-action";
 import { Badge, Button, Card, Dialog, ErrorState, Field, Input, KeyValue, LoadingRows, Notice, Select, Textarea } from "@/components/ui";
 import { api, useQuery } from "@/lib/api";
-import { formatDateTime, label, scenarioLabel } from "@/lib/format";
+import { formatDateTime, label } from "@/lib/format";
 import type { Dispatch } from "@/lib/types";
 
 import { useStaff } from "../../shell";
@@ -141,7 +141,7 @@ export default function DispatchPage() {
             <KeyValue
               items={[
                 ["Incident", <Link key="i" href={`/dm/incidents/${d.incident_id}`} className="font-mono text-info hover:underline">{d.incident_ref}</Link>],
-                ["Scenario", d.scenario ? (scenarioLabel[d.scenario] ?? d.scenario) : "—"],
+                ["Scenario", <ScenarioText key="s" scenario={d.scenario} isSos={d.is_sos} />],
                 ["Created", `${formatDateTime(d.created_at)} by ${d.created_by_name}`],
                 ["Acknowledged", d.acknowledged_at ? `${formatDateTime(d.acknowledged_at)} · ${d.acknowledged_by}` : null],
               ]}

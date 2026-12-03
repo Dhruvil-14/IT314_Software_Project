@@ -15,6 +15,7 @@ from app import audit, db
 from app.auth import Moderator
 from app.common import Rationale
 from app.errors import conflict, not_found
+from app.services.duplicate_similarity import sos_sql
 
 router = APIRouter()
 
@@ -32,8 +33,9 @@ _MODERATION_LABEL = {
 def moderation_queue(principal: Moderator):
     with db.read_only() as conn:
         items = conn.execute(
-            """
+            f"""
             SELECT e.evidence_id, e.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
+                   {sos_sql("i")} AS is_sos,
                    e.file_name, e.mime_type, e.size_bytes, e.sha256, e.scan_state, e.uploaded_at,
                    EXTRACT(EPOCH FROM (now() - e.uploaded_at))::bigint AS age_seconds,
                    u.full_name AS uploaded_by_name,

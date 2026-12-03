@@ -40,6 +40,7 @@ class FieldAssignmentResponse(BaseModel):
     incident_id: uuid.UUID
     incident_ref: str
     scenario: str
+    is_sos: bool = False
     district: str | None = None
     address_text: str | None = None
     landmark: str | None = None

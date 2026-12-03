@@ -9,6 +9,7 @@ from psycopg import sql
 from app import db
 from app.auth import DMUser
 from app.common import Filters, IncidentStatus, Scenario, scenario_db
+from app.services.duplicate_similarity import sos_sql
 
 router = APIRouter()
 
@@ -165,9 +166,10 @@ def operational_map(
         incidents = conn.execute(
             sql.SQL(
                 "SELECT i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status, "
+                "{sos} AS is_sos, "
                 "i.verified_priority, i.latitude, i.longitude, i.accuracy_m, i.location_source, i.address_text, "
-                "i.people_affected, i.updated_at FROM incidents i {} ORDER BY i.updated_at DESC LIMIT 2000"
-            ).format(where),
+                "i.people_affected, i.updated_at FROM incidents i {where} ORDER BY i.updated_at DESC LIMIT 2000"
+            ).format(sos=sql.SQL(sos_sql("i")), where=where),
             f.params,
         ).fetchall()
         resources = conn.execute(
@@ -186,7 +188,7 @@ def operational_map(
         "data_fresh_as_of": max((i["updated_at"] for i in incidents), default=None),
         "incidents": located,
         "incidents_without_coordinates": [
-            {k: i[k] for k in ("incident_id", "incident_ref", "scenario", "status", "address_text")}
+            {k: i[k] for k in ("incident_id", "incident_ref", "scenario", "is_sos", "status", "address_text")}
             for i in incidents
             if i["latitude"] is None or i["longitude"] is None
         ],

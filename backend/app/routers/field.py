@@ -39,6 +39,7 @@ from app.services.dispatch import (
     apply_progress,
     apply_rejection,
 )
+from app.services.duplicate_similarity import sos_sql
 
 logger = logging.getLogger("drch.field")
 
@@ -170,6 +171,7 @@ def get_field_assignments(
     query = sql.SQL("""
     SELECT d.dispatch_id, d.dispatch_ref, d.status, d.priority,
            i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
+           {sos} AS is_sos,
            i.district, i.address_text, i.landmark,
            ST_Y(i.geom::geometry) AS latitude, ST_X(i.geom::geometry) AS longitude,
            d.instructions, d.created_at AS dispatched_at, d.acknowledged_at,
@@ -194,7 +196,7 @@ def get_field_assignments(
           AND (NOT %(active_only)s OR (ra.released_at IS NULL AND d.status IN ('REQUESTED', 'ACKNOWLEDGED', 'DISPATCHED')))
     )
     ORDER BY (d.status = 'REQUESTED') DESC, d.created_at DESC
-    """)
+    """).format(sos=sql.SQL(sos_sql("i")))
     params: dict[str, Any] = {
         "team_id": principal.team_resource_id,
         "timeout": _timeout(),
@@ -213,6 +215,7 @@ def get_field_assignments(
             incident_id=r["incident_id"],
             incident_ref=r["incident_ref"],
             scenario=r["scenario"],
+            is_sos=bool(r["is_sos"]),
             district=r["district"],
             address_text=r["address_text"],
             landmark=r["landmark"],

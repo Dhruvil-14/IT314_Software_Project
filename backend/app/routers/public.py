@@ -26,6 +26,7 @@ from app import db
 from app.common import Scenario, scenario_db
 from app.config import get_settings
 from app.errors import ApiError
+from app.services.duplicate_similarity import sos_sql
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
 
@@ -33,6 +34,7 @@ router = APIRouter(prefix="/api/v1/public", tags=["public"])
 class PublicIncident(BaseModel):
     reference: str
     scenario: str  # cyclone | industrial_fire | urban_flooding
+    is_sos: bool = False
     district: str | None
     status: str  # VERIFIED | DISPATCHED | RESOLVED
     verified_priority: str | None  # CRITICAL | HIGH | MEDIUM | LOW
@@ -68,9 +70,10 @@ class PublicAlert(BaseModel):
     expires_at: datetime | None
 
 
-_INCIDENT_SELECT = """
+_INCIDENT_SELECT = f"""
     SELECT i.incident_ref AS reference,
            lower(i.scenario::text) AS scenario,
+           {sos_sql("i")} AS is_sos,
            i.district,
            i.status::text AS status,
            i.verified_priority::text AS verified_priority,

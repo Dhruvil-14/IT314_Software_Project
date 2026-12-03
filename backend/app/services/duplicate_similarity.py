@@ -134,6 +134,14 @@ def is_sos_report(description: str | None, address_text: str | None = None) -> b
     return addr == SOS_ADDRESS_MARKER or "critical sos broadcast" in desc
 
 
+def sos_sql(alias: str = "i") -> str:
+    """SQL boolean expression matching one-tap citizen SOS broadcasts (no '%' placeholders)."""
+    return (
+        f"(lower(coalesce({alias}.address_text, '')) = '{SOS_ADDRESS_MARKER}' "
+        f"OR strpos(lower(coalesce({alias}.description, '')), 'critical sos broadcast') > 0)"
+    )
+
+
 def build_incident_clusters(
     pairs: list[dict[str, Any]],
     *,
@@ -212,28 +220,34 @@ def build_incident_clusters(
             else None
         )
         times = sorted(r["submitted_at"] for r in rows)
-        scenarios = Counter(r["scenario"] for r in rows if r.get("scenario"))
+        non_sos_scenarios = Counter(r["scenario"] for r in rows if r.get("scenario") and not r.get("is_sos"))
+        scenarios = non_sos_scenarios or Counter(r["scenario"] for r in rows if r.get("scenario"))
         dominant_scenario = scenarios.most_common(1)[0][0] if scenarios else None
         total_affected = sum(int(r.get("people_affected") or 0) for r in rows)
         has_sos = any(bool(r.get("is_sos")) for r in rows)
-        reasons = [f"same scenario ({dominant_scenario})" if dominant_scenario else "nearby incidents"]
+        all_sos = all(bool(r.get("is_sos")) for r in rows)
+        if all_sos:
+            reasons = ["one-tap SOS distress broadcasts"]
+        else:
+            reasons = [f"same scenario ({dominant_scenario})" if dominant_scenario else "nearby incidents"]
         if distances:
             reasons.append(f"all within {max(distances)} m")
         span_min = round((times[-1] - times[0]).total_seconds() / 60)
         reasons.append(f"reported over {span_min} min")
-        if has_sos:
+        if has_sos and not all_sos:
             reasons.append("includes one-tap SOS alert")
 
         clusters.append({
             "incident_ids": [r["incident_id"] for r in rows],
             "size": len(rows),
-            "scenario": dominant_scenario,
+            "scenario": None if all_sos else dominant_scenario,
             "centre": centre,
             "max_pairwise_distance_m": max(distances) if distances else None,
             "time_range": {"start": times[0], "end": times[-1], "span_minutes": span_min},
             "top_score": round(max(scores), 3) if scores else 0.0,
             "total_people_affected": total_affected,
             "has_sos": has_sos,
+            "all_sos": all_sos,
             "reasons": reasons,
             "incidents": rows,
         })

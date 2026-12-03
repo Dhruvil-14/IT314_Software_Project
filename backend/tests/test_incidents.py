@@ -347,3 +347,24 @@ def test_incident_clusters_and_batch_merge_dismiss(client, make, sql):
     assert dismiss.status_code == 200
     after = client.get(f"{BASE}/incidents/clusters?radius_m=3000&window_hours=12&limit=200", headers=staff["headers"]).json()
     assert not any({str(x["incident_id"]), str(y["incident_id"])} <= set(cl["incident_ids"]) for cl in after["clusters"])
+
+
+def test_sos_only_cluster_and_dashboard_flag(client, make):
+    staff = make.staff()
+    s1 = make.incident(
+        latitude=23.1901,
+        longitude=72.6301,
+        address_text="Device location at SOS time",
+        description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
+    )
+    s2 = make.incident(
+        latitude=23.1902,
+        longitude=72.6302,
+        address_text="Device location at SOS time",
+        description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
+    )
+    clusters = client.get(f"{BASE}/incidents/clusters?radius_m=3000&window_hours=12&limit=200", headers=staff["headers"]).json()["clusters"]
+    matching = [cl for cl in clusters if {str(s1["incident_id"]), str(s2["incident_id"])} <= set(cl["incident_ids"])]
+    assert len(matching) == 1
+    assert matching[0]["all_sos"] is True
+    assert matching[0]["scenario"] is None
