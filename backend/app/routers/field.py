@@ -215,7 +215,7 @@ def get_field_assignments(
             incident_id=r["incident_id"],
             incident_ref=r["incident_ref"],
             scenario=r["scenario"],
-            is_sos=bool(r["is_sos"]),
+            is_sos=bool(r.get("is_sos", False)),
             district=r["district"],
             address_text=r["address_text"],
             landmark=r["landmark"],
