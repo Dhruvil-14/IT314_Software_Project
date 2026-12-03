@@ -1,10 +1,6 @@
-# ResQ: Detailed Requirement Specifications (SRS v2, Part B)
+# ResQ: Detailed Requirement Specifications (Part B)
 
-This document forms **Part B** of the Software Requirements Specification (complementing **Document 01: SRS v2, Part A**, which records scope changes and requirement statuses). It provides the **full operational specification of every functional and non-functional requirement**: inputs, internal processing, expected outputs, application reactions, success/failure conditions, and verification criteria.
-
-**Baseline & Revision Policy.** Specifications for the 49 original FRs and 47 NFRs preserve the mid-evaluation *Final SRS (Revised)*. Each entry appends its **v2 status** and, where the delivered system evolved beyond mid-evaluation wording, a **v2 note** reflecting `v1.0.0`. The 20 functional requirements introduced after mid-evaluation are fully specified in Section 4.
-
-**Role Model Update.** Whereas the initial baseline assumed three user roles, `v1.0.0` implements **four roles** by adding **Field Responder (`FIELD_TEAM`)**, alongside staff invitation onboarding by Disaster Management supervisors (detailed in **Document 01, Section 2**).
+This document forms **Part B** of the Software Requirements Specification (complementing **Document 01: Software Requirements Specification (Part A)**). It provides the **full operational specification of all 69 functional and 47 non-functional requirements**: inputs, internal processing, expected outputs, application reactions, success/failure conditions, and verification criteria across the four system roles (**Normal User**, **Disaster Management**, **Field Responder**, and **Application Management**).
 
 ## 1. Citizen (Normal User) functional requirements
 
@@ -19,8 +15,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the result; dashboard only after authentication. |
 | Success | Valid account and session |
 | Failure | Duplicate account; invalid credentials; identity-service failure; rate limit reached |
-| **v2 status** | Done (sprint S1 (Google: S3)) |
-| **v2 note** | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/forgot-password`, `/auth/reset-password` |
+| **Status** | Done (sprint S1 (Google: S3)) |
+| **Implementation note** | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/forgot-password`, `/auth/reset-password` |
 
 ### NU-FR-02: Profile Management
 
@@ -33,8 +29,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show saved values; reject invalid fields. |
 | Success | Change committed |
 | Failure | Invalid data; stale session; database failure; attempted self-escalation |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `GET/PATCH /me/profile`, `POST /me/password` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `GET/PATCH /me/profile`, `POST /me/password` |
 
 ### NU-FR-03: Incident Reporting
 
@@ -47,8 +43,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the ID and Submitted status; never claim verification or dispatch. |
 | Success | Stored with acknowledgement |
 | Failure | Missing data; unsupported scenario (EH-25); duplicate suspicion; server failure |
-| **v2 status** | Done (sprint S1) |
-| **v2 note** | `POST /incidents` with an `Idempotency-Key` header. Reference `INC-YYYY-NNNNNN`. `/citizen/dashboard` also includes a one-tap SOS button posting device GPS (inside Gujarat) to `POST /incidents` |
+| **Status** | Done (sprint S1) |
+| **Implementation note** | `POST /incidents` with an `Idempotency-Key` header. Reference `INC-YYYY-NNNNNN`. `/citizen/dashboard` also includes a one-tap SOS button posting device GPS (inside Gujarat) to `POST /incidents` |
 
 ### NU-FR-04: Location and Details
 
@@ -61,8 +57,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show a map or address preview; allow correction. |
 | Success | Correct location attached |
 | Failure | GPS unavailable; invalid or ambiguous location; map service outage |
-| **v2 status** | Done (sprint S1) |
-| **v2 note** | `geo.is_in_gujarat`, `geo.district_for` |
+| **Status** | Done (sprint S1) |
+| **Implementation note** | `geo.is_in_gujarat`, `geo.district_for` |
 
 ### NU-FR-05: Evidence Upload
 
@@ -75,8 +71,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show per-file state; reject unsafe files; never render unchecked content. |
 | Success | Stored and linked |
 | Failure | Unsupported, corrupt or malicious file; upload timeout |
-| **v2 status** | Done (photos only) (sprint S3) |
-| **v2 note** | Up to 5 images of 5 MB each. Type is checked by content, and metadata is removed. Stored in `evidence_blobs` and moderated before staff use |
+| **Status** | Done (photos only) (sprint S3) |
+| **Implementation note** | Up to 5 images of 5 MB each. Type is checked by content, and metadata is removed. Stored in `evidence_blobs` and moderated before staff use |
 
 ### NU-FR-06: Report Tracking, History and Receipts
 
@@ -89,8 +85,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the current state, verified updates and closure reason where applicable. |
 | Success | Accurate authorised history |
 | Failure | Access denied; missing record; database failure |
-| **v2 status** | Done (sprint S1–S2) |
-| **v2 note** | `/me/incidents`, `/my-reports`, `/me/donations` |
+| **Status** | Done (sprint S1–S2) |
+| **Implementation note** | `/me/incidents`, `/my-reports`, `/me/donations` |
 
 ### NU-FR-07: Alerts and Notifications
 
@@ -103,8 +99,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show in-app status, which is the source of truth; retry transient failures. |
 | Success | Provider accepts, or an in-app status exists |
 | Failure | Provider outage; invalid contact; rate limit |
-| **v2 status** | Partial (sprint S2) |
-| **v2 note** | In-app notifications (the source of truth) plus an optional email copy. No SMS or push |
+| **Status** | Partial (sprint S2) |
+| **Implementation note** | In-app notifications (the source of truth) plus an optional email copy. No SMS or push |
 
 ### NU-FR-08: Safety Information
 
@@ -117,8 +113,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show official status, source and last update time. |
 | Success | Approved content visible |
 | Failure | Content service outage; stale or unapproved content withheld |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `/safety`, `GET /public/safety-content`. Each guide shows its source |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `/safety`, `GET /public/safety-content`. Each guide shows its source |
 
 ### NU-FR-09: Monetary Donations
 
@@ -131,8 +127,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the exact payment state; never success without confirmation. |
 | Success | Gateway-confirmed transaction |
 | Failure | Decline; gateway outage; callback delay; duplicate risk |
-| **v2 status** | Done (sandbox) (sprint S2–S3) |
-| **v2 note** | `POST /donations`, signed verification, webhook, receipts. No real money moves |
+| **Status** | Done (sandbox) (sprint S2–S3) |
+| **Implementation note** | `POST /donations`, signed verification, webhook, receipts. No real money moves |
 
 ### NU-FR-10: Physical Aid Contribution
 
@@ -145,8 +141,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show each stage separately; no delivery success without confirmation. |
 | Success | Verified, allocated and delivery confirmed |
 | Failure | Invalid or unavailable aid; no matching need; delivery failure |
-| **v2 status** | **Backlog** |
-| **v2 note** | DM-side handling of aid exists (DM-FR-13). There is no citizen form or API |
+| **Status** | **Backlog** |
+| **Implementation note** | DM-side handling of aid exists (DM-FR-13). There is no citizen form or API |
 
 ### NU-FR-11: Respond to Information Requests
 
@@ -159,8 +155,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the request, the response and the resulting state change. |
 | Success | Response recorded and the incident re-queued for review |
 | Failure | Not the owner; incident already closed; response window expired |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `POST /me/incidents/{id}/information-response` (status-gated to `NEEDS_INFORMATION`, `409 NOT_AWAITING_INFORMATION` otherwise; no timed response-window expiry is implemented) |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `POST /me/incidents/{id}/information-response` (status-gated to `NEEDS_INFORMATION`, `409 NOT_AWAITING_INFORMATION` otherwise; no timed response-window expiry is implemented) |
 
 ### NU-FR-12: Withdraw or Update Own Report
 
@@ -173,8 +169,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the new state and that staff have been informed; nothing is deleted. |
 | Success | Change committed with an auditable history entry |
 | Failure | Not the owner; state no longer permits change; concurrent staff update |
-| **v2 status** | Partial (sprint S2) |
-| **v2 note** | Withdrawal *request* (staff decide); location correction and photos through the information response. No free editing of the text |
+| **Status** | Partial (sprint S2) |
+| **Implementation note** | Withdrawal *request* (staff decide); location correction and photos through the information response. No free editing of the text |
 
 ### NU-FR-13: Browser Draft and Safe Retry (Optional)
 
@@ -187,8 +183,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Make clear that a draft is not a submitted report. |
 | Success | Draft restored, or submitted exactly once |
 | Failure | Local storage unavailable; draft expired; duplicate submission blocked |
-| **v2 status** | Partial (sprint S1) |
-| **v2 note** | Safe retry is done (idempotency key). Browser drafts are not built |
+| **Status** | Partial (sprint S1) |
+| **Implementation note** | Safe retry is done (idempotency key). Browser drafts are not built |
 
 ### NU-FR-14: Data Export and Deletion Request (Optional)
 
@@ -201,8 +197,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show what can and cannot be removed, and why. |
 | Success | Request completed and recorded |
 | Failure | Identity not verified; retention obligation prevents deletion; export generation failure |
-| **v2 status** | Partial (sprint S3) |
-| **v2 note** | Self-service account deletion (`POST /me/account/deletion`). Data export is not built |
+| **Status** | Partial (sprint S3) |
+| **Implementation note** | Self-service account deletion (`POST /me/account/deletion`). Data export is not built |
 
 ### NU-FR-15: Flag Published or Shared Content (Optional)
 
@@ -215,7 +211,35 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Confirm receipt without revealing moderation outcomes. |
 | Success | Flag queued for review |
 | Failure | Duplicate or abusive flagging; content already removed |
-| **v2 status** | Backlog |
+| **Status** | Backlog |
+
+### NU-FR-16: Public map and public information
+
+| Field | Specification |
+|---|---|
+| Description | View verified incidents, active alerts, open shelters, published updates and active campaigns on a Gujarat map without signing in. |
+| Input | Optional bounding box, district or scenario filter |
+| Internal processing | Return only VERIFIED, DISPATCHED or RESOLVED incidents that are not simulated; drop reporter fields; round coordinates to 4 decimal places. |
+| Expected output | Public incident, alert, shelter, update and campaign lists |
+| Application reaction | Draw markers and layers; show sample or fallback data with a label. |
+| Success | Map shows verified information without personal data |
+| Failure | Map tiles unavailable (list view remains); backend asleep (retry message) |
+| **Status** | Done (sprint S1–S3) |
+| **Implementation note** | `GET /public/incidents`, `/alerts`, `/shelters`, `/campaigns`, `/updates`. Coordinates rounded to 4 decimal places |
+
+### NU-FR-17: Multilingual citizen interface
+
+| Field | Specification |
+|---|---|
+| Description | Use the citizen screens in English, Hindi or Gujarati. |
+| Input | Language choice |
+| Internal processing | Load the string table for the chosen language; keep scenario values and API data unchanged. |
+| Expected output | Translated citizen screens |
+| Application reaction | Remember the choice on the device. |
+| Success | Screens shown in the chosen language |
+| Failure | Missing translation falls back to English |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `LanguageSelector`, `lib/citizenI18n.ts` |
 
 ## 2. Disaster Management functional requirements
 
@@ -230,8 +254,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Load the dashboard only after authentication. |
 | Success | Authorised session with the correct permission set |
 | Failure | Invalid or expired account; MFA failure; suspended account |
-| **v2 status** | Done (sprint S0) |
-| **v2 note** | 5 failures lock the account for 15 minutes; `token_version` revokes sessions |
+| **Status** | Done (sprint S0) |
+| **Implementation note** | 5 failures lock the account for 15 minutes; `token_version` revokes sessions |
 
 ### DM-FR-02: Incident Dashboard
 
@@ -244,8 +268,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show status and last-updated time. |
 | Success | Accurate current data |
 | Failure | Stale data; query or integration failure |
-| **v2 status** | Done (sprint S0–S1) |
-| **v2 note** | `GET /dm/dashboard`, `/dm` |
+| **Status** | Done (sprint S0–S1) |
+| **Implementation note** | `GET /dm/dashboard`, `/dm` |
 
 ### DM-FR-03: Review and Verification
 
@@ -258,8 +282,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the decision; notify the reporter where appropriate. |
 | Success | Auditable decision saved |
 | Failure | Insufficient evidence; concurrent update; unauthorised action |
-| **v2 status** | Done (sprint S0–S1) |
-| **v2 note** | `POST /dm/incidents/{id}/verification`, `/information-requests` |
+| **Status** | Done (sprint S0–S1) |
+| **Implementation note** | `POST /dm/incidents/{id}/verification`, `/information-requests` |
 
 ### DM-FR-04: Duplicate Detection
 
@@ -272,8 +296,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show matches and rationale; a human decides. |
 | Success | Relationship recorded |
 | Failure | False match; uncertain similarity; service outage |
-| **v2 status** | Done (sprint S0, S3) |
-| **v2 note** | Rules plus character-trigram text score (`"method": "rules+text"`). The weights are not yet tuned |
+| **Status** | Done (sprint S0, S3) |
+| **Implementation note** | Rules plus character-trigram text score (`"method": "rules+text"`). The weights are not yet tuned |
 
 ### DM-FR-05: AI Classification and Triage
 
@@ -286,8 +310,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Label AI output clearly; the human accepts, modifies or rejects it. |
 | Success | Human final decision recorded |
 | Failure | Low confidence; missing data; model outage or unsafe output |
-| **v2 status** | Done (rules baseline) (sprint S1–S2) |
-| **v2 note** | AI triage endpoint (`/triage`) protected by PII-scrubbing and guardrail rules; rules baseline operates in production while the 3-scenario text dataset remains unfrozen. |
+| **Status** | Done (rules baseline) (sprint S1–S2) |
+| **Implementation note** | AI triage endpoint (`/triage`) protected by PII-scrubbing and guardrail rules; rules baseline operates in production while the 3-scenario text dataset remains unfrozen. |
 
 ### DM-FR-06: Prioritisation
 
@@ -300,8 +324,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Update the queue, map and resource planning. |
 | Success | Authorised priority saved |
 | Failure | Insufficient or conflicting information |
-| **v2 status** | Done (sprint S0) |
-| **v2 note** | `PUT /dm/incidents/{id}/priority` |
+| **Status** | Done (sprint S0) |
+| **Implementation note** | `PUT /dm/incidents/{id}/priority` |
 
 ### DM-FR-07: Mapping
 
@@ -314,8 +338,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show pins, status and data freshness. |
 | Success | Map reflects authoritative data |
 | Failure | Map outage; inaccurate location |
-| **v2 status** | Done (sprint S1–S3) |
-| **v2 note** | `/dm/live-map`, `GET /dm/map`, `/dm/map/layers` |
+| **Status** | Done (sprint S1–S3) |
+| **Implementation note** | `/dm/live-map`, `GET /dm/map`, `/dm/map/layers` |
 
 ### DM-FR-08: Resource Coordination
 
@@ -328,8 +352,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show availability and conflicts. |
 | Success | Assignment committed |
 | Failure | Unavailable, conflicting or stale resource |
-| **v2 status** | Done (sprint S0–S2) |
-| **v2 note** | `resources.reserve()` takes a `SELECT … FOR UPDATE` row lock (open defect `D-28`: reservation endpoints still check `DMUser` instead of `DISPATCH`) |
+| **Status** | Done (sprint S0–S2) |
+| **Implementation note** | `resources.reserve()` takes a `SELECT … FOR UPDATE` row lock (open defect `D-28`: reservation endpoints still check `DMUser` instead of `DISPATCH`) |
 
 ### DM-FR-09: Dispatch
 
@@ -342,8 +366,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show Requested / Acknowledged / Dispatched / Rejected / Escalated; never a false success. |
 | Success | Receiving confirmation recorded |
 | Failure | No resource; rejection; transmission outage; cancellation; timeout |
-| **v2 status** | Done (sprint S0–S2) |
-| **v2 note** | `DISPATCH_TRANSITIONS`; `escalate_overdue()` runs every 60 s |
+| **Status** | Done (sprint S0–S2) |
+| **Implementation note** | `DISPATCH_TRANSITIONS`; `escalate_overdue()` runs every 60 s |
 
 ### DM-FR-10: Inter-Agency Communication
 
@@ -356,8 +380,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show sent / acknowledged / rejected / failed, and who recorded it. |
 | Success | Message accepted, and any acknowledgement attributed to its recorder |
 | Failure | Unauthorised recipient; provider failure; no acknowledgement received |
-| **v2 status** | Partial (sprint S0) |
-| **v2 note** | Messages and their status events are recorded by staff. Nothing is actually sent to the agency |
+| **Status** | Partial (sprint S0) |
+| **Implementation note** | Messages and their status events are recorded by staff. Nothing is actually sent to the agency |
 
 ### DM-FR-11: Verified Public Updates
 
@@ -370,8 +394,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Timestamped update with an optional notification. |
 | Success | Visible through an approved channel |
 | Failure | Missing publishing permission; invalid content; notification failure |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | API `/api/v1/dm/public-updates`, UI `/dm/updates` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | API `/api/v1/dm/public-updates`, UI `/dm/updates` |
 
 ### DM-FR-12: Donation and Aid Oversight
 
@@ -384,8 +408,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Distinguish pending, confirmed and verified clearly. |
 | Success | Reconciled view |
 | Failure | Gateway delay; inconsistency |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | API `/api/v1/dm/oversight/donations`, `/api/v1/dm/oversight/aid`, UI `/dm/aid` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | API `/api/v1/dm/oversight/donations`, `/api/v1/dm/oversight/aid`, UI `/dm/aid` |
 
 ### DM-FR-13: Aid Allocation
 
@@ -398,8 +422,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show Allocated / In Transit / Delivered / Failed. |
 | Success | Delivery confirmed |
 | Failure | No match; insufficient quantity; delivery failure |
-| **v2 status** | Partial (sprint S0–S2) |
-| **v2 note** | The DM workflow is built. It has no citizen intake (NU-FR-10) |
+| **Status** | Partial (sprint S0–S2) |
+| **Implementation note** | The DM workflow is built. It has no citizen intake (NU-FR-10) |
 
 ### DM-FR-14: Analytics
 
@@ -412,8 +436,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show definitions and data freshness. |
 | Success | Consistent analytics |
 | Failure | Incomplete data; query failure |
-| **v2 status** | Done (sprint S2–S3) |
-| **v2 note** | `/dm/analytics`, including AI-versus-human agreement and CSV export |
+| **Status** | Done (sprint S2–S3) |
+| **Implementation note** | `/dm/analytics`, including AI-versus-human agreement and CSV export |
 
 ### DM-FR-15: Incident Closure
 
@@ -426,8 +450,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the closure reason and time to staff and to the reporter. |
 | Success | Closed with an auditable reason |
 | Failure | Open dependent actions; missing permission; missing reason |
-| **v2 status** | Done (sprint S0) |
-| **v2 note** | CLOSURE permission |
+| **Status** | Done (sprint S0) |
+| **Implementation note** | CLOSURE permission |
 
 ### DM-FR-16: Campaign Management
 
@@ -440,8 +464,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show only active, approved campaigns as donation purposes. |
 | Success | Campaign active and selectable |
 | Failure | Invalid scenario; duplicate campaign; closed campaign still referenced |
-| **v2 status** | Done (sprint S1–S2) |
-| **v2 note** | `/dm/campaigns` |
+| **Status** | Done (sprint S1–S2) |
+| **Implementation note** | `/dm/campaigns` |
 
 ### DM-FR-17: Safety Content Authoring and Approval
 
@@ -454,8 +478,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Only approved versions are shown under NU-FR-08. |
 | Success | Approved version published and attributable |
 | Failure | Unapproved draft; missing permission; superseded version still served |
-| **v2 status** | Done (sprint S2–S3) |
-| **v2 note** | Draft → Approved → Published → Superseded |
+| **Status** | Done (sprint S2–S3) |
+| **Implementation note** | Draft → Approved → Published → Superseded |
 
 ### DM-FR-18: Evidence and Content Moderation
 
@@ -468,8 +492,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Quarantined content is never rendered publicly; staff see a placeholder with the reason. |
 | Success | Decision recorded and enforced |
 | Failure | Backlog beyond the configured threshold; unsafe content detected; unauthorised moderation attempt |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | API `/api/v1/dm/moderation/queue`, UI `/dm/moderation` (MODERATOR permission) |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | API `/api/v1/dm/moderation/queue`, UI `/dm/moderation` (MODERATOR permission) |
 
 ### DM-FR-19: Needs Management (Optional)
 
@@ -482,8 +506,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show open, partially met and met needs. |
 | Success | Need recorded and traceable to allocations |
 | Failure | Duplicate need; over-allocation; stale need |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | API `/api/v1/dm/needs`, UI `/dm/aid` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | API `/api/v1/dm/needs`, UI `/dm/aid` |
 
 ### DM-FR-20: Agency Directory (Optional)
 
@@ -496,8 +520,148 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show which contacts are assigned to an incident and through which channel. |
 | Success | Contact assigned and usable as a dispatch recipient |
 | Failure | Invalid contact; unreachable channel; duplicate entry |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `/dm/agencies` |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `/dm/agencies` |
+
+### DM-FR-21: External signal review and promotion
+
+| Field | Specification |
+|---|---|
+| Description | Review signals ingested from external sources; promote a genuine one to an incident or dismiss it; see related signals. |
+| Input | Signal, decision, optional scenario override, reason |
+| Internal processing | Require PUBLISHER or SUPERVISOR; require coordinates for promotion; create a SUBMITTED incident attributed to the ingestion system user; mark the signal PROMOTED or DISMISSED; audit. |
+| Expected output | New incident or dismissed signal |
+| Application reaction | Show the source, language, simulated flag and related-signal group. |
+| Success | Decision recorded and, on promotion, incident created |
+| Failure | Signal already handled (409); no location (422) |
+| **Status** | Done (sprint S2–S3) |
+| **Implementation note** | `/dm/signals`, `/signals/{id}/promote` (PUBLISHER or SUPERVISOR), `/signals/related` |
+
+### DM-FR-22: Team recommendations
+
+| Field | Specification |
+|---|---|
+| Description | See ranked response teams for an incident, with reasons. Recommendations never create a dispatch. |
+| Input | Incident |
+| Internal processing | Find available TEAM resources; score capability match and PostGIS distance; rank. |
+| Expected output | Ranked list with distance, matched capabilities and reasons |
+| Application reaction | Show the list next to the dispatch form. |
+| Success | Dispatcher chooses a team with the reasons visible |
+| Failure | No available team (empty list with reason) |
+| **Status** | Done (sprint S1–S2) |
+| **Implementation note** | `GET /dm/incidents/{id}/team-recommendations` |
+
+### DM-FR-23: Team-request decisions
+
+| Field | Specification |
+|---|---|
+| Description | Approve or decline backup requests raised by field teams. |
+| Input | Request, decision, rationale |
+| Internal processing | Require DISPATCH; record decision, rationale and decider; notify the field team; audit. |
+| Expected output | Request APPROVED or DECLINED |
+| Application reaction | Remove it from the open queue. |
+| Success | Decision recorded and communicated |
+| Failure | Request already decided (409) |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `POST /dm/team-requests/{id}/decision` (DISPATCH) |
+
+### DM-FR-24: Shelters
+
+| Field | Specification |
+|---|---|
+| Description | Maintain shelters, relief camps and medical posts with capacity and status. |
+| Input | Name, type, location, capacity, occupancy, status |
+| Internal processing | Validate occupancy ≤ capacity and location; audit changes. |
+| Expected output | Shelter record |
+| Application reaction | Open shelters appear on the public map. |
+| Success | Shelter saved and published when operational |
+| Failure | Occupancy above capacity; invalid location |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `/dm/shelters`; open ones appear on the public map |
+
+### DM-FR-25: Internal incident notes
+
+| Field | Specification |
+|---|---|
+| Description | Add internal notes to an incident for hand-over between staff. |
+| Input | Incident, note text (1–1000 characters) |
+| Internal processing | Store with author and time; never expose to the reporter or public. |
+| Expected output | Note in the incident's staff timeline |
+| Application reaction | Show newest first. |
+| Success | Note saved |
+| Failure | Rate limit reached; empty note |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `/dm/incidents/{id}/notes` |
+
+### DM-FR-26: CSV exports
+
+| Field | Specification |
+|---|---|
+| Description | Export the incident and dispatch queues as CSV. |
+| Input | Current filters |
+| Internal processing | Apply filters; write CSV without reporter contact data; rate-limit to 10 per hour. |
+| Expected output | CSV file |
+| Application reaction | Download starts. |
+| Success | File downloaded |
+| Failure | Rate limit reached (429) |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
+
+### DM-FR-27: Ingestion health and on-demand poll
+
+| Field | Specification |
+|---|---|
+| Description | See the last run of each source and trigger a poll. |
+| Input | Poll request |
+| Internal processing | Take the run lock; run enabled adapters; record each run. |
+| Expected output | Run results per source |
+| Application reaction | Show status, counts and errors per source. |
+| Success | Fresh run recorded |
+| Failure | Another run active (SKIPPED); source failure (FAILED run) |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `/dm/ingestion/health`, `/poll` (`DISPATCH` or `SUPERVISOR` permission required) |
+
+### DM-FR-28: Photo analysis (advisory)
+
+| Field | Specification |
+|---|---|
+| Description | Ask the image classifier for an advisory reading of a scene photo. |
+| Input | One JPEG, PNG or WebP image up to 10 MB |
+| Internal processing | Check the real file type; send to AI_IMAGE_SERVICE_URL; map classes to the three scenarios or out of scope; audit; never store as verification. |
+| Expected output | Suggested class, confidence, scenario mapping |
+| Application reaction | Show as advice in the AI panel. |
+| Success | Advice shown |
+| Failure | Service not configured (503 AI_PHOTO_UNAVAILABLE); unsupported file |
+| **Status** | Partial (sprint S3) |
+| **Implementation note** | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
+
+### DM-FR-29: Multi-modal report classification (fusion-v2)
+
+| Field | Specification |
+|---|---|
+| Description | Classify each citizen report from its text, its photos and the scenario the citizen chose, as advice for the dispatcher. |
+| Input | Report description, each photo, the citizen's scenario; a trigger: report submitted, photo added, information reply, manual re-run or stale-job sweep |
+| Internal processing | Queue a versioned job keyed by an input hash (no duplicate job for the same input). Call the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo; collapse their classes to FLOOD, FIRE, CYCLONE and OTHER; fuse with weights 0.45 image, 0.35 text, 0.20 citizen prior. Set the confidence level (HIGH at 0.80, MEDIUM at 0.60), the margin and the agreement, and evaluate the review rules (low confidence below 0.70, low margin below 0.20, user label disagrees, text–image conflict, other or no disaster, models unavailable). Retry a failed call after 30 s, 2 min and 10 min; a sweep re-queues jobs stuck for 10 minutes. |
+| Expected output | One current `incident_classifications` row per incident: final label (or UNDETERMINED), mapped scenario, label source, confidence, review flag and reasons, and the models used |
+| Application reaction | A read-only Report classification card on the DM incident page shows the current result and earlier versions, with the review reasons. The incident itself is never changed. |
+| Success | Job COMPLETED (or DEGRADED when only some sources answered) with a stored result |
+| Failure | Classifier unavailable or invalid answer (retried, then FAILED with an error code); `CLASSIFIER_MODE=off` queues nothing; a classification error never fails the citizen's submission |
+| **Status** | Done (Buffer 3) |
+| **Implementation note** | `GET /dm/incidents/{id}/classification`. Off by default (`CLASSIFIER_MODE`); `shadow` and `live` currently behave the same. Advisory only. |
+
+### DM-FR-30: Help-need tags on social signals
+
+| Field | Specification |
+|---|---|
+| Description | Tag each ingested social signal with the kinds of help it asks for, as advice for the dispatcher. |
+| Input | Text of a queued GNEWS or BLUESKY signal |
+| Internal processing | After the disaster classifier, send the text to the AI service `POST /analyze-needs` unless the classifier confidently says Non-Disaster. Detect the language (English, Hindi, Gujarati, Romanised Hindi or Gujarati); apply a reviewed word list in every language (negated mentions and finished rescues do not raise search-and-rescue or medical tags) and, for English, the trained model's need heads when available. Keep only the five fixed tags and map them to aid types and team capabilities. |
+| Expected output | `ai_details.needs` on the signal: tags with evidence words, aid types, team capabilities, language |
+| Application reaction | None yet in the signal queue; the tags are stored with the signal. The signal's disaster label is never changed. |
+| Success | Tags stored |
+| Failure | `AI_NEEDS_URL` not set or the service unavailable: the signal is kept without tags; `AI_NEEDS_URL` alone never starts the classification queue |
+| **Status** | Partial (Buffer 3) |
+| **Implementation note** | Measured on a Gujarat check set (test micro-F1 0.973); see `docs/ai/text-model.md`. Not yet shown to dispatchers |
 
 ## 3. Application Management functional requirements
 
@@ -512,22 +676,22 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Load the console only after authentication. |
 | Success | Authorised session |
 | Failure | Invalid or disabled account; MFA failure |
-| **v2 status** | Done (sprint S0) |
-| **v2 note** | Same mechanism as DM-FR-01 |
+| **Status** | Done (sprint S0) |
+| **Implementation note** | Same mechanism as DM-FR-01 |
 
 ### AM-FR-02: Account and Role Management
 
 | Field | Specification |
 |---|---|
-| Description | Manage accounts and permissions. Only three roles exist: Normal User, Disaster Management and Application Management. Staff and admin accounts are created only here; public sign-up creates Normal Users only. Publisher/Approver, moderator, closer and supervisor are granted as permissions inside Disaster Management. |
+| Description | Manage staff and field accounts (`DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) and permissions. Four fixed roles exist (`NORMAL_USER`, `DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`); public sign-up creates Normal Users only, while staff and field accounts are created by Application Management or invited by a DM `SUPERVISOR` (`AM-FR-15`). `PUBLISHER`, `MODERATOR`, `CLOSURE`, `DISPATCH`, and `SUPERVISOR` are granular permissions inside Disaster Management. |
 | Input | Account or role request, permission grant, suspension or reactivation |
-| Internal processing | Validate authority; apply RBAC; reject any role outside the three; prevent self-escalation; prevent removal of the last active administrator; audit before and after. |
+| Internal processing | Validate authority; apply RBAC; reject any role outside the four fixed roles; restrict `/admin/accounts` to `STAFF_ROLES`; prevent self-escalation; prevent removal of the last active administrator; audit before and after. |
 | Expected output | Account, role and permission state |
 | Application reaction | Show the effective role, the granted permissions and the audit result. |
 | Success | Committed change |
 | Failure | Insufficient privilege; invalid role; self-escalation attempt; last-admin protection triggered |
-| **v2 status** | Done (sprint S0–S3) |
-| **v2 note** | `/admin/accounts/*`, invitations, bulk actions, credential reset. *v2 alignment:* v1.0 has four roles (including `FIELD_TEAM`), five DM permissions (including `DISPATCH`), DM `SUPERVISOR` staff invitations for `DISASTER_MGMT` and `FIELD_TEAM` (`AM-FR-15`), and `/admin/accounts` manages staff accounts only (`STAFF_ROLES`), not citizen accounts |
+| **Status** | Done (sprint S0–S3) |
+| **Implementation note** | `/admin/accounts/*`, invitations, bulk actions, credential reset |
 
 ### AM-FR-03: Configuration Management
 
@@ -540,8 +704,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the effective configuration and its history. |
 | Success | Valid configuration active |
 | Failure | Invalid or unsafe change; attempt to add a scenario or role; service failure |
-| **v2 status** | Partial |
-| **v2 note** | Environment variables registered in `env-variables.md`. There is no admin screen and no versioned rollback |
+| **Status** | Partial |
+| **Implementation note** | Environment variables registered in `env-variables.md`. There is no admin screen and no versioned rollback |
 
 ### AM-FR-04: System Monitoring
 
@@ -554,8 +718,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the current or last-known state and open incidents. |
 | Success | Accurate telemetry |
 | Failure | Monitoring blind spot or outage |
-| **v2 status** | Partial (sprint S2–S3) |
-| **v2 note** | `/admin/system`, `/api/v1/health`, ingestion health. No alerting |
+| **Status** | Partial (sprint S2–S3) |
+| **Implementation note** | `/admin/system`, `/api/v1/health`, ingestion health. No alerting |
 
 ### AM-FR-05: Logging and Audit
 
@@ -568,8 +732,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Search and filter under access controls. |
 | Success | Retrievable, protected log |
 | Failure | Logging outage; integrity failure |
-| **v2 status** | Done (sprint S0, S3) |
-| **v2 note** | `/admin/audit`, `POST /admin/audit/verify`, CLI `verify-audit` |
+| **Status** | Done (sprint S0, S3) |
+| **Implementation note** | `/admin/audit`, `POST /admin/audit/verify`, CLI `verify-audit` |
 
 ### AM-FR-06: Data Management
 
@@ -582,8 +746,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the operation result and affected records. |
 | Success | Controlled change complete |
 | Failure | Integrity conflict; unauthorised bulk change |
-| **v2 status** | Partial (sprint S3) |
-| **v2 note** | Exports and account deletion. No retention schedules |
+| **Status** | Partial (sprint S3) |
+| **Implementation note** | Exports and account deletion. No retention schedules |
 
 ### AM-FR-07: Security Management
 
@@ -596,8 +760,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show actionable alerts; audit every change. |
 | Success | Control applied and logged |
 | Failure | Misconfiguration; secret failure |
-| **v2 status** | Partial (sprint S0–S3) |
-| **v2 note** | Secrets live only in the hosting consoles; CI scans; "sign out everywhere". No screen for security incidents |
+| **Status** | Partial (sprint S0–S3) |
+| **Implementation note** | Secrets live only in the hosting consoles; CI scans; "sign out everywhere". No screen for security incidents |
 
 ### AM-FR-08: Backup and Recovery
 
@@ -610,8 +774,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show backup age, status and restore verification. |
 | Success | Restored data verified |
 | Failure | Corrupt backup; storage failure; restore conflict |
-| **v2 status** | Partial (sprint S3) |
-| **v2 note** | `scripts/db_backup.py` and Neon branches. The production restore drill is open |
+| **Status** | Partial (sprint S3) |
+| **Implementation note** | `scripts/db_backup.py` and Neon branches. The production restore drill is open |
 
 ### AM-FR-09: Notification Configuration
 
@@ -624,8 +788,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Preview and test, with the version shown. |
 | Success | Valid active configuration |
 | Failure | Provider or template incompatibility |
-| **v2 status** | Backlog |
-| **v2 note** | Fixed: in-app plus email |
+| **Status** | Backlog |
+| **Implementation note** | Fixed: in-app plus email |
 
 ### AM-FR-10: Payment Integration Monitoring
 
@@ -638,8 +802,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show Pending, Confirmed, Failed and mismatches distinctly. |
 | Success | Transactions reconciled or safely held |
 | Failure | Gateway outage; invalid callback; mismatch |
-| **v2 status** | Partial (sprint S3) |
-| **v2 note** | Webhook event log, audit, DM oversight. No admin reconciliation screen |
+| **Status** | Partial (sprint S3) |
+| **Implementation note** | Webhook event log, audit, DM oversight. No admin reconciliation screen |
 
 ### AM-FR-11: Abuse and Rate-Limit Controls
 
@@ -652,8 +816,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Explain that a limit was reached without revealing the thresholds; never silently discard a legitimate report. |
 | Success | Abuse contained with the legitimate path preserved |
 | Failure | Limits too strict and blocking real reports; distributed abuse below the threshold; control service outage |
-| **v2 status** | Partial (sprint S1–S3) |
-| **v2 note** | Per-endpoint, per-IP limits fixed in code and kept in process memory. No block or allow lists |
+| **Status** | Partial (sprint S1–S3) |
+| **Implementation note** | Per-endpoint, per-IP limits fixed in code and kept in process memory. No block or allow lists |
 
 ### AM-FR-12: Moderation Configuration
 
@@ -666,8 +830,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show the effective policy and its version to moderators. |
 | Success | Policy active and enforced |
 | Failure | Unsafe policy; scanner unavailable; backlog threshold breached |
-| **v2 status** | Backlog |
-| **v2 note** | Allowed types and sizes are constants in code |
+| **Status** | Backlog |
+| **Implementation note** | Allowed types and sizes are constants in code |
 
 ### AM-FR-13: Data-Request Oversight (Optional)
 
@@ -680,7 +844,7 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show what was exported, removed or retained, and why. |
 | Success | Request resolved and auditable |
 | Failure | Retention conflict; incomplete export; unverified requester |
-| **v2 status** | Backlog |
+| **Status** | Backlog |
 
 ### AM-FR-14: Configuration Approval (Optional)
 
@@ -693,177 +857,7 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show pending changes and who must approve them. |
 | Success | Critical change applied with two recorded approvers |
 | Failure | Only one administrator available; approval timeout; self-approval attempt |
-| **v2 status** | Backlog |
-
-## 4. Functional requirements added after mid-evaluation
-
-### NU-FR-16: Public map and public information
-
-| Field | Specification |
-|---|---|
-| Description | View verified incidents, active alerts, open shelters, published updates and active campaigns on a Gujarat map without signing in. |
-| Input | Optional bounding box, district or scenario filter |
-| Internal processing | Return only VERIFIED, DISPATCHED or RESOLVED incidents that are not simulated; drop reporter fields; round coordinates to 4 decimal places. |
-| Expected output | Public incident, alert, shelter, update and campaign lists |
-| Application reaction | Draw markers and layers; show sample or fallback data with a label. |
-| Success | Map shows verified information without personal data |
-| Failure | Map tiles unavailable (list view remains); backend asleep (retry message) |
-| **v2 status** | Done (sprint S1–S3) |
-| **v2 note** | `GET /public/incidents`, `/alerts`, `/shelters`, `/campaigns`, `/updates`. Coordinates rounded to 4 decimal places |
-
-### NU-FR-17: Multilingual citizen interface
-
-| Field | Specification |
-|---|---|
-| Description | Use the citizen screens in English, Hindi or Gujarati. |
-| Input | Language choice |
-| Internal processing | Load the string table for the chosen language; keep scenario values and API data unchanged. |
-| Expected output | Translated citizen screens |
-| Application reaction | Remember the choice on the device. |
-| Success | Screens shown in the chosen language |
-| Failure | Missing translation falls back to English |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `LanguageSelector`, `lib/citizenI18n.ts` |
-
-### DM-FR-21: External signal review and promotion
-
-| Field | Specification |
-|---|---|
-| Description | Review signals ingested from external sources; promote a genuine one to an incident or dismiss it; see related signals. |
-| Input | Signal, decision, optional scenario override, reason |
-| Internal processing | Require PUBLISHER or SUPERVISOR; require coordinates for promotion; create a SUBMITTED incident attributed to the ingestion system user; mark the signal PROMOTED or DISMISSED; audit. |
-| Expected output | New incident or dismissed signal |
-| Application reaction | Show the source, language, simulated flag and related-signal group. |
-| Success | Decision recorded and, on promotion, incident created |
-| Failure | Signal already handled (409); no location (422) |
-| **v2 status** | Done (sprint S2–S3) |
-| **v2 note** | `/dm/signals`, `/signals/{id}/promote` (PUBLISHER or SUPERVISOR), `/signals/related` |
-
-### DM-FR-22: Team recommendations
-
-| Field | Specification |
-|---|---|
-| Description | See ranked response teams for an incident, with reasons. Recommendations never create a dispatch. |
-| Input | Incident |
-| Internal processing | Find available TEAM resources; score capability match and PostGIS distance; rank. |
-| Expected output | Ranked list with distance, matched capabilities and reasons |
-| Application reaction | Show the list next to the dispatch form. |
-| Success | Dispatcher chooses a team with the reasons visible |
-| Failure | No available team (empty list with reason) |
-| **v2 status** | Done (sprint S1–S2) |
-| **v2 note** | `GET /dm/incidents/{id}/team-recommendations` |
-
-### DM-FR-23: Team-request decisions
-
-| Field | Specification |
-|---|---|
-| Description | Approve or decline backup requests raised by field teams. |
-| Input | Request, decision, rationale |
-| Internal processing | Require DISPATCH; record decision, rationale and decider; notify the field team; audit. |
-| Expected output | Request APPROVED or DECLINED |
-| Application reaction | Remove it from the open queue. |
-| Success | Decision recorded and communicated |
-| Failure | Request already decided (409) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `POST /dm/team-requests/{id}/decision` (DISPATCH) |
-
-### DM-FR-24: Shelters
-
-| Field | Specification |
-|---|---|
-| Description | Maintain shelters, relief camps and medical posts with capacity and status. |
-| Input | Name, type, location, capacity, occupancy, status |
-| Internal processing | Validate occupancy ≤ capacity and location; audit changes. |
-| Expected output | Shelter record |
-| Application reaction | Open shelters appear on the public map. |
-| Success | Shelter saved and published when operational |
-| Failure | Occupancy above capacity; invalid location |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `/dm/shelters`; open ones appear on the public map |
-
-### DM-FR-25: Internal incident notes
-
-| Field | Specification |
-|---|---|
-| Description | Add internal notes to an incident for hand-over between staff. |
-| Input | Incident, note text (1–1000 characters) |
-| Internal processing | Store with author and time; never expose to the reporter or public. |
-| Expected output | Note in the incident's staff timeline |
-| Application reaction | Show newest first. |
-| Success | Note saved |
-| Failure | Rate limit reached; empty note |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `/dm/incidents/{id}/notes` |
-
-### DM-FR-26: CSV exports
-
-| Field | Specification |
-|---|---|
-| Description | Export the incident and dispatch queues as CSV. |
-| Input | Current filters |
-| Internal processing | Apply filters; write CSV without reporter contact data; rate-limit to 10 per hour. |
-| Expected output | CSV file |
-| Application reaction | Download starts. |
-| Success | File downloaded |
-| Failure | Rate limit reached (429) |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
-
-### DM-FR-27: Ingestion health and on-demand poll
-
-| Field | Specification |
-|---|---|
-| Description | See the last run of each source and trigger a poll. |
-| Input | Poll request |
-| Internal processing | Take the run lock; run enabled adapters; record each run. |
-| Expected output | Run results per source |
-| Application reaction | Show status, counts and errors per source. |
-| Success | Fresh run recorded |
-| Failure | Another run active (SKIPPED); source failure (FAILED run) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `/dm/ingestion/health`, `/poll` (`DISPATCH` or `SUPERVISOR` permission required) |
-
-### DM-FR-28: Photo analysis (advisory)
-
-| Field | Specification |
-|---|---|
-| Description | Ask the image classifier for an advisory reading of a scene photo. |
-| Input | One JPEG, PNG or WebP image up to 10 MB |
-| Internal processing | Check the real file type; send to AI_IMAGE_SERVICE_URL; map classes to the three scenarios or out of scope; audit; never store as verification. |
-| Expected output | Suggested class, confidence, scenario mapping |
-| Application reaction | Show as advice in the AI panel. |
-| Success | Advice shown |
-| Failure | Service not configured (503 AI_PHOTO_UNAVAILABLE); unsupported file |
-| **v2 status** | Partial (sprint S3) |
-| **v2 note** | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
-
-### DM-FR-29: Multi-modal report classification (fusion-v2)
-
-| Field | Specification |
-|---|---|
-| Description | Classify each citizen report from its text, its photos and the scenario the citizen chose, as advice for the dispatcher. |
-| Input | Report description, each photo, the citizen's scenario; a trigger: report submitted, photo added, information reply, manual re-run or stale-job sweep |
-| Internal processing | Queue a versioned job keyed by an input hash (no duplicate job for the same input). Call the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo; collapse their classes to FLOOD, FIRE, CYCLONE and OTHER; fuse with weights 0.45 image, 0.35 text, 0.20 citizen prior. Set the confidence level (HIGH at 0.80, MEDIUM at 0.60), the margin and the agreement, and evaluate the review rules (low confidence below 0.70, low margin below 0.20, user label disagrees, text–image conflict, other or no disaster, models unavailable). Retry a failed call after 30 s, 2 min and 10 min; a sweep re-queues jobs stuck for 10 minutes. |
-| Expected output | One current `incident_classifications` row per incident: final label (or UNDETERMINED), mapped scenario, label source, confidence, review flag and reasons, and the models used |
-| Application reaction | A read-only Report classification card on the DM incident page shows the current result and earlier versions, with the review reasons. The incident itself is never changed. |
-| Success | Job COMPLETED (or DEGRADED when only some sources answered) with a stored result |
-| Failure | Classifier unavailable or invalid answer (retried, then FAILED with an error code); `CLASSIFIER_MODE=off` queues nothing; a classification error never fails the citizen's submission |
-| **v2 status** | Done (Buffer 3) |
-| **v2 note** | `GET /dm/incidents/{id}/classification`. Off by default (`CLASSIFIER_MODE`); `shadow` and `live` currently behave the same. Advisory only. |
-
-### DM-FR-30: Help-need tags on social signals
-
-| Field | Specification |
-|---|---|
-| Description | Tag each ingested social signal with the kinds of help it asks for, as advice for the dispatcher. |
-| Input | Text of a queued GNEWS or BLUESKY signal |
-| Internal processing | After the disaster classifier, send the text to the AI service `POST /analyze-needs` unless the classifier confidently says Non-Disaster. Detect the language (English, Hindi, Gujarati, Romanised Hindi or Gujarati); apply a reviewed word list in every language (negated mentions and finished rescues do not raise search-and-rescue or medical tags) and, for English, the trained model's need heads when available. Keep only the five fixed tags and map them to aid types and team capabilities. |
-| Expected output | `ai_details.needs` on the signal: tags with evidence words, aid types, team capabilities, language |
-| Application reaction | None yet in the signal queue; the tags are stored with the signal. The signal's disaster label is never changed. |
-| Success | Tags stored |
-| Failure | `AI_NEEDS_URL` not set or the service unavailable: the signal is kept without tags; `AI_NEEDS_URL` alone never starts the classification queue |
-| **v2 status** | Partial (Buffer 3) |
-| **v2 note** | Measured on a Gujarat check set (test micro-F1 0.973); see `docs/ai/text-model.md`. Not yet shown to dispatchers |
+| **Status** | Backlog |
 
 ### AM-FR-15: Account invitations
 
@@ -876,8 +870,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | List open invitations; allow resend or revoke. |
 | Success | Invitee completes set-up and signs in with MFA |
 | Failure | Duplicate email (409); expired link (resend) |
-| **v2 status** | Done (sprint S1–S3) |
-| **v2 note** | `/auth/invitations`, `/setup-account` |
+| **Status** | Done (sprint S1–S3) |
+| **Implementation note** | `/auth/invitations`, `/setup-account` |
 
 ### AM-FR-16: Session control
 
@@ -890,8 +884,10 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | The next request of a revoked session is denied. |
 | Success | Session continues or is ended everywhere |
 | Failure | Reused or expired token (family revoked) |
-| **v2 status** | Done (sprint S3) |
-| **v2 note** | `services/sessions.py`, `refresh_tokens` |
+| **Status** | Done (sprint S3) |
+| **Implementation note** | `services/sessions.py`, `refresh_tokens` |
+
+## 4. Field Responder functional requirements
 
 ### FT-FR-01: Field sign-in and own assignments
 
@@ -904,8 +900,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show active assignments first. |
 | Success | Only own team's dispatches visible |
 | Failure | Another team's dispatch (404) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `require_field`, `FieldPrincipal`, `GET /field/assignments` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `require_field`, `FieldPrincipal`, `GET /field/assignments` |
 
 ### FT-FR-02: Acknowledge or reject a dispatch
 
@@ -918,8 +914,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Update the assignment card. |
 | Success | State changed and recorded |
 | Failure | Dispatch not in REQUESTED (409, audited) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `/field/dispatches/{id}/acknowledgement`, `/rejection` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `/field/dispatches/{id}/acknowledgement`, `/rejection` |
 
 ### FT-FR-03: Report progress
 
@@ -932,8 +928,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Show it on the incident timeline. |
 | Success | Progress recorded |
 | Failure | Dispatch not acknowledged (409) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `/field/dispatches/{id}/progress` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `/field/dispatches/{id}/progress` |
 
 ### FT-FR-04: Request backup
 
@@ -946,8 +942,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | The field screen's Backup requests section shows each request until and after it is decided. |
 | Success | Request queued for a decision; decision visible to the team |
 | Failure | Dispatch finished (409); open request for the same capability (409 DUPLICATE_OPEN_REQUEST); rate limit (429) |
-| **v2 status** | Done (sprint S2; decision view in Buffer 3) |
-| **v2 note** | `/field/dispatches/{id}/team-requests`, `GET /field/team-requests` |
+| **Status** | Done (sprint S2; decision view in Buffer 3) |
+| **Implementation note** | `/field/dispatches/{id}/team-requests`, `GET /field/team-requests` |
 
 ### FT-FR-05: Complete a dispatch
 
@@ -960,8 +956,8 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | Remove it from active assignments. |
 | Success | Dispatch completed and resources free |
 | Failure | Dispatch not in DISPATCHED (409) |
-| **v2 status** | Done (sprint S2) |
-| **v2 note** | `/field/dispatches/{id}/completion` |
+| **Status** | Done (sprint S2) |
+| **Implementation note** | `/field/dispatches/{id}/completion` |
 
 ### FT-FR-06: Share team position
 
@@ -974,16 +970,16 @@ This document forms **Part B** of the Software Requirements Specification (compl
 | Application reaction | The live-map popup shows how fresh the position is, or that a dispatcher set it by hand. |
 | Success | Marker moves |
 | Failure | Outside Gujarat (422 OUTSIDE_GUJARAT); no active dispatch (409 NO_ACTIVE_DISPATCH); rate limit (429) |
-| **v2 status** | Done (Buffer 3) |
-| **v2 note** | `POST /field/location`, migration 21 |
+| **Status** | Done (Buffer 3) |
+| **Implementation note** | `POST /field/location`, migration 21 |
 
 ## 5. Non-functional requirements
 
-The explanation, importance and test method are from the original SRS; numeric targets there were "proposed until approved". The v2 status and the measured values are in Part A §4.
+Each non-functional requirement records its operational criteria, verification method, and delivery status; measured performance values appear in **Document 01: Software Requirements Specification (Part A), Section 4**.
 
 ### 5.1 Citizen
 
-| ID | Name | Explanation | Importance | How it is tested | v2 status |
+| ID | Name | Explanation | Importance | How it is tested | Status |
 |---|---|---|---|---|---|
 | NU-NFR-01 | Usability | Forms and status flows should be clear, consistent and easy to learn. The three supported scenarios are described clearly on the report form, so a user can tell at once whether their situation fits. | High | Scenario-based task tests and usability review. | Done |
 | NU-NFR-02 | Accessibility | Keyboard access, readable contrast, labels, focus order and accessible status messages are supported across the website. | High | Accessibility audit and assistive-technology tests. | Partial: no formal WCAG audit |
@@ -1003,13 +999,13 @@ The explanation, importance and test method are from the original SRS; numeric t
 
 ### 5.2 Disaster Management
 
-| ID | Name | Explanation | Importance | How it is tested | v2 status |
+| ID | Name | Explanation | Importance | How it is tested | Status |
 |---|---|---|---|---|---|
 | DM-NFR-01 | Usability | Dashboards minimise cognitive load and foreground urgent and pending actions, including the moderation queue and overdue dispatches. | High | Expert review and task tests. | Done |
 | DM-NFR-02 | Accessibility | Operational screens meet the selected accessibility baseline where applicable. | Medium | Accessibility audit. | Partial: no formal WCAG audit |
 | DM-NFR-03 | Performance | Search, dashboard and map operations remain responsive under approved operational load. | High | Load and stress tests. | Done |
 | DM-NFR-04 | Availability | Core operations degrade safely when non-critical integrations fail. | Critical | Dependency outage and failover tests. | Partial: free-tier hosting |
-| DM-NFR-05 | Role-based access | Only authorised staff can moderate, verify, prioritise, dispatch, publish, close or access restricted data. Only three roles exist. Publisher/Approver, closure, moderation and supervisor are separate permissions inside Disaster Management. No self-escalation. *(v2: four roles incl. `FIELD_TEAM`; five DM permissions incl. `DISPATCH`.)* | Critical | RBAC matrix and penetration tests. | Done |
+| DM-NFR-05 | Role-based access | Only authorised staff can moderate, verify, prioritise, dispatch, publish, close or access restricted data. Four fixed roles exist (`NORMAL_USER`, `DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`). `PUBLISHER`, `MODERATOR`, `CLOSURE`, `DISPATCH`, and `SUPERVISOR` are separate permissions inside Disaster Management. No self-escalation. | Critical | RBAC matrix and penetration tests. | Done |
 | DM-NFR-06 | Auditability | Critical decisions, including closures and moderation outcomes, are attributable to a human operator with time and rationale where required. | Critical | Audit completeness and integrity tests. | Done |
 | DM-NFR-07 | Interoperability | Dispatch, map and notification integrations use documented interfaces and state mappings. Agency acknowledge, reject and progress states, whether staff-recorded or reported by a trusted integration, map to internal dispatch states. | High | API contract and integration tests. | Done |
 | DM-NFR-08 | Resilience | Loss of AI, map, notification or agency services must not corrupt records or falsely advance state. | Critical | Chaos and fault-injection tests. | Done |
@@ -1024,14 +1020,14 @@ The explanation, importance and test method are from the original SRS; numeric t
 
 ### 5.3 Application Management
 
-| ID | Name | Explanation | Importance | How it is tested | v2 status |
+| ID | Name | Explanation | Importance | How it is tested | Status |
 |---|---|---|---|---|---|
 | AM-NFR-01 | Maintainability | Services and configuration are modular, documented and testable. The configuration surface covers scenarios (enable/disable only), notification settings, timeouts, escalation, duplicate detection, abuse thresholds and moderation policy. | High | Architecture, code and change-impact review. | Done |
 | AM-NFR-02 | Scalability | Growth in users, incidents, evidence and contributions is supported without redesigning core workflows. | High | Capacity and load tests using approved assumptions. | Partial |
 | AM-NFR-03 | Monitoring | Critical services and integrations emit actionable telemetry and alerts, including the moderation backlog and the agency/dispatch integration. | Critical | Monitoring coverage and alert simulations. | Partial |
 | AM-NFR-04 | Data integrity | Administrative changes use validation, controlled transactions and audit records. | Critical | Mutation and rollback tests. | Done |
 | AM-NFR-05 | Backup and recovery | Backups are protected, verifiable and restorable under an approved recovery plan. | Critical | Restore drills and integrity tests. | Partial (drill pending) |
-| AM-NFR-06 | Security | Admin interfaces use strong authentication, least privilege, secure sessions and protected secrets. Staff and admin accounts require MFA. Only three roles exist. The role list and the scenario list are fixed, and adding to either needs a formal change. Critical changes need a second approver (AM-FR-14, if adopted). *(v2: four fixed roles incl. `FIELD_TEAM`; `AM-FR-14` not built.)* | Critical | Security tests, secret scanning and penetration testing. | Done |
+| AM-NFR-06 | Security | Admin interfaces use strong authentication, least privilege, secure sessions and protected secrets. Staff and admin accounts require MFA. Four fixed roles (`NORMAL_USER`, `DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) and three fixed scenarios exist; both lists are fixed in schema and application code. | Critical | Security tests, secret scanning and penetration testing. | Done |
 | AM-NFR-07 | Payment integration monitoring | Gateway health, callback authenticity, reconciliation mismatches and pending transactions are observable. | Critical | Outage, callback and reconciliation simulations. | Partial |
 | AM-NFR-08 | Notification reliability | Failed notifications retry safely and remain visible without duplicate spam, with the in-app status as the fallback source of truth. (Opt-out handling applies only if NU-FR-07 keeps it.) | High | Provider-outage and duplicate-prevention tests. | Done |
 | AM-NFR-09 | Auditability | Admin, security and configuration actions are retained and protected from unauthorised alteration, including staff-recorded agency acknowledgements. | Critical | Audit access and integrity tests. | Done |

@@ -31,7 +31,6 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 - **Key Metadata:**
   - **Instructor:** Prof. Saurabh Tiwari
   - **Group Leader:** Siddh
-  - **Release Version:** `v1.0.0`
   - **Live Platform:** `https://it-314-software-project.vercel.app/`
 - **Original Problem Statement: Disaster Management Coordination Hub**
   > *A web/mobile platform that ingests live data (social-media distress posts, 112 call volumes, drone imagery) and uses GenAI to triage reported incidents, cluster nearby alerts, and prioritize dispatch. Provides a shared map UI with roles (medic, firefighter, logistician), real-time chat, and auto-generated incident summaries.*
@@ -77,12 +76,12 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 ## S4. Milestones
 
-**Plan vs. Actual:** Adapted from `5 × 2-week` sprints (`119` stories, `3` roles) into **Sprint 0 + 3 weekly sprints + Stabilisation Buffers (`B1`–`B3`)** (`141` stories, `4` roles).
+**Execution Schedule:** Delivered across **Sprint 0 + 3 weekly sprints + Stabilisation Buffers (`B1`–`B3`)** (`141` stories, `4` roles).
 
-- **Sprint 0 — Foundations:** Requirement gathering (SRS v1 & user stories), System & BCNF database schema design, Docker & blocking CI/CD setup, Staff TOTP MFA, Core DM verification APIs, Reconciling early UI prototype
+- **Sprint 0 — Foundations:** Requirement gathering (SRS & user stories), System & BCNF database schema design, Docker & blocking CI/CD setup, Staff TOTP MFA, Core DM verification APIs, UI prototype consolidation
 - **Sprint 1 + Buffer 1 — Real Core Loop:** Citizen signup & Gujarat-geofenced reporting, Dispatcher verification queue, Public Gujarat map, Baseline `/triage` skeleton, Ingestion & payment foundations, Staging smoke gate, Invitations & password reset
-- **Sprint 2 + Buffer 2 — Field Operations, Feeds & Payments:** Field Responder portal (`4th` role), Atomic dispatch & team locking, Distance-ranked team suggestions, `SACHET CAP` & News/Bluesky ingestion, `Razorpay` sandbox donations & receipts, Citizen info-reply flow, Protected evidence photo storage
-- **Sprint 3 + Buffer 3 — Hardening, ML & Verification:** `/admin` console, Shelters & agencies, Rotating login sessions, Trilingual UI (`EN / HI / GU`), Server-side donation expiry, Earthquake data cleanup, Async `fusion-v2` & 5-language help tags, `mutmut` (`84.7%`), Playwright & `k6`/JMeter load testing, UML/Docs reconciliation & `v1.0.0` release
+- **Sprint 2 + Buffer 2 — Field Operations, Feeds & Payments:** Field Responder portal (`4` roles), Atomic dispatch & team locking, Distance-ranked team suggestions, `SACHET CAP` & News/Bluesky ingestion, `Razorpay` sandbox donations & receipts, Citizen info-reply flow, Protected evidence photo storage
+- **Sprint 3 + Buffer 3 — Hardening, ML & Verification:** `/admin` console, Shelters & agencies, Rotating login sessions, Trilingual UI (`EN / HI / GU`), Server-side donation expiry, Earthquake data cleanup, Async `fusion-v2` & 5-language help tags, `mutmut` (`84.7%`), Playwright & `k6`/JMeter load testing, UML/Docs suite & production release
 
 ---
 
@@ -94,7 +93,7 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 **Right Panel — Product Backlog Summary (`141` Stories Across `18` Epics):**
 
-- Expanded from `119` stories (`16` epics) to **`141` stories (`18` epics)**: **`99` Done (`70%`) · `31` Partial (`22%`) · `11` Backlog (`8%`)** | **`69` Functional Requirements (`48` Done, `15` Partial, `6` Backlog) & `47` NFRs**.
+- **`141` stories (`18` epics):** **`99` Done (`70%`) · `31` Partial (`22%`) · `11` Backlog (`8%`)** | **`69` Functional Requirements (`48` Done, `15` Partial, `6` Backlog) & `47` NFRs**.
 
 | Stage | Stories | Plain-English Summary of What Was Delivered |
 |---|---:|---|
@@ -144,7 +143,7 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 3. **Postponing Performance Testing, Edge Cases & AI Dataset Freezing:**
    Focusing mainly on basic feature completion meant performance bottlenecks (large `1,000`-row public map payloads, blocking OAuth/webhook calls, and transaction-abort bugs) stayed hidden until late `k6` and static testing—and our text triage dataset stalled at `200` draft rows, keeping production triage on rules and photo analysis disabled (`503`).
 4. **Minor Security & Coverage Gaps Found Only at Final Audit:**
-   Because dedicated security and branch audits ran late, two medium issues remain open in `v1.0.0` (rate limiting still trusts caller-spoofable IP headers, and resource reservation routes require a staff role rather than the stricter `DISPATCH` permission), and backend branch coverage stands at `89.2%` instead of `100%`.
+   Because dedicated security and branch audits ran late, two medium issues remain open in the delivered system (rate limiting still trusts caller-spoofable IP headers, and resource reservation routes require a staff role rather than the stricter `DISPATCH` permission), and backend branch coverage stands at `89.2%` instead of `100%`.
 
 ---
 
@@ -152,8 +151,8 @@ Full slide-by-slide written content for the **10-slide presentation (`S1`–`S10
 
 | Software Artefact | Rating (0–5) | Key Owners | Honest Evidence & Limitations |
 |---|---:|---|---|
-| **Requirements & SRS (`v2`)** | **3.8 / 5** | Neeti, Nisarg, All | `69` FR & `47` NFR specifications reconciled cleanly post-build, but formal stakeholder interviews were skipped. |
-| **User Stories & Backlog (`v6`)** | **3.8 / 5** | Nisarg, Neeti, All | `141` stories across `18` epics traced end to end; `31` remain partial & `11` stay in backlog. |
+| **Requirements & SRS** | **3.8 / 5** | Neeti, Nisarg, All | `69` FR & `47` NFR specifications consolidated cleanly, but formal stakeholder interviews were skipped. |
+| **User Stories & Backlog** | **3.8 / 5** | Nisarg, Neeti, All | `141` stories across `18` epics traced end to end; `31` remain partial & `11` stay in backlog. |
 | **System Design & UML Diagrams** | **3.8 / 5** | Dhruv, Shlok, Tanishq | Strong `36`-table BCNF ER, PlantUML & Mermaid models, but repository layout changed twice mid-build. |
 | **Source Code (API, Web, DB)** | **4.0 / 5** | All Members | Modular layers, PostGIS geofencing, `FOR UPDATE` locks & hash-chained audit; `D-19` & `D-28` remain open. |
 | **Testing & NFR Verification** | **4.0 / 5** | Dhruv, Tanishq, Neeti, Janvi | `84.7%` `mutmut`, Playwright E2E, `k6` (`-95.3%` spike) & live JMeter; `89.2%` branch coverage below `100%` goal. |
@@ -201,7 +200,7 @@ Live walkthrough in GitHub (`Siddhcreator-1706/IT314_Software_Project`) showing 
 1. **Clean Modular Structure:** Clear top-level separation across `frontend/`, `backend/`, `models/`, `docs/` (`architecture/`, `submission/`, `quality/`, `guides/`), and `.github/`.
 2. **Fork-PR Workflow & Templates:** Enforce pull-request reviews using `.github/PULL_REQUEST_TEMPLATE.md` (`Summary`, `Related issue`, `Changes`, `Verification`, `Checklist`), issue forms (`.github/ISSUE_TEMPLATE/`), and Conventional Commits (`feat`, `fix`, `docs`, `test`, `ci`, etc.).
 3. **Blocking CI Quality Gate:** Every PR must pass `Ruff` lint, `PostGIS`-backed `pytest` (with skipped-test guards), Next.js build + Playwright checks, and security scanners (`Bandit`, `CodeQL`, `Trivy`, `Gitleaks`).
-4. **Multi-Stage CD & Release Governance:** Commit-pinned `GHCR` images deploy to **Staging**, execute an automated end-to-end **smoke test gate** (`scripts/smoke.py`), and only then promote to **Production** alongside semantic release tagging (`v1.0.0`).
+4. **Multi-Stage CD & Release Governance:** Commit-pinned `GHCR` images deploy to **Staging**, execute an automated end-to-end **smoke test gate** (`scripts/smoke.py`), and only then promote to **Production** alongside semantic release tagging.
 5. **Contribution & Docs Auditability:** Individual project work reconciled equally across `main` and documentation updates in **Document 09: Team Contribution Report**, verified cleanly via automated markdown/audit validation.
 
 ---

@@ -71,7 +71,7 @@ This document presents a comprehensive record of individual roles and engineerin
   - Implemented and tuned the spatial **team-recommendation engine** ranking capability matches and PostGIS `ST_Distance` proximity, validated with `EXPLAIN` query profiling.
 - **Frontend Fixes, Ingestion Tests & Submission Reconciliation:**
   - Built role-based dashboard routing, fixed DM workspace scroll issues, styled frosted UI toast notifications, resolved TypeScript `apiFetch` type mismatches, and added SACHET CAP unit tests/fixtures.
-  - Authored field/recommendation API contracts, contributed the dispatch/field report section, produced the initial team allocation document, and led full final submission reconciliation across SRS v2, use cases, backlog (`141` user stories / `18` epics), system design, planning report v2, and regenerated PlantUML diagrams.
+  - Authored field/recommendation API contracts, contributed the dispatch/field report section, produced the initial team allocation document, and led full submission reconciliation across the SRS, use cases, backlog (`141` user stories / `18` epics), system design, planning report, and regenerated PlantUML diagrams.
 
 ### 2.4 Shlok — Disaster Management Core, Payments & Resilience Operations Engineer
 
@@ -172,7 +172,7 @@ This document presents a comprehensive record of individual roles and engineerin
   - Engineered **rotating refresh-token session management** enforcing per-role idle timeouts, absolute session lifetimes, and active device limits; hardened staff Google OAuth verification, authenticator QR codes, and unified staff workspace role redirects with fewer database round trips; fixed slow-backend reload logouts; and resolved DOM-XSS vulnerabilities in advisory photo previews.
 - **Backend Coverage, Repository Architecture & Final Submission Suite:**
   - Authored **nine comprehensive backend test suites** isolating tests from local configuration and lifting backend branch coverage from **`79.8%` to `89.2%`** (`96.0%` statement coverage).
-  - Reorganised repository documentation into purpose-oriented folders, modularised English NLP loader packaging, configured cloud classifier environment variables and `PORT`-aware health checks, fixed cancelled CD job reporting, consolidated redundant memos, fixed cross-document references, rewrote QA test reports, regenerated sprint plans, verified team-wide contributions against git history, and authored the formal IT314 submission suite (`SRS v2`, `Use Cases`, `Backlog v6`, `System/Object Design`, `PlantUML` diagrams, and presentation slide content).
+  - Reorganised repository documentation into purpose-oriented folders, modularised English NLP loader packaging, configured cloud classifier environment variables and `PORT`-aware health checks, fixed cancelled CD job reporting, consolidated redundant memos, fixed cross-document references, rewrote QA test reports, regenerated sprint plans, verified team-wide contributions against git history, and authored the formal IT314 submission suite (`SRS`, `Use Cases`, `Product Backlog`, `System/Object Design`, `PlantUML` diagrams, and presentation slide content).
 
 ### 2.10 Dhruvil — Computer Vision, Multilingual ML Models & Fusion-v2 Engineer
 

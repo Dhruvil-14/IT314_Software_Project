@@ -1,6 +1,6 @@
 # ResQ: Sprint Details (Sprint 0 to Sprint 3)
 
-The project executed as **Sprint 0** (foundations before the weekly sprint cadence) followed by **three one-week build sprints**, each paired with a short **stabilisation buffer** for integration and verification. Task codes (`S1-01` … `S3-18`) align with the sprint schedule, and User Story identifiers match **Document 03: User Stories and Product Backlog (v6)**. Each sprint section includes its incremental **UML class diagram** and **sequence diagram**.
+The project executed as **Sprint 0** (foundations before the weekly sprint cadence) followed by **three one-week build sprints**, each paired with a short **stabilisation buffer** for integration and verification. Task codes (`S1-01` … `S3-18`) align with the sprint schedule, and User Story identifiers match **Document 03: User Stories and Product Backlog**. Each sprint section includes its incremental **UML class diagram** and **sequence diagram**.
 
 ## 1. Timeline
 
@@ -20,15 +20,14 @@ Counts above reflect verified development activity recorded across each sprint w
 
 | Milestone | Evidence |
 |---|---|
-| SRS (revised) baselined | Mid-evaluation SRS & API route baseline |
+| Requirements & design baselined | SRS, product backlog, and REST API contracts |
 | CI/CD and schema in place | Automated Quality Gate (`ci.yml`) and initial PostgreSQL migrations |
-| Mid-evaluation submission | SRS v1, user stories workbook v5, Planning Report 1, initial ER diagram |
 | Staff MFA and DM workspace integrated | Staff TOTP MFA authentication and DM core APIs/UI |
 | Core loop on real backend (Sprint 1 gate) | Automated smoke suite (`scripts/smoke.py`: register → report → verify → public map) |
 | Field loop and AI integrated (Sprint 2 gate) | Field and dispatch transitions, advisory `/triage` behind guardrails |
 | Staging plus production with smoke gate | Multi-stage CD with mandatory staging smoke verification before production |
 | Hardened release candidate (Sprint 3) | Payment endings, rotating sessions, admin console, load test `p95` `633 ms` |
-| Final submission | Complete v1.0.0 submission document suite |
+| Final submission | Complete ResQ submission document suite |
 
 ---
 
@@ -40,7 +39,7 @@ Counts above reflect verified development activity recorded across each sprint w
 
 | Area | What was delivered | Who |
 |---|---|---|
-| Requirements | Final SRS (Revised): 49 FRs, 47 NFRs, 26 error cases, API routes. User stories workbook v5: 119 stories, 16 epics, traceability and conflict register. Requirements and agile planning report | Shlok (SRS), whole team (stories, report) |
+| Requirements | Software Requirements Specification, user stories product backlog, traceability and conflict register, and Requirements & Agile Planning Report | Shlok (SRS), whole team (stories, report) |
 | Data design | BCNF schema for Neon PostgreSQL + PostGIS; migration runner; `01_schema.sql`, `02_dm_module.sql` (permissions); ER diagram | Tanishq, Siddh |
 | Delivery | Repository, CONTRIBUTING fork guide, Docker and compose, `ci.yml` (lint, tests on PostGIS, gitleaks, bandit, pip-audit, Trivy), `cd.yml` (GHCR, Render, Vercel) | Siddh |
 | Staff identity | Password + TOTP MFA, JWT with `token_version` revocation, lockout, staff management, role routing | Zalak, Shlok |
@@ -54,8 +53,8 @@ Counts above reflect verified development activity recorded across each sprint w
 
 **Retrospective**
 
-- *Went well:* the SRS and the workbook gave a clear, traceable scope. CI was in place from the first week.
-- *To improve:* two parallel prototypes (a `localStorage`/SQLite citizen stand-in and the real DM backend) diverged initially and had to be reconciled. When the legacy prototype was retired, its cleanup temporarily displaced the mid-evaluation documents, which were subsequently restored as corrected final submission versions (documented in **Document 12: Requirements and Agile Planning Report v2, Section 0**).
+- *Went well:* the SRS and product backlog gave a clear, traceable scope. CI was in place from the first week.
+- *To improve:* two parallel prototypes (a `localStorage`/SQLite citizen stand-in and the real DM backend) diverged initially and had to be reconciled when the legacy prototype was retired in favor of the unified FastAPI + Next.js platform (**Document 12: Requirements and Agile Planning Report**).
 
 **Class diagram: Sprint 0**
 
@@ -134,7 +133,7 @@ Counts above reflect verified development activity recorded across each sprint w
 | S2-04 | Field-team dashboards, alerts map layer | Janvi (Tanishq) | Done |
 | S2-05 | Train and select the text model | Neeti (Dhruvil) | **Not met**: macro-F1 target 0.75; rules baseline kept |
 | S2-06 | `/triage` integration, priority rules, guardrail tests | Neeti (Siddh, Tanishq, Dhruvil, Rudra) | Done for rule engine & guardrails; trained scenario text artifact missing |
-| S2-07 | Duplicate grouping v2 (text similarity) | Dhruvil (Zalak, Neeti) | Partial: `rules+text` score; weights not tuned |
+| S2-07 | Duplicate grouping enhancement (text similarity) | Dhruvil (Zalak, Neeti) | Partial: `rules+text` score; weights not tuned |
 | S2-08 | Optional LLM adapter, off by default | Zalak (Siddh) | Done |
 | S2-09 | SACHET adapter, replay source, scheduler, ingestion health | Rudra (Neeti, Siddh) | Done |
 | S2-10 | Signal promotion API and signals queue | Shlok (Rudra, Tanishq) | Done |
@@ -199,9 +198,9 @@ Counts above reflect verified development activity recorded across each sprint w
 | S3-15 | Demo script and rehearsals | Siddh (all) | Script done; rehearsal log in Buffer 3 |
 | S3-16 | Final report and documentation | Zalak (all) | Completed with submission package |
 | S3-17 | Defect triage | Dhruv (Siddh) | Done (recorded in **QA Defect List**) |
-| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | Automated semantic release pipeline active; `v1.0.0` production release finalized |
+| S3-18 | Semantic release automation and production release | Siddh (Zalak) | Automated semantic release pipeline active; production deployment finalized |
 
-**Added during the sprint (outside the plan):**
+**Added during the sprint:**
 
 - Administration console (`/admin`: accounts, audit, system).
 - Refresh-token sessions with per-role idle and absolute limits (migration 15).
@@ -252,13 +251,13 @@ The last buffer closes the project.
 | Robustness | Blocking database work moved off async handlers; a failed best-effort statement no longer breaks the caller's transaction; token checks tolerate a few seconds of clock difference | Tanishq |
 | Security | Adversarial signal set and sanitisation hardening (stripping invisible Unicode control characters); container security package updates (`zlib`/Kerberos/BusyBox); LLM prompt-block delimiters | Rudra, Zalak, Tanishq |
 | Cleanup & Release | Legacy earthquake data removed across DB and seeds (migration 22); automated semantic release versioning; citizen dashboard trilingual UI fixes | Zalak, Tanishq |
-| Diagrams & Submission | Mermaid activity and state diagrams; updated SRS v2, use cases, backlog v6, system design, PlantUML diagrams and slides; UI Figma specifications (`Document 11`); unclassified report backfill | Shlok, Nisarg, Janvi, Neeti, Dhruvil |
+| Diagrams & Submission | Mermaid activity and state diagrams; unified SRS, use cases, product backlog, system design, PlantUML diagrams and slides; UI Figma specifications (`Document 11`); unclassified report backfill | Shlok, Nisarg, Janvi, Neeti, Dhruvil |
 
 **Release & Closing Activities:**
 
 - Live demonstration verification rehearsals recorded in the **Live Demonstration Script**;
 - Rollback verification drill on staging and pre-release database snapshot;
-- Production `v1.0.0` release packaging and final IT314 submission compilation.
+- Production release packaging and final IT314 submission compilation.
 
 ## 8. Velocity
 

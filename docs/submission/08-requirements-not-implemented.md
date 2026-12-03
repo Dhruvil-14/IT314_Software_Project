@@ -1,6 +1,6 @@
 # ResQ: Requirements Not Completed or Not Implemented
 
-This register lists every requirement from **Document 01: SRS v2 (Part A)** and every user story from **Document 03: Product Backlog (v6)** that remains **not built** (`Backlog`) or **partially delivered** (`Partial`) at release `v1.0.0`, along with the rationale and remaining work. Out of **69 functional requirements**, **48** are Done, **15** Partial, and **6** Backlog. Out of **141 user stories**, **99** are Done, **31** Partial, and **11** Backlog.
+This register lists every requirement from **Document 01: Software Requirements Specification (Part A)** and every user story from **Document 03: User Stories and Product Backlog** that remains **not built** (`Backlog`) or **partially delivered** (`Partial`) in the delivered platform, along with the rationale and remaining work. Out of **69 functional requirements**, **48** are Done, **15** Partial, and **6** Backlog. Out of **141 user stories**, **99** are Done, **31** Partial, and **11** Backlog.
 
 ## 1. Not implemented (Backlog)
 
@@ -45,21 +45,21 @@ This register lists every requirement from **Document 01: SRS v2 (Part A)** and 
 | AM-NFR-03 Monitoring | Health endpoints, ingestion health (`US-A06`) | Automated operator alerting telemetry (`US-A06`, `US-A19`) |
 | AM-NFR-05 Backup and recovery | `scripts/db_backup.py`, guarded restore, Neon branches (`US-A10`, `US-A21`) | Production restore drill and pre-release backup (`US-A10`, `US-A21`, `D-11`) |
 | AM-NFR-07 Payment integration monitoring | Webhook event log, audit trail, DM oversight (`US-A12`, `US-A23`) | Admin reconciliation dashboard and outage/mismatch alerts (`US-A12`, `US-A23`) |
-| AM-NFR-15 Traceability | Forward traceability across SRS v2, Product Backlog v6, and Verification/Testing Reports | Per-story test-case matrix (`US-A31`) |
+| AM-NFR-15 Traceability | Forward traceability across SRS, Product Backlog, and Verification/Testing Reports | Per-story test-case matrix (`US-A31`) |
 
-*(Note: `DM-FR-04` Duplicate scoring, `DM-FR-05` Advisory AI triage, and `DM-FR-08` Resource coordination are counted as **Done** in **Document 01: SRS v2 (Part A)** because the `rules+text` scorer, guarded rules baseline, and `SELECT ... FOR UPDATE` resource locking are deployed; remaining enhancement items are ≥ 100 labelled duplicate pairs for weight tuning, training/scoring a three-scenario text model reaching macro-F1 ≥ 0.75, and tightening resource-reservation permission checks to enforce `DISPATCH` rather than general DM staff role. Also `AM-NFR-11` Compliance is marked **Done** in SRS v2 via explicit simulated/sandbox labels, with a formal compliance review tracked as post-v1.)*
+*(Note: `DM-FR-04` Duplicate scoring, `DM-FR-05` Advisory AI triage, and `DM-FR-08` Resource coordination are counted as **Done** in **Document 01: Software Requirements Specification (Part A)** because the `rules+text` scorer, guarded rules baseline, and `SELECT ... FOR UPDATE` resource locking are deployed; remaining enhancement items are ≥ 100 labelled duplicate pairs for weight tuning, training/scoring a three-scenario text model reaching macro-F1 ≥ 0.75, and tightening resource-reservation permission checks to enforce `DISPATCH` rather than general DM staff role. Also `AM-NFR-11` Compliance is marked **Done** in Document 01 via explicit simulated/sandbox labels, with a formal compliance review tracked as future work.)*
 
-## 3. Open release & verification gaps (`v1.0.0`)
+## 3. Open verification & operational gaps
 
-| Item | Status at Release v1.0.0 | Reference |
+| Item | Current Status | Reference |
 |---|---|---|
 | 100% code coverage target | Not reached: backend `95.96%` statements and `89.15%` branches; AI service `96.3%` and `93.3%` (uncovered guards documented in the Unit & White-Box Testing Report) | Testing Coverage |
 | Rate-limiter proxy header trust | Direct-caller `X-Forwarded-For` header spoofing hardening remains open (`D-19`) | Security Audit |
 | Resource reservation RBAC granularity | Reservation routes verify DM role but do not yet restrict specifically to `DISPATCH` permission (`D-28`) | Security Audit |
 | Production photo inference activation | Endpoint stays at `503` until `AI_IMAGE_SERVICE_URL` and project-owned service token governance are finalized (`D-07`) | AI Activation |
-| Release `v1.0.0` verification & drills | Staging restore drill part B and multi-run scenario verification schedules documented as operational follow-ups | Operations |
+| Verification & recovery drills | Staging restore drill part B and multi-run scenario verification schedules documented as operational follow-ups | Operations |
 | Standalone administrative prototype | An independent unmerged admin security prototype exists outside `main`; its core controls are already covered by `/admin` | Prototype Parity |
-| Citizen photo object storage | Deferred beyond `v1.0.0`; citizen uploads remain protected in PostgreSQL `evidence_blobs` | Storage |
+| Citizen photo object storage | Deferred to future work; citizen uploads remain protected in PostgreSQL `evidence_blobs` | Storage |
 
 ## 4. Deliberately out of scope
 

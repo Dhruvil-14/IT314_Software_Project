@@ -5,7 +5,7 @@
 | Project | ResQ (Disaster Response Coordination Hub), IT314 Group 30 |
 | Document | Sprint plan of record for Sprints 1–3, written at the end of Sprint 0 (late October 2026) |
 | Status | **Plan as written.** The tasks and wording are unchanged from the original plan. The actual dates are Sprint 1 30 Oct – 4 Nov, Sprint 2 7 – 12 Nov and Sprint 3 15 – 22 Nov, each followed by a buffer. The outcome of every task is in `docs/submission/04-sprint-details.md`, and what was not finished is in `docs/submission/08-requirements-not-implemented.md` |
-| Later scope changes | Earthquake was later dropped again (migration 18), and the USGS adapter was retired. The ingestion cadence became 15 minutes. These changes are recorded in `docs/submission/01-requirements-srs-v2.md` §2 |
+| Later scope changes | Earthquake was later dropped again (migration 18), and the USGS adapter was retired. The ingestion cadence became 15 minutes. Current requirements are in `docs/submission/01-requirements-srs.md` |
 
 ## How to read this
 

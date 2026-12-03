@@ -1,6 +1,6 @@
 # ResQ: Supporting Engineering Artifacts, UI/UX & Verification Overview
 
-This document consolidates the supporting technical, UI/UX, AI/ML evaluation, operations, and quality assurance deliverables that complement the core SRS, design, and sprint documents of ResQ `v1.0.0`.
+This document consolidates the supporting technical, UI/UX, AI/ML evaluation, operations, and quality assurance deliverables that complement the core SRS, design, and sprint documents of ResQ.
 
 ## 1. Live System & Deployment Endpoints
 
@@ -10,11 +10,7 @@ This document consolidates the supporting technical, UI/UX, AI/ML evaluation, op
 | **Backend Health Endpoint** | `https://it314-software-project-backend1.onrender.com/api/v1/health` *(free tier instance: cold-start wake-up can take up to 60 seconds)* |
 | **Source Repository** | https://github.com/Siddhcreator-1706/IT314_Software_Project |
 
-## 2. Mid-Evaluation Baseline Reconciliation
-
-The four baseline documents submitted at mid-evaluation (*SRS Revised v1*, *User Stories Workbook v5*, *Planning Report 1*, and the initial *21-table ER Diagram*) were formally reconciled against the final `v1.0.0` implementation and superseded by **Documents 01, 01b, 03, 04, 05, and 12**. Every delta and resolved open question (`CR-01`–`CR-68`) is detailed in **Document 12: Requirements & Agile Planning Report v2**.
-
-## 3. Architecture & Data Specifications
+## 2. Architecture & Data Specifications
 
 | Artifact | Scope & Summary |
 |---|---|
@@ -25,7 +21,7 @@ The four baseline documents submitted at mid-evaluation (*SRS Revised v1*, *User
 | **Related-Signal Matching Design** | Heuristic + spatial + temporal matching rules linking ingested social/alert signals to candidate incidents |
 | **UML & Architectural Diagrams** | OMG UML 2.5.1 PlantUML diagram suite (`use-case`, `component`, `deployment`, `sprint0–3 class/sequence`, `activity`, `state`) in **Document 07** |
 
-## 4. UI/UX Design & Frontend Component Inventory
+## 3. UI/UX Design & Frontend Component Inventory
 
 Final brand identity and visual components were authored in Canva and Figma, while interactive screens were built directly in **Next.js 16 (App Router) + Tailwind CSS** across Citizen, DM Dispatcher, Field Responder, Admin, and Public portals:
 
@@ -42,7 +38,7 @@ Final brand identity and visual components were authored in Canva and Figma, whi
 | **Disaster Management (`/dm`)** | `LiveOperationsLayer.tsx`, `AlertsDrawer.tsx`, `RelatedSignalsPanel.tsx`, `ScenarioWalkthrough.tsx` | Live incident/team overlays, NDMA SACHET alerts drawer, signal matching cards, and incident triage/dispatch |
 | **Staff & Administration (`/admin`)** | `AccountsDirectory.tsx`, `InviteAccountDialog.tsx`, `PendingInvitations.tsx`, `PermissionEditor.tsx`, `BulkActionBar.tsx`, `AdminNav.tsx` | Staff directory, invitations, granular DM permission editing (`DISPATCH`, `CLOSURE`, `MODERATOR`, etc.), and audit inspection |
 
-## 5. AI & Machine Learning Documentation
+## 4. AI & Machine Learning Documentation
 
 | Artifact | Scope & Measured Results |
 |---|---|
@@ -51,9 +47,9 @@ Final brand identity and visual components were authored in Canva and Figma, whi
 | **Vision & Multilingual Text Classifiers** | `ConvNeXt-Tiny` (`0.839` accuracy, `0.815` macro-F1 on MEDIC), quantized ONNX `IndicBERT`/`MuRIL`, 5-language help-need tagger (`0.79` blind micro-F1), and `fusion-v2` async worker |
 | **Dataset Guidelines & Adversarial Results** | Annotation standards across `flood`, `fire`, `cyclone`, `other_disaster`, and robustness checks against invisible Unicode/HTML injection |
 
-## 6. Verification, Quality Assurance & Operations Summary
+## 5. Verification, Quality Assurance & Operations Summary
 
-| Verification / Operations Area | Scope & Measured Proof (`v1.0.0`) |
+| Verification / Operations Area | Scope & Measured Proof |
 |---|---|
 | **Unit & White-Box Testing** | `2,432` backend tests (`96.0%` statement / `89.2%` branch coverage) and `642` AI tests (`93.3%` branch coverage), including atomic dispatch state transitions and RBAC matrices |
 | **System & Black-Box Testing** | Equivalence partitioning, boundary value analysis, idempotency conflict checks, and acceptance criteria verification |
@@ -64,7 +60,7 @@ Final brand identity and visual components were authored in Canva and Figma, whi
 | **Security, Privacy & Payments Review** | Argon2id + TOTP MFA + rotating refresh tokens, SHA-256 append-only `audit_logs` (`1,312` verified rows), `4`-decimal public coordinate redaction, and `HMAC-SHA256` signed Razorpay sandbox verification |
 | **Release, Backup & Demonstration Runbooks** | Staging smoke-gate promotion (`GHCR` → `Render` + `Vercel`), guarded `pg_dump`/restore scripts, `10`-minute live demo runbook, and Defect List tracking (`D-19`, `D-28` open) |
 
-## 7. Governance & Software Engineering Process Artifacts
+## 6. Governance & Software Engineering Process Artifacts
 
 - **PR & Issue Standardization:** Pull request template requiring `Summary`, `Related issue`, `Changes`, `Verification`, and `Checklist`, paired with structured Bug/Feature issue templates and Conventional Commits.
-- **Automated Quality & Promotion Pipelines:** Multi-stage CI/CD workflows enforcing blocking test/security gates before staging smoke verification, production promotion, and semantic release tagging (`v1.0.0`).
+- **Automated Quality & Promotion Pipelines:** Multi-stage CI/CD workflows enforcing blocking test/security gates before staging smoke verification, production promotion, and semantic release automation.

@@ -1,6 +1,6 @@
-# ResQ: Use Case Specification (v1.0)
+# ResQ: Use Case Specification
 
-This document updates the use cases of SRS v1 §7 to reflect the delivered `v1.0.0` platform. Requirement identifiers (`NU-FR`, `DM-FR`, `AM-FR`, `FT-FR`) correspond to **Document 01: Software Requirements Specification (v2, Part A)**.
+This specification defines the actors, system use cases, and operational flows of ResQ. Requirement identifiers (`NU-FR`, `DM-FR`, `AM-FR`, `FT-FR`) correspond to **Document 01: Software Requirements Specification (Part A)**.
 
 ## 1. Actors
 
@@ -329,20 +329,3 @@ The specifications below cover the main flows in full. Every use case that chang
 
 - **Actor:** Scheduler (every 60 s).
 - **Main flow:** every dispatch still `REQUESTED` after `DISPATCH_ACK_TIMEOUT_MINUTES` (default 15) is escalated once. The system writes `DISPATCH_ESCALATED`, and the dispatch shows as overdue in the console.
-
-## 5. Changes from the v1 use cases
-
-| v1 (SRS §7) | Final |
-|---|---|
-| 7.1 Incident reporting | UC-02. Gujarat geofence and photos added |
-| 7.2 AI-assisted triage | UC-10, unchanged in principle (advisory) |
-| 7.3 Monetary donation | UC-06, with server-side endings |
-| 7.4 Physical aid contribution | Citizen side **not built**. The DM side is in UC-17 |
-| 7.5 Emergency dispatch | UC-12, UC-25, with the field team acting itself (UC-19, UC-20, UC-26, UC-28) instead of staff recording for it |
-| 7.6 Registration, login, role assignment | UC-01, UC-08, UC-21 (invitations) |
-| 7.7 Evidence and content moderation | UC-18 |
-| 7.8 Incident closure | UC-15, plus reopen |
-| 7.9 Safety content authoring and approval | UC-16 |
-| 7.10 Abuse and rate-limit control | Built into every endpoint (rate limits); there is no separate admin use case |
-| 7.11 Data export or deletion (Optional) | Deletion only, part of the citizen account page |
-| — | New: UC-07, UC-13, UC-14, UC-19, UC-20, UC-22, UC-23, UC-24, UC-25, UC-26, UC-27, UC-28 |

@@ -1,7 +1,7 @@
-# ResQ: Software Requirements Specification, Version 2 (Part A)
+# ResQ: Software Requirements Specification (Part A)
 
-- **Companion Part:** Full detailed FR and NFR specifications appear in **Document 01b: Detailed Requirement Specifications (SRS v2, Part B)**.
-- **Status Key:** **Done**: implemented and deployed. **Partial**: core implemented; remaining scope detailed in **Document 08: Requirements Not Implemented**. **Backlog**: deferred beyond v1.0. **New**: added after mid-evaluation.
+- **Companion Part:** Full detailed FR and NFR specifications appear in **Document 01b: Detailed Requirement Specifications (Part B)**.
+- **Status Key:** **Done**: implemented and deployed. **Partial**: core implemented; remaining scope detailed in **Document 08: Requirements Not Implemented**. **Backlog**: planned for future enhancement and not part of the delivered platform.
 
 ## 1. Purpose and scope
 
@@ -23,18 +23,16 @@ Verified incidents appear on a public map without any personal data.
 
 **Out of scope:** other disaster types; anonymous incident reporting; login accounts for external agencies; autonomous dispatch; real money movement (payments run in sandbox or test mode); native mobile apps.
 
-## 2. What changed since the mid-evaluation SRS (v1)
+## 2. System scope, roles and operating conventions
 
-| # | Change | Why |
-|---|---|---|
-| C1 | **A fourth role, Field Responder (`FIELD_TEAM`), was added.** v1 had exactly three roles, and staff recorded every acknowledgement on behalf of the field team. | The dispatch loop needed the people on the ground to acknowledge and report progress themselves. A field account sees only its own team's dispatches. External agencies still have no login. |
-| C2 | Geography fixed to **Gujarat**. Each report is checked against PostGIS state and district boundaries, and its district is stored. | v1 had no geographic limit. The project was narrowed to a single state for real alert feeds and realistic seed data. |
-| C3 | **New FRs:** public map, external alert and signal ingestion, team recommendations, team requests, shelters, incident notes, staff invitations, Google sign-in, multilingual citizen UI (English, Hindi, Gujarati), CSV exports, session refresh and revocation, multi-modal report classification, help-need tags on signals, team position sharing. | These were built during Sprints 1–3 (section 3.4). |
-| C4 | Physical-aid registration by citizens (NU-FR-10) moved to the backlog. Only the DM side (needs, verification, allocation, delivery) was built. | Time; priority was given to the core incident and dispatch loop. |
-| C5 | Configurable notification channels (AM-FR-09), moderation policy (AM-FR-12) and versioned configuration with rollback (AM-FR-03) were **simplified**. Settings are environment variables and code constants instead of admin screens. | Time; risk is low for a single deployment. |
-| C6 | The plan changed from five two-week sprints to **Sprint 0 plus three one-week sprints, each followed by a buffer**. | Aligned with the course calendar (see **Document 04: Sprint Details**). |
-| C7 | Error-response mapping was made concrete as `{error:{code,message,details}}`, with stable codes. | This resolves conflict item CR-47 from the mid-evaluation workbook. |
-| C8 | The open questions about performance targets ("[named approver]") were answered with measured values (section 5). | The targets now come from measurements. |
+| Topic | Specification |
+|---|---|
+| **Four user roles** | Citizen (`NORMAL_USER`), Disaster Management Staff (`DISASTER_MGMT`), Field Responder (`FIELD_TEAM`), and Administrator (`APP_MGMT`). Field responders view and update only dispatches assigned to their own team; external agencies hold no login accounts. |
+| **Five DM permissions** | Granular operational permissions inside Disaster Management: `PUBLISHER`, `MODERATOR`, `CLOSURE`, `DISPATCH`, and `SUPERVISOR`. |
+| **Gujarat geography** | Every reported incident and responder location share is validated against PostGIS Gujarat state and district boundaries (`geo.is_in_gujarat`, `geo.district_for`), and public coordinates are rounded to `4` decimal places. |
+| **Delivery cadence** | Implemented across Sprint 0 and three weekly build sprints with stabilisation buffers (**Document 04: Sprint Details**). |
+| **API error contract** | Standardized JSON envelope `{ "error": { "code", "message", "details" } }` with stable application error codes across `/api/v1`. |
+| **Verification targets** | Non-functional performance and reliability targets are backed by measured k6, Apache JMeter `5.6.3`, PostgreSQL `EXPLAIN`, and audit-chain test outputs (Section 4). |
 
 ## 3. Functional requirements
 
@@ -57,8 +55,8 @@ Verified incidents appear on a public map without any personal data.
 | NU-FR-13 (Opt) | Browser draft and safe retry. | Partial | S1 | Safe retry is done (idempotency key). Browser drafts are not built |
 | NU-FR-14 (Opt) | Data export and deletion request. | Partial | S3 | Self-service account deletion (`POST /me/account/deletion`). Data export is not built |
 | NU-FR-15 (Opt) | Flag published content. | Backlog | — | — |
-| **NU-FR-16** (New) | View the public Gujarat map of verified incidents, active alerts, open shelters and active campaigns, without signing in and without personal data. | Done | S1–S3 | `GET /public/incidents`, `/alerts`, `/shelters`, `/campaigns`, `/updates`. Coordinates rounded to 4 decimal places |
-| **NU-FR-17** (New) | Use the citizen screens in English, Hindi or Gujarati. | Done | S3 | `LanguageSelector`, `lib/citizenI18n.ts` |
+| **NU-FR-16** | View the public Gujarat map of verified incidents, active alerts, open shelters and active campaigns, without signing in and without personal data. | Done | S1–S3 | `GET /public/incidents`, `/alerts`, `/shelters`, `/campaigns`, `/updates`. Coordinates rounded to 4 decimal places |
+| **NU-FR-17** | Use the citizen screens in English, Hindi or Gujarati. | Done | S3 | `LanguageSelector`, `lib/citizenI18n.ts` |
 
 ### 3.2 Disaster Management staff, DM-FR
 
@@ -84,16 +82,16 @@ Verified incidents appear on a public map without any personal data.
 | DM-FR-18 | Moderate uploaded evidence: approve, quarantine or remove. | Done | S3 | API `/api/v1/dm/moderation/queue`, UI `/dm/moderation` (MODERATOR permission) |
 | DM-FR-19 (Opt) | Manage operational needs. | Done | S2 | API `/api/v1/dm/needs`, UI `/dm/aid` |
 | DM-FR-20 (Opt) | Agency directory. | Done | S3 | `/dm/agencies` |
-| **DM-FR-21** (New) | Review a queue of signals ingested from external sources and promote each one to an incident or dismiss it. Show related signals. | Done | S2–S3 | `/dm/signals`, `/signals/{id}/promote` (PUBLISHER or SUPERVISOR), `/signals/related` |
-| **DM-FR-22** (New) | See ranked team recommendations (distance, capability match, reasons) for an incident. Recommendations never create a dispatch. | Done | S1–S2 | `GET /dm/incidents/{id}/team-recommendations` |
-| **DM-FR-23** (New) | Decide backup requests raised by field teams. | Done | S2 | `POST /dm/team-requests/{id}/decision` (DISPATCH) |
-| **DM-FR-24** (New) | Maintain shelters, relief camps and medical posts with capacity and status. | Done | S3 | `/dm/shelters`; open ones appear on the public map |
-| **DM-FR-25** (New) | Add internal staff notes to an incident. | Done | S3 | `/dm/incidents/{id}/notes` |
-| **DM-FR-26** (New) | Export incidents and dispatches as CSV. | Done | S3 | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
-| **DM-FR-27** (New) | Run an ingestion poll on demand and see ingestion health. | Done | S2 | `/dm/ingestion/health`, `/poll` (`DISPATCH` or `SUPERVISOR` permission required) |
-| **DM-FR-28** (New) | Optional photo analysis by the image classifier (advisory). | Partial | S3 | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
-| **DM-FR-29** (New) | Classify every report with the multi-modal fusion-v2 pipeline: the text classifier, the image classifier on each photo and the citizen's chosen scenario are fused (weights 0.45 image, 0.35 text, 0.20 citizen) into a label, a confidence level and human-review reasons. Re-run when a photo is added or the citizen replies. Advisory only. | Done | Buffer 3 | `app/services/classification/`, migration 20 `incident_classifications`, `CLASSIFIER_MODE` (`off` by default, `shadow`, `live`), stale-job sweep `POST /api/v1/internal/classification/sweep` and CLI `classify-pending`; read-only Report classification card on the DM incident page (`GET /dm/incidents/{id}/classification`) |
-| **DM-FR-30** (New) | Tag each ingested social signal (GNEWS, BLUESKY) with advisory help needs (water, food, shelter, medical help, search and rescue) in English, Hindi, Gujarati and Romanised Hindi and Gujarati, with the evidence words. Advisory only. | Partial | Buffer 3 | AI service `POST /analyze-needs`; ingestion stores the tags in `ai_details.needs`, mapped to aid types and team capabilities, when `AI_NEEDS_URL` is set. Not yet shown in the signal queue |
+| **DM-FR-21** | Review a queue of signals ingested from external sources and promote each one to an incident or dismiss it. Show related signals. | Done | S2–S3 | `/dm/signals`, `/signals/{id}/promote` (PUBLISHER or SUPERVISOR), `/signals/related` |
+| **DM-FR-22** | See ranked team recommendations (distance, capability match, reasons) for an incident. Recommendations never create a dispatch. | Done | S1–S2 | `GET /dm/incidents/{id}/team-recommendations` |
+| **DM-FR-23** | Decide backup requests raised by field teams. | Done | S2 | `POST /dm/team-requests/{id}/decision` (DISPATCH) |
+| **DM-FR-24** | Maintain shelters, relief camps and medical posts with capacity and status. | Done | S3 | `/dm/shelters`; open ones appear on the public map |
+| **DM-FR-25** | Add internal staff notes to an incident. | Done | S3 | `/dm/incidents/{id}/notes` |
+| **DM-FR-26** | Export incidents and dispatches as CSV. | Done | S3 | `/dm/incidents/export`, `/dm/dispatches/export` (rate-limited) |
+| **DM-FR-27** | Run an ingestion poll on demand and see ingestion health. | Done | S2 | `/dm/ingestion/health`, `/poll` (`DISPATCH` or `SUPERVISOR` permission required) |
+| **DM-FR-28** | Optional photo analysis by the image classifier (advisory). | Partial | S3 | The endpoint exists. It answers `503 AI_PHOTO_UNAVAILABLE` until the service is configured |
+| **DM-FR-29** | Classify every report with the multi-modal fusion-v2 pipeline: the text classifier, the image classifier on each photo and the citizen's chosen scenario are fused (weights 0.45 image, 0.35 text, 0.20 citizen) into a label, a confidence level and human-review reasons. Re-run when a photo is added or the citizen replies. Advisory only. | Done | Buffer 3 | `app/services/classification/`, migration 20 `incident_classifications`, `CLASSIFIER_MODE` (`off` by default, `shadow`, `live`), stale-job sweep `POST /api/v1/internal/classification/sweep` and CLI `classify-pending`; read-only Report classification card on the DM incident page (`GET /dm/incidents/{id}/classification`) |
+| **DM-FR-30** | Tag each ingested social signal (GNEWS, BLUESKY) with advisory help needs (water, food, shelter, medical help, search and rescue) in English, Hindi, Gujarati and Romanised Hindi and Gujarati, with the evidence words. Advisory only. | Partial | Buffer 3 | AI service `POST /analyze-needs`; ingestion stores the tags in `ai_details.needs`, mapped to aid types and team capabilities, when `AI_NEEDS_URL` is set. Not yet shown in the signal queue |
 
 ### 3.3 Application Management (administrator), AM-FR
 
@@ -113,10 +111,10 @@ Verified incidents appear on a public map without any personal data.
 | AM-FR-12 | Configure moderation policy. | Backlog | — | Allowed types and sizes are constants in code |
 | AM-FR-13 (Opt) | Oversee data requests. | Backlog | — | — |
 | AM-FR-14 (Opt) | Second-administrator approval for critical changes. | Backlog | — | — |
-| **AM-FR-15** (New) | Invite staff and field responders by email; the invitee sets a password and TOTP. | Done | S1–S3 | `/auth/invitations`, `/setup-account` |
-| **AM-FR-16** (New) | Sign a user out of every session; refresh-token rotation with idle and absolute expiry for each role. | Done | S3 | `services/sessions.py`, `refresh_tokens` |
+| **AM-FR-15** | Invite staff and field responders by email; the invitee sets a password and TOTP. | Done | S1–S3 | `/auth/invitations`, `/setup-account` |
+| **AM-FR-16** | Sign a user out of every session; refresh-token rotation with idle and absolute expiry for each role. | Done | S3 | `services/sessions.py`, `refresh_tokens` |
 
-### 3.4 Field Responder, FT-FR (new role)
+### 3.4 Field Responder, FT-FR
 
 | ID | Requirement | Status | Sprint | Implementation |
 |---|---|---|---|---|
@@ -131,15 +129,15 @@ Verified incidents appear on a public map without any personal data.
 
 | Group | Total | Done | Partial | Backlog |
 |---|---|---|---|---|
-| NU-FR (15 + 2 new) | 17 | 11 | 4 | 2 |
-| DM-FR (20 + 10 new) | 30 | 26 | 4 | 0 |
-| AM-FR (14 + 2 new) | 16 | 5 | 7 | 4 |
-| FT-FR (new) | 6 | 6 | 0 | 0 |
+| NU-FR | 17 | 11 | 4 | 2 |
+| DM-FR | 30 | 26 | 4 | 0 |
+| AM-FR | 16 | 5 | 7 | 4 |
+| FT-FR | 6 | 6 | 0 | 0 |
 | **Total** | **69** | **48** | **15** | **6** |
 
 ## 4. Non-functional requirements
 
-v1 left numeric targets "to be approved". v2 states what was built and the measured value where one exists.
+This section specifies how ResQ satisfies each non-functional requirement alongside the verified system measurements where applicable.
 
 | ID | Name | How ResQ meets it | Status |
 |---|---|---|---|
@@ -178,12 +176,12 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | AM-NFR-08 | Notification reliability | The in-app notification is the source of truth; an email failure never fails the action. | Done |
 | AM-NFR-11 | Compliance | Simulated data and sandbox payments are labelled. | Done |
 | AM-NFR-14 | Configuration governance | — | Backlog |
-| AM-NFR-15 | Traceability | Full forward traceability across SRS v2, Product Backlog v6 (FR → story → sprint), and Verification/Testing reports (Unit, System, GUI, Mutation, Load, Static, Non-Functional). Per-story test-case matrix remains partial. | Partial |
+| AM-NFR-15 | Traceability | Full forward traceability across the Software Requirements Specification (Part A & Part B), Product Backlog (`FR → story → sprint`), and Verification/Testing reports (Unit, System, GUI, Mutation, Load, Static, Non-Functional). Per-story test-case matrix remains partial. | Partial |
 | DM-NFR-16 (Opt) | Operational continuity | — | Backlog |
 
 ## 5. Error cases (EH) and how they are handled
 
-| ID | Case | Handling in v1.0 |
+| ID | Case | Handling |
 |---|---|---|
 | EH-01 | Missing fields | 422 `VALIDATION_FAILED`, with the fields listed in `details` |
 | EH-02 | Invalid login | 401 `INVALID_CREDENTIALS` (generic message); lockout after 5 failures |
@@ -204,8 +202,8 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | EH-24 | Rejected configuration change | Not applicable (configuration is not editable at runtime) |
 | EH-25 | Unsupported scenario | 422 `UNSUPPORTED_SCENARIO`; the UI points to emergency numbers 112 / 101 / 108 |
 | EH-26 | Data request failure | Account deletion returns a clear error; export is in the backlog |
-| **EH-27** (New) | Location outside Gujarat | 422 `OUTSIDE_GUJARAT` |
-| **EH-28** (New) | Concurrent edit | 409 `VERSION_CONFLICT`; the client reloads |
+| **EH-27** | Location outside Gujarat | 422 `OUTSIDE_GUJARAT` |
+| **EH-28** | Concurrent edit | 409 `VERSION_CONFLICT`; the client reloads |
 
 ## 6. Constraints and assumptions
 

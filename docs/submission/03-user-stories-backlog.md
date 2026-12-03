@@ -1,8 +1,8 @@
-# ResQ: User Stories and Product Backlog (v6, Final)
+# ResQ: User Stories and Product Backlog
 
-This product backlog extends the mid-evaluation baseline (`119` stories across `16` epics) with post-mid-evaluation deliverables to reach **`141` user stories across `18` epics**. Each story card records the user story on the front and concrete acceptance criteria on the back. Requirement identifiers align with **Document 01: SRS v2 (Part A)** and sprint cycles align with **Document 04: Sprint Details**.
+This product backlog specifies **`141` user stories across `18` epics** for ResQ. Each story card records the user story on the front and concrete acceptance criteria on the back. Requirement identifiers align with **Document 01: Software Requirements Specification (Part A)** and sprint cycles align with **Document 04: Sprint Details**.
 
-**Status Key:** **Done** means implemented and deployed. **Partial** means core functionality is delivered, with remaining scope documented in **Document 08: Requirements Not Implemented**. **Backlog** means deferred beyond `v1.0.0`.
+**Status Key:** **Done** means implemented and deployed. **Partial** means core functionality is delivered, with remaining scope documented in **Document 08: Requirements Not Implemented**. **Backlog** means planned for future enhancement and not part of the delivered platform.
 
 **Schedule Mapping:** **Planned** reflects the initial five 2-week sprint schedule (`S1`–`S5`); **Delivered** reflects actual execution across `S0`, `S1`, `S2`, `S3`, and `Buffer 3`.
 
@@ -41,8 +41,8 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | E14 | Resilience, Performance & Operations | 13 | 7 | 5 | 1 |
 | E15 | Usability, Accessibility & Compatibility | 6 | 3 | 3 | 0 |
 | E16 | Data Lifecycle & Privacy Rights | 5 | 0 | 3 | 2 |
-| E17 | Field Team Operations (new) | 6 | 6 | 0 | 0 |
-| E18 | External Alerts & Signal Ingestion (new) | 5 | 4 | 1 | 0 |
+| E17 | Field Team Operations | 6 | 6 | 0 | 0 |
+| E18 | External Alerts & Signal Ingestion | 5 | 4 | 1 | 0 |
 
 ## 3. Story cards
 
@@ -60,8 +60,8 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-A04 | As an Application Management administrator, I want to be prevented from removing the last active administrator or escalating my own privileges, so that the platform is never left without control. | • Removing the last admin is refused.<br>• Self-escalation is refused and logged. | AM-FR-02 | S1 | S3 | Done | LAST_ADMIN, CANNOT_DISABLE_SELF |
 | US-A22 | As an Application Management administrator, I want to have admin interfaces use strong authentication, least privilege and protected secrets, so that the admin surface is hard to attack. | • Staff and admin accounts require MFA.<br>• Role and scenario lists change only through a formal change.<br>• Security and secret-scanning tests pass. | AM-FR-01, AM-FR-07 | S1 | S0 | Done |  |
 | US-X10 | As the identity service, I want to authenticate users and staff, so that only valid people sign in. | • Identity-service failure shows a safe error.<br>• No session is created on failure. | NU-FR-01, DM-FR-01, AM-FR-01 | S1 | S0 | Done |  |
-| US-N39 *(new)* | As a citizen, I want to sign in with Google, so that I do not need another password. | • Google sign-in is for citizen accounts<br>• staff use password + MFA. | NU-FR-01 | — (new) | S3 | Done |  |
-| US-A33 *(new)* | As an administrator, I want to invite staff and field responders by email, so that accounts are created only for vetted people. | • Single-use, expiring link<br>• the invitee sets a password and TOTP<br>• it can be resent or revoked. | AM-FR-15 | — (new) | S1 | Done |  |
+| US-N39 | As a citizen, I want to sign in with Google, so that I do not need another password. | • Google sign-in is for citizen accounts<br>• staff use password + MFA. | NU-FR-01 | — | S3 | Done |  |
+| US-A33 | As an administrator, I want to invite staff and field responders by email, so that accounts are created only for vetted people. | • Single-use, expiring link<br>• the invitee sets a password and TOTP<br>• it can be resent or revoked. | AM-FR-15 | — | S1 | Done |  |
 
 ### E02: Audit, Configuration & Security Governance
 
@@ -78,7 +78,7 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-A27 | As an Application Management administrator, I want to have deployment follow data-protection, payment, accessibility, retention and security obligations, so that the platform stays compliant. | • A compliance evidence checklist is completed. | AM-FR-06, AM-FR-07 | S1 | S3 | Partial | labels; no compliance review |
 | US-A30 | As an Application Management administrator, I want to have scenario, account role and permission assignments, timeout and moderation settings versioned, attributable and reversible, so that configuration changes can be audited and rolled back. | • Configuration audit, rollback and approval tests pass.<br>• The role list is fixed (AM-NFR-06): only which of the four fixed roles and permissions an account holds is versioned and reversible<br>• a rollback can never create or restore a role outside the four. | AM-FR-02, AM-FR-03, AM-FR-14 (Optional) | S1 | S3 | Partial | permission changes audited; config not versioned |
 | US-A31 | As an Application Management administrator, I want to trace every FR and NFR to a design component and a test case (Optional), so that nothing is left untested. | • Traceability matrix is reviewed. | – (NFR-only: no FR is defined for traceability) | Conditional | S3 | Partial | optional; tests to follow |
-| US-A34 *(new)* | As an administrator, I want to sign a user out of every session, so that a lost device or a departure is contained at once. | • The refresh-token family is revoked<br>• the next request is denied. | AM-FR-16 | — (new) | S3 | Done |  |
+| US-A34 | As an administrator, I want to sign a user out of every session, so that a lost device or a departure is contained at once. | • The refresh-token family is revoked<br>• the next request is denied. | AM-FR-16 | — | S3 | Done |  |
 
 ### E03: Abuse Protection & Content Safety
 
@@ -122,7 +122,7 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-D04 | As a Disaster Management staff member, I want to request more information from the reporter when evidence is insufficient, so that I can verify without dispatching on a guess. | • The incident moves to Needs Information with a specific question for the reporter.<br>• The report is not dispatched while unverified.<br>• The reporter response returns it to the review queue. | DM-FR-03, NU-FR-11 | S2 | S0 | Done |  |
 | US-D05 | As a Disaster Management staff member, I want to see likely duplicate reports with the reason for the match, so that I avoid duplicate effort. | • Candidates are shown, never auto-deleted.<br>• I decide to link, merge or keep them.<br>• Originals are preserved. | DM-FR-04 | S2 | S0 | Done | text score added S3 |
 | US-D26 | As a Disaster Management staff member, I want to use dashboards that foreground urgent and pending actions, so that I do not miss critical work. | • Moderation queue and overdue dispatches are prominent.<br>• Expert review and task tests pass. | DM-FR-02 | S2 | S1 | Done |  |
-| US-D46 *(new)* | As a dispatcher, I want to add internal notes to an incident, so that shift handover keeps context. | • Notes are staff-only and never shown to the reporter or the public. | DM-FR-25 | — (new) | S3 | Done |  |
+| US-D46 | As a dispatcher, I want to add internal notes to an incident, so that shift handover keeps context. | • Notes are staff-only and never shown to the reporter or the public. | DM-FR-25 | — | S3 | Done |  |
 
 ### E06: AI-Assisted Triage & Prioritisation
 
@@ -134,7 +134,7 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-D34 | As a Disaster Management staff member, I want to see AI factors, uncertainty and version metadata, so that I can judge whether to trust a recommendation. | • Factors are understandable.<br>• Out-of-scope suggestions are flagged. | DM-FR-05 | S3 | S2 | Done |  |
 | US-D35 | As a Disaster Management staff member, I want to be sure critical decisions cannot be finalised by AI alone, so that a human stays accountable. | • Workflow blocks AI-only finalisation.<br>• Negative tests pass. | DM-FR-05 | S3 | S0 | Done |  |
 | US-X09 | As the AI triage service, I want to provide advisory classification with confidence, so that staff can triage faster. | • Low confidence or outage is marked uncertain.<br>• Manual triage continues when AI is unavailable. | DM-FR-05, DM-FR-04 | S3 | S1 | Done |  |
-| US-D50 *(new)* | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — (new) | Buffer 3 | Done | read-only card on the DM incident page; off by default (`CLASSIFIER_MODE`) |
+| US-D50 | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — | Buffer 3 | Done | read-only card on the DM incident page; off by default (`CLASSIFIER_MODE`) |
 
 *Note (E06):* `DM-FR-28` (advisory photo analysis at `POST /api/v1/dm/incidents/{id}/photo-analyse`, Partial — returns `503 AI_PHOTO_UNAVAILABLE` in production until `AI_IMAGE_SERVICE_URL` is configured) was implemented as sprint task S3-08 and is tracked under open items in **Document 08: Requirements Not Implemented** without a separate story card in the 141-story count.
 
@@ -163,8 +163,8 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-X03 | As an external agency contact, I want to decline a dispatch and give a reason, so that the Hub can reassign help quickly. | • The dispatch shows Rejected with reason and recorder.<br>• Success is never shown. | DM-FR-09, DM-FR-10 | S3 | S2 | Done | staff-recorded events (`DM-FR-10`) and `FIELD_TEAM` direct updates |
 | US-X04 | As an external agency contact, I want to send a late acknowledgement after escalation without breaking the record, so that history stays accurate. | • Both events are kept in history.<br>• The conflict is flagged for staff.<br>• The late acknowledgement is recorded by staff or a trusted integration with the recorder stored<br>• the agency has no login. | DM-FR-10 | S3 | S2 | Done | 409, audited (staff-recorded / `FIELD_TEAM`) |
 | US-X07 | As a notification provider, I want to report delivery success or failure for each message, so that the Hub can retry or fall back to in-app status. | • Provider result is recorded.<br>• Retries follow policy without duplicates. | NU-FR-07, AM-FR-09 | S3 | S2 | Partial | email delivery not tracked |
-| US-D43 *(new)* | As a dispatcher, I want ranked team recommendations with reasons, so that I choose a suitable nearby team quickly. | • Ranked by capability match and distance.<br>• Reasons listed.<br>• Never creates a dispatch. | DM-FR-22 | — (new) | S2 | Done |  |
-| US-D44 *(new)* | As a dispatcher, I want to approve or decline backup requests, so that field teams get help when they need it. | • Rationale required<br>• the field team is notified. | DM-FR-23 | — (new) | S2 | Done |  |
+| US-D43 | As a dispatcher, I want ranked team recommendations with reasons, so that I choose a suitable nearby team quickly. | • Ranked by capability match and distance.<br>• Reasons listed.<br>• Never creates a dispatch. | DM-FR-22 | — | S2 | Done |  |
+| US-D44 | As a dispatcher, I want to approve or decline backup requests, so that field teams get help when they need it. | • Rationale required<br>• the field team is notified. | DM-FR-23 | — | S2 | Done |  |
 
 ### E09: Donations & Payments
 
@@ -201,8 +201,8 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-D15 | As a Disaster Management staff member with the Publisher/Approver permission, I want to publish verified public updates with an affected area, so that the public receives trusted information. | • Updates are versioned and timestamped.<br>• Staff without Publisher/Approver permission cannot publish.<br>• Notification failure does not block the update.<br>• Published updates appear on the public updates page and landing page with their timestamp, without requiring login. | DM-FR-11 | S4 | S2 | Done |  |
 | US-D21 | As a Disaster Management staff member with the Publisher/Approver permission, I want to author, review, approve and publish versioned safety content per scenario, so that citizens read only approved guidance. | • Draft goes through review and approval before publish.<br>• Every version is kept and attributable.<br>• An unapproved draft is never served.<br>• The previous approved version stays live until the new version is approved<br>• both versions are retained. | DM-FR-17 | S4 | S3 | Done |  |
 | US-D40 | As a Disaster Management staff member with the Publisher/Approver permission, I want to publish only approved, versioned content attributable to its author and approver, so that the public receives authoritative information. | • Every published item records author and approver.<br>• Publishing-permission and version-integrity tests pass.<br>• Companion to US-D15 and US-D21: the functional behaviour is specified there<br>• this story verifies attribution and version integrity. | DM-FR-11, DM-FR-17 | S4 | S3 | Done |  |
-| US-N37 *(new)* | As a public visitor, I want to see verified incidents, alerts, shelters and campaigns on a Gujarat map without signing in, so that I know what is happening near me. | • Only VERIFIED, DISPATCHED or RESOLVED non-simulated incidents.<br>• No reporter data<br>• coordinates rounded to 4 decimals.<br>• District filter. | NU-FR-16 | — (new) | S1 | Done |  |
-| US-D45 *(new)* | As a dispatcher, I want to maintain shelters with capacity and status, so that citizens see where to go. | • Occupancy cannot exceed capacity.<br>• Open shelters appear on the public map. | DM-FR-24 | — (new) | S3 | Done |  |
+| US-N37 | As a public visitor, I want to see verified incidents, alerts, shelters and campaigns on a Gujarat map without signing in, so that I know what is happening near me. | • Only VERIFIED, DISPATCHED or RESOLVED non-simulated incidents.<br>• No reporter data<br>• coordinates rounded to 4 decimals.<br>• District filter. | NU-FR-16 | — | S1 | Done |  |
+| US-D45 | As a dispatcher, I want to maintain shelters with capacity and status, so that citizens see where to go. | • Occupancy cannot exceed capacity.<br>• Open shelters appear on the public map. | DM-FR-24 | — | S3 | Done |  |
 
 ### E12: Incident Closure & Analytics
 
@@ -211,7 +211,7 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-D18 | As a Disaster Management staff member, I want to view operational and contribution analytics filtered by time, scenario and region, so that I can plan and report. | • Definitions and data freshness are shown.<br>• Unknown and pending records are separated.<br>• Out of Scope records are counted separately. | DM-FR-14 | S5 | S3 | Done |  |
 | US-D19 | As a Disaster Management staff member with the closer permission, I want to close an incident with a recorded reason and optional public summary, so that every incident ends in a clear final state. | • Closure is refused while dispatches or allocations are open unless I give an explicit override rationale.<br>• Edits are frozen but the record stays readable.<br>• The reason and time are shown to staff and to the reporter.<br>• Reopening a closed incident requires the same closer permission and is itself audited. | DM-FR-15 | S5 | S0 | Done |  |
 | US-D37 | As a Disaster Management staff member, I want to see metric definitions, freshness and how pending and unknown records are treated, so that analytics can be trusted. | • Only the three scenarios are analysed<br>• Out of Scope and unknown records are shown only as separate counts.<br>• Out-of-scope and unknown records are counted separately and never mixed into scenario metrics. | DM-FR-14 | S5 | S3 | Done |  |
-| US-D47 *(new)* | As a dispatcher, I want to export incidents and dispatches to CSV, so that I can report outside the system. | • Rate-limited<br>• respects the current filters. | DM-FR-26 | — (new) | S3 | Done |  |
+| US-D47 | As a dispatcher, I want to export incidents and dispatches to CSV, so that I can report outside the system. | • Rate-limited<br>• respects the current filters. | DM-FR-26 | — | S3 | Done |  |
 
 ### E13: Notifications & Alerts
 
@@ -248,7 +248,7 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-N24 | As a Normal User, I want to get timely feedback on common actions, so that I know my action worked. | • Common actions respond within the approved target.<br>• Targets are proposed after workload analysis and remain proposed until approved by the named approver. | NU-FR-03 | S5 | S3 | Done |  |
 | US-N27 | As a Normal User, I want to use the platform on supported desktop and mobile browsers, so that I can reach it on any device I have. | • Supported browsers are documented.<br>• The compatibility matrix is tested. | NU-FR-03 | S5 | S3 | Partial | responsive; cross-browser matrix not run |
 | US-D27 | As a Disaster Management staff member, I want to use operational screens that meet the accessibility baseline, so that all staff can operate them. | • Accessibility audit passes where applicable. | DM-FR-02 | S5 | S3 | Partial | no formal audit |
-| US-N38 *(new)* | As a citizen, I want to use the screens in English, Hindi or Gujarati, so that language is not a barrier. | • Language selector on every citizen page<br>• the choice is remembered. | NU-FR-17 | — (new) | S3 | Done |  |
+| US-N38 | As a citizen, I want to use the screens in English, Hindi or Gujarati, so that language is not a barrier. | • Language selector on every citizen page<br>• the choice is remembered. | NU-FR-17 | — | S3 | Done |  |
 
 ### E16: Data Lifecycle & Privacy Rights
 
@@ -260,23 +260,23 @@ This product backlog extends the mid-evaluation baseline (`119` stories across `
 | US-A15 | As an Application Management administrator, I want to oversee user export and deletion requests (Optional), so that privacy requests are handled lawfully. | • Identity checks and retention rules are applied.<br>• Outcome and reason are recorded.<br>• Retention conflicts lead to refusal with reason. | AM-FR-13 (Optional) | Conditional | — | Backlog | optional |
 | US-A32 | As an Application Management administrator, I want to have retention, archival and deletion schedules defined and enforced per data class (Optional), so that data is not kept longer than allowed. | • Retention-policy and deletion-job tests pass. | AM-FR-13 (Optional), AM-FR-06 | Conditional | — | Backlog | optional |
 
-### E17: Field Team Operations (new)
+### E17: Field Team Operations
 
 | ID | User story (front of card) | Acceptance criteria (back of card) | Requirements | Planned | Delivered | Status | Note |
 |---|---|---|---|---|---|---|---|
-| US-F01 *(new)* | As a Field Responder, I want to see only my own team's assignments, so that I act on the right dispatches. | • Only dispatches of my team are listed.<br>• Another team's dispatch answers 404. | FT-FR-01 | — (new) | S2 | Done |  |
-| US-F02 *(new)* | As a Field Responder, I want to acknowledge or reject a dispatch, so that the dispatcher knows whether we are coming. | • Acknowledgement moves REQUESTED → ACKNOWLEDGED.<br>• Rejection needs a reason and releases resources.<br>• A late report on a finished dispatch is refused and audited. | FT-FR-02 | — (new) | S2 | Done |  |
-| US-F03 *(new)* | As a Field Responder, I want to report EN_ROUTE, ON_SCENE and DELAYED, so that the incident timeline shows real progress. | • EN_ROUTE moves the dispatch to DISPATCHED.<br>• Each event is stored with time and author. | FT-FR-03 | — (new) | S2 | Done |  |
-| US-F04 *(new)* | As a Field Responder, I want to request backup with a capability, so that the dispatcher can send more help. | • The request is OPEN until a dispatcher approves or declines it with a rationale.<br>• The team sees its own requests and each decision, never another team's (Buffer 3). | FT-FR-04, DM-FR-23 | — (new) | S2 | Done |  |
-| US-F05 *(new)* | As a Field Responder, I want to complete a dispatch, so that resources are freed for other incidents. | • COMPLETED releases all resource assignments. | FT-FR-05 | — (new) | S2 | Done |  |
-| US-F06 *(new)* | As a Field Responder, I want to share my team's position while we are on a dispatch, so that dispatchers see where we are. | • Off by default; sharing is opt-in.<br>• Accepted only inside Gujarat and only during an active dispatch.<br>• The live map shows how fresh the position is. | FT-FR-06 | — (new) | Buffer 3 | Done |  |
+| US-F01 | As a Field Responder, I want to see only my own team's assignments, so that I act on the right dispatches. | • Only dispatches of my team are listed.<br>• Another team's dispatch answers 404. | FT-FR-01 | — | S2 | Done |  |
+| US-F02 | As a Field Responder, I want to acknowledge or reject a dispatch, so that the dispatcher knows whether we are coming. | • Acknowledgement moves REQUESTED → ACKNOWLEDGED.<br>• Rejection needs a reason and releases resources.<br>• A late report on a finished dispatch is refused and audited. | FT-FR-02 | — | S2 | Done |  |
+| US-F03 | As a Field Responder, I want to report EN_ROUTE, ON_SCENE and DELAYED, so that the incident timeline shows real progress. | • EN_ROUTE moves the dispatch to DISPATCHED.<br>• Each event is stored with time and author. | FT-FR-03 | — | S2 | Done |  |
+| US-F04 | As a Field Responder, I want to request backup with a capability, so that the dispatcher can send more help. | • The request is OPEN until a dispatcher approves or declines it with a rationale.<br>• The team sees its own requests and each decision, never another team's (Buffer 3). | FT-FR-04, DM-FR-23 | — | S2 | Done |  |
+| US-F05 | As a Field Responder, I want to complete a dispatch, so that resources are freed for other incidents. | • COMPLETED releases all resource assignments. | FT-FR-05 | — | S2 | Done |  |
+| US-F06 | As a Field Responder, I want to share my team's position while we are on a dispatch, so that dispatchers see where we are. | • Off by default; sharing is opt-in.<br>• Accepted only inside Gujarat and only during an active dispatch.<br>• The live map shows how fresh the position is. | FT-FR-06 | — | Buffer 3 | Done |  |
 
-### E18: External Alerts & Signal Ingestion (new)
+### E18: External Alerts & Signal Ingestion
 
 | ID | User story (front of card) | Acceptance criteria (back of card) | Requirements | Planned | Delivered | Status | Note |
 |---|---|---|---|---|---|---|---|
-| US-D42 *(new)* | As a dispatcher, I want a queue of ingested signals that I can promote to an incident or dismiss, so that external reports are not missed and nothing becomes an incident without a human. | • Promote needs coordinates and creates a SUBMITTED incident.<br>• Dismiss is recorded.<br>• Simulated and replay signals are labelled. | DM-FR-21 | — (new) | S2 | Done |  |
-| US-D48 *(new)* | As a dispatcher, I want to see ingestion health and poll on demand, so that I can trust the alerts feed. | • Last run, status and counts per source<br>• a poll respects the run lock. | DM-FR-27 | — (new) | S2 | Done |  |
-| US-D49 *(new)* | As a dispatcher, I want related signals grouped with an explanation, so that one event is not handled several times. | • Score uses distance, time, wording and label<br>• advisory only. | DM-FR-21 | — (new) | S3 | Done |  |
-| US-X11 *(new)* | As the SACHET alert feed, I want my CAP alerts stored with their source, so that official warnings reach dispatchers and the public map. | • Fallback rows are labelled is_fallback<br>• every ingestion run is recorded. | DM-FR-21 | — (new) | S2 | Done |  |
-| US-D51 *(new)* | As a dispatcher, I want each social signal tagged with the help it asks for, so that I can match it to aid and team capabilities. | • Five fixed tags with evidence words, in five languages.<br>• Negated mentions do not raise rescue or medical tags.<br>• Advisory only; the signal label never changes. | DM-FR-30 | — (new) | Buffer 3 | Partial | tags stored with the signal; not yet shown in the signal queue |
+| US-D42 | As a dispatcher, I want a queue of ingested signals that I can promote to an incident or dismiss, so that external reports are not missed and nothing becomes an incident without a human. | • Promote needs coordinates and creates a SUBMITTED incident.<br>• Dismiss is recorded.<br>• Simulated and replay signals are labelled. | DM-FR-21 | — | S2 | Done |  |
+| US-D48 | As a dispatcher, I want to see ingestion health and poll on demand, so that I can trust the alerts feed. | • Last run, status and counts per source<br>• a poll respects the run lock. | DM-FR-27 | — | S2 | Done |  |
+| US-D49 | As a dispatcher, I want related signals grouped with an explanation, so that one event is not handled several times. | • Score uses distance, time, wording and label<br>• advisory only. | DM-FR-21 | — | S3 | Done |  |
+| US-X11 | As the SACHET alert feed, I want my CAP alerts stored with their source, so that official warnings reach dispatchers and the public map. | • Fallback rows are labelled is_fallback<br>• every ingestion run is recorded. | DM-FR-21 | — | S2 | Done |  |
+| US-D51 | As a dispatcher, I want each social signal tagged with the help it asks for, so that I can match it to aid and team capabilities. | • Five fixed tags with evidence words, in five languages.<br>• Negated mentions do not raise rescue or medical tags.<br>• Advisory only; the signal label never changes. | DM-FR-30 | — | Buffer 3 | Partial | tags stored with the signal; not yet shown in the signal queue |

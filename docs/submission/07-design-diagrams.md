@@ -1,18 +1,18 @@
 # ResQ: Design Document (UML 2.5.1 Diagrams)
 
-This document compiles every structural and behavioural UML diagram of the ResQ `v1.0.0` submission, defines the applied UML 2.5.1 notation standards, summarises refinements made from initial diagram drafts, and provides a reading guide per diagram.
+This document compiles every structural and behavioural UML diagram of ResQ, defines the applied UML 2.5.1 notation standards, and provides a reading guide per diagram.
 
 ## 1. Diagram index
 
 | Type | Diagram Scope | Reference |
 |---|---|---|
-| Use case | Actor–system interactions across 4 roles & external systems | Section 4.1 |
-| Component & deployment | Logical service interfaces and cloud runtime topology | Section 4.2 |
-| Package architecture | Layered dependency boundaries (`app.*` & Next.js BFF) | Section 4.3 |
-| Class diagrams (per sprint) | Incremental domain/service evolution across Sprints 0–3 | Section 4.3 |
-| Sequence diagrams (per sprint) | Key end-to-end protocols across Sprints 0–3 | Section 4.4 |
-| Activity diagrams | Incident response swimlanes & external ingestion workflow | Section 4.5 |
-| State machines | Incident, dispatch, donation, signal/content & classification lifecycles | Section 4.6 |
+| Use case | Actor–system interactions across 4 roles & external systems | Section 3.1 |
+| Component & deployment | Logical service interfaces and cloud runtime topology | Section 3.2 |
+| Package architecture | Layered dependency boundaries (`app.*` & Next.js BFF) | Section 3.3 |
+| Class diagrams (per sprint) | Incremental domain/service evolution across Sprints 0–3 | Section 3.3 |
+| Sequence diagrams (per sprint) | Key end-to-end protocols across Sprints 0–3 | Section 3.4 |
+| Activity diagrams | Incident response swimlanes & external ingestion workflow | Section 3.5 |
+| State machines | Incident, dispatch, donation, signal/content & classification lifecycles | Section 3.6 |
 | Supplemental architecture views | Entity-relationship (`36` tables, `58` foreign keys) and module-level behavioral views | Architecture Specification |
 
 ## 2. Notation and conventions
@@ -30,43 +30,15 @@ All diagrams follow **UML 2.5.1** (OMG). PlantUML's `strictuml` style is turned 
 | State machines | Transitions are written `trigger [guard] / effect`. Time events use `after(…)`. Internal transitions are listed inside the state. A composite state with a **shallow history** pseudostate (H) models close and reopen. A final state is drawn only where no transition leaves it. |
 | Component and deployment | Components expose provided interfaces (lollipop) and required interfaces (socket), plus ports. Nodes are stereotyped `«device»`, `«executionEnvironment»` or `«container»`. Artifacts are deployed inside nodes. Each communication path is labelled with its protocol. |
 
-## 3. Review of the earlier versions
+## 3. Diagrams and reading guide
 
-The diagrams first drawn for this submission were reviewed against the conventions above. The table lists what was wrong and how it was fixed; the review notes also make good material for the viva.
-
-| Diagram | Problem in the earlier version | Fix |
-|---|---|---|
-| Use case | Actor associations had arrowheads | Plain associations |
-| Use case | Sign-in modelled as `«include»` of reporting and donating, although guests can donate | Shown as a precondition in a note |
-| Use case | Three staff actors each linked to "Sign in"; Citizen and Public visitor were unrelated | Generalization: *Staff member* ← Dispatcher, Field Responder, Administrator; *Public visitor* ← Citizen |
-| Use case | `«extend»` without extension points | "Review incident" declares the *AI advice*, *duplicate check* and *report classification* extension points |
-| Class | Several attributes on one line; table names used as stereotypes (`«table x»`) and `«module»`, which are not UML | One attribute per line with types and multiplicities; ECB and `«utility»` stereotypes |
-| Class | Abstract `TriageProvider` had no abstract operation | `{abstract} triage(payload)` |
-| Class | Dependencies unlabelled; visibility shown as icons | Labelled `«use»` / `«create»`; text visibility |
-| Sequence | Every participant drawn as a generic box | Actor, boundary, control and database lifelines |
-| Sequence | The asynchronous webhook was drawn as a synchronous call | Open-arrowhead asynchronous message |
-| Sequence | No message numbers or activation bars; phases not separated | `autonumber`, activations, `==` dividers |
-| Activity | The two *optional* reviews were drawn inside a fork, which means both always run in parallel | Two guarded decisions |
-| Activity | The information request did not loop back to the review | A loop with guard `[information was requested]` |
-| Activity | Rejecting a dispatch was hidden inside "Acknowledge (or reject)" | A separate decision and action in the Field Responder lane |
-| Activity | An action text contained `;`, which ended the action early | Split into two actions |
-| State | Free-text labels | `trigger [guard] / effect` |
-| State | CLOSED was drawn with a final state, although it can be reopened | Composite state *Open* with shallow history (H); CLOSED is not final |
-| State | Six separate "close" edges | One transition from the composite state |
-| State | Escalation drawn as a self-transition | Internal transition with the time event `after(DISPATCH_ACK_TIMEOUT)` |
-| State | Donation expiry not shown as a time event | `after(30 min)`; FAILED shown as not final |
-| Component | Boxes with hosting names and no interfaces | A logical component view with ports and provided/required interfaces; hosting moved to the deployment diagram |
-| Deployment | No node or artifact stereotypes; unlabelled links | `«device»`, `«executionEnvironment»` and `«container»` nodes; deployed artifacts; protocol on every path |
-
-## 4. Diagrams and reading guide
-
-### 4.1 Use-case diagram
+### 3.1 Use-case diagram
 
 ![Use-case diagram](diagrams/png/use-case.png)
 
 Five human actors, two of them generalised (*Staff member*, *Public visitor*), and four external systems. Sign-in is a precondition, not an «include».
 
-### 4.2 Component and deployment diagrams
+### 3.2 Component and deployment diagrams
 
 ![Component diagram](diagrams/png/component.png)
 
@@ -76,7 +48,7 @@ The logical components of the backend, with the interfaces they provide and requ
 
 Where each artifact runs: Vercel, Render (production, staging, AI), Neon and GitHub, with the protocol on every path.
 
-### 4.3 Class diagrams
+### 3.3 Class diagrams
 
 The per-sprint class diagrams show only the classes that sprint introduced or changed. Read them in order:
 
@@ -105,7 +77,7 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 ![Sprint 3 class diagram](diagrams/png/sprint3-class.png)
 
-### 4.4 Sequence diagrams
+### 3.4 Sequence diagrams
 
 | Sprint | Scenario shown |
 |---|---|
@@ -130,7 +102,7 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 ![Sprint 3 sequence diagram](diagrams/png/sprint3-sequence.png)
 
-### 4.5 Activity diagrams
+### 3.5 Activity diagrams
 
 ![Incident response](diagrams/png/activity-incident-response.png)
 
@@ -144,7 +116,7 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 - **Ingestion run.** The advisory lock prevents overlapping runs. The diagram shows the per-adapter loop, how each run is recorded, and the dispatcher's promote-or-dismiss decision. Nothing becomes an incident without that decision.
 
-### 4.6 State machines
+### 3.6 State machines
 
 ![Incident states](diagrams/png/state-incident.png)
 
@@ -171,6 +143,6 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 - **Classification job (fusion-v2).** One version per report event. Jobs are retried after 30 s, 2 min and 10 min and recovered by the sweep; the result is stored, never applied to the incident.
 
-## 5. Modelling toolchain
+## 4. Modelling toolchain
 
 All UML diagrams in this document adhere strictly to OMG **UML 2.5.1** standards (`strictuml` profile) rendered with deterministic Smetana layout for visual consistency across submission PDFs.

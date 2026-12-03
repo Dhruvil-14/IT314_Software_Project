@@ -9,10 +9,10 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 
 | # | Document | File |
 |---|---|---|
-| 1 | Functional and non-functional requirements (SRS v2): Part A, status of every requirement | [01-requirements-srs-v2.md](01-requirements-srs-v2.md) |
-| 1b | SRS v2 Part B: full specification of every FR and NFR | [01b-detailed-requirement-specifications.md](01b-detailed-requirement-specifications.md) |
+| 1 | Functional and non-functional requirements (Part A): status of every requirement | [01-requirements-srs.md](01-requirements-srs.md) |
+| 1b | Detailed requirement specifications (Part B): full specification of every FR and NFR | [01b-detailed-requirement-specifications.md](01b-detailed-requirement-specifications.md) |
 | 2 | Use cases | [02-use-cases.md](02-use-cases.md) |
-| 3 | User stories and product backlog (v6) | [03-user-stories-backlog.md](03-user-stories-backlog.md) |
+| 3 | User stories and product backlog | [03-user-stories-backlog.md](03-user-stories-backlog.md) |
 | 4 | Sprint details: Sprint 0–3, each with class and sequence diagrams | [04-sprint-details.md](04-sprint-details.md) |
 | 5 | System design (combined for all sprints) | [05-system-design.md](05-system-design.md) |
 | 6 | Object design | [06-object-design.md](06-object-design.md) |
@@ -20,8 +20,8 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | 8 | Requirements not completed or not implemented | [08-requirements-not-implemented.md](08-requirements-not-implemented.md) |
 | 9 | Contribution document | [09-contribution.md](09-contribution.md) |
 | 10 | Presentation content (slides S1–S10) | [10-presentation-slides.md](10-presentation-slides.md) *(PowerPoint deck to be added separately)* |
-| 11 | Other artifacts (links, mid-evaluation files, UI/UX, AI, operations) | [11-other-artifacts.md](11-other-artifacts.md) |
-| 12 | Requirements and agile planning report v2: what changed since the initial scope, the mid-evaluation open decisions, and the full conflict register (CR-01 to CR-68) | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
+| 11 | Other artifacts (links, UI/UX, AI, quality assurance, operations) | [11-other-artifacts.md](11-other-artifacts.md) |
+| 12 | Requirements and agile planning report: scope, stakeholders, domain rules, decisions, risks, and consistency register (`CR-01` to `CR-68`) | [12-requirements-planning-report.md](12-requirements-planning-report.md) |
 | — | UML sources (PlantUML) and rendered PNGs | [diagrams/](diagrams/) |
 
 ## Exported submission PDFs (`pdf/`)
