@@ -1,10 +1,18 @@
-# ResQ: User Stories and Product Backlog (v6, final)
+# ResQ: User Stories and Product Backlog (v6, Final)
 
-Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xlsx* (119 stories, 16 epics) brought up to date with what was built. It adds the stories for work that came after the mid-evaluation, which gives **141 stories in 18 epics**. Each story is written as a card: the front holds the user story, and the back holds the acceptance criteria. Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md); sprint codes refer to [04-sprint-details.md](04-sprint-details.md).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 03 · Product Backlog & User Story Cards (Version 6 — 141 Stories Across 18 Epics) |
+| **Release** | v1.0.0 |
 
-**Status:** **Done** means implemented and deployed. **Partial** means the core is done and the gap is in the note and in [08-requirements-not-implemented.md](08-requirements-not-implemented.md). **Backlog** means not built.
+This product backlog extends the mid-evaluation baseline (`119` stories across `16` epics) with post-mid-evaluation deliverables to reach **`141` user stories across `18` epics**. Each story card records the user story on the front and concrete acceptance criteria on the back. Requirement identifiers align with **Document 01: SRS v2 (Part A)** and sprint cycles align with **Document 04: Sprint Details**.
 
-**Planned** is the sprint given at mid-evaluation, when five two-week sprints S1–S5 were planned. **Delivered** is the sprint in which the story was actually completed: S0 (11 Sep – 29 Oct), S1 (30 Oct – 4 Nov), S2 (7 – 12 Nov) or S3 (15 – 22 Nov).
+**Status Key:** **Done** means implemented and deployed. **Partial** means core functionality is delivered, with remaining scope documented in **Document 08: Requirements Not Implemented**. **Backlog** means deferred beyond `v1.0.0`.
+
+**Schedule Mapping:** **Planned** reflects the initial five 2-week sprint schedule (`S1`–`S5`); **Delivered** reflects actual execution across `S0`, `S1`, `S2`, `S3`, and `Buffer 3`.
 
 ## 1. Summary
 
@@ -136,7 +144,7 @@ Group 30. This is the mid-evaluation workbook *DRCH_User_Stories_SRS_Final_v5.xl
 | US-X09 | As the AI triage service, I want to provide advisory classification with confidence, so that staff can triage faster. | • Low confidence or outage is marked uncertain.<br>• Manual triage continues when AI is unavailable. | DM-FR-05, DM-FR-04 | S3 | S1 | Done |  |
 | US-D50 *(new)* | As a dispatcher, I want every report classified automatically from its text, its photos and the citizen's chosen scenario, with a confidence level and the reasons it needs human review, so that I can spot mislabelled or doubtful reports quickly. | • Text, image and citizen inputs are fused into FLOOD, FIRE, CYCLONE or UNDETERMINED with a confidence level.<br>• Low confidence, low margin, disagreement and unavailable models are flagged for human review with reasons.<br>• The result never changes the incident, and a classifier failure never fails the citizen's submission. | DM-FR-29 | — (new) | Buffer 3 | Done | read-only card on the DM incident page; off by default (`CLASSIFIER_MODE`) |
 
-*Note (E06):* `DM-FR-28` (advisory photo analysis at `POST /api/v1/dm/incidents/{id}/photo-analyse`, Partial — returns `503 AI_PHOTO_UNAVAILABLE` in production until `AI_IMAGE_SERVICE_URL` is configured) was added as sprint task S3-08 and is tracked under defect `D-07` in [08-requirements-not-implemented.md](08-requirements-not-implemented.md) without a separate story card in the 141-story count.
+*Note (E06):* `DM-FR-28` (advisory photo analysis at `POST /api/v1/dm/incidents/{id}/photo-analyse`, Partial — returns `503 AI_PHOTO_UNAVAILABLE` in production until `AI_IMAGE_SERVICE_URL` is configured) was implemented as sprint task S3-08 and is tracked under open items in **Document 08: Requirements Not Implemented** without a separate story card in the 141-story count.
 
 ### E07: Resources & Operational Map
 

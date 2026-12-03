@@ -1,6 +1,14 @@
-# ResQ: Object Design
+# ResQ: Object Design Specification
 
-Group 30. The [system design](05-system-design.md) splits ResQ into subsystems. This document refines them into classes, interfaces, contracts and design patterns. Diagrams use UML 2.5.1 class notation with Entity–Control–Boundary stereotypes. A Python module of functions is shown as a `«utility»` class, and the conventions are listed in [07-design-diagrams.md §2](07-design-diagrams.md#2-notation-and-conventions).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 06 · Object Design, Interface Contracts & Design Patterns |
+| **Release** | v1.0.0 |
+
+Building upon the subsystem decomposition in **Document 05: System Design**, this specification refines ResQ into domain classes, service interfaces, OCL-style contracts, and recurring design patterns. Diagrams adhere to UML 2.5.1 class notation with Entity–Control–Boundary stereotypes and `«utility»` modules (conventions detailed in **Document 07: Design Document, Section 2**).
 
 ## 1. Package structure and layering rules
 
@@ -190,7 +198,7 @@ context audit::record(conn, actor, action, entity_type, entity_id, ...)
 
 ## 5. Main data classes (persistent)
 
-The complete set of entities is the generated ER diagram ([er-diagram.md](../architecture/er-diagram.md): 36 tables, 58 foreign keys). The core aggregates are:
+The complete relational schema spans **36 persistent tables and 58 foreign keys** across PostgreSQL + PostGIS migrations (`01`–`22`). The core entity aggregates are:
 
 | Aggregate root | Owned / related entities |
 |---|---|

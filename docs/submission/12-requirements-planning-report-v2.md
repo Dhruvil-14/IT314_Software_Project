@@ -1,17 +1,25 @@
-# ResQ: Requirements and Agile Planning Report, version 2
+# ResQ: Requirements and Agile Planning Report, Version 2
 
-Group 30, 23 Nov 2026, counts updated 30 Nov 2026. This report follows *Report_1.pdf*, the Requirements and Agile Planning Report submitted at mid-evaluation (section 0 says where the original is kept). It does not repeat that report. It records **what changed between the initial scope and the delivered system**, section by section, and how each decision left open at mid-evaluation was finally settled. The current requirements are in [01-requirements-srs-v2.md](01-requirements-srs-v2.md), the backlog in [03-user-stories-backlog.md](03-user-stories-backlog.md) and the sprints in [04-sprint-details.md](04-sprint-details.md).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 12 · Requirements Evolution, Settled Decisions & Full Conflict Register (`CR-01`–`CR-68`) |
+| **Release** | v1.0.0 |
 
-## 0. Mid-evaluation baseline and what replaced it
+This report succeeds the mid-evaluation *Requirements and Agile Planning Report (Report 1)*. Rather than repeating the mid-evaluation text verbatim, it documents **every evolution between the initial SRS/plan and the delivered `v1.0.0` system**, records how open mid-evaluation decisions were settled, and tracks the complete conflict register (`CR-01`–`CR-68`). Current requirements appear in **Document 01 (Part A)** and **Document 01b (Part B)**, backlog cards appear in **Document 03**, and execution sprints appear in **Document 04**.
 
-The four mid-evaluation files are not committed again. Each has been replaced by a corrected Markdown document, and an unchanged copy of each original stays in git history under `b12ef62^:documents/`.
+## 0. Mid-evaluation baseline and final successors
 
-| Baseline file (`b12ef62^:documents/…`) | Problems found at final review | Replaced by |
+The four mid-evaluation deliverables were superseded by revised final submission documents as summarised below:
+
+| Mid-Evaluation Baseline Deliverable | Issues Identified During Final Audit | Replaced By (Final Submission) |
 |---|---|---|
-| `FR_NFR_API_routes.pdf`: Final SRS (Revised), 29 Sep 2026 | Exactly three roles; no Gujarat limit; numeric targets left "to be approved by [named approver]"; open questions (CR-22 to CR-50) unresolved; 17 built features missing; route list out of date | [01-requirements-srs-v2.md](01-requirements-srs-v2.md) (status of every requirement), [01b-detailed-requirement-specifications.md](01b-detailed-requirement-specifications.md) (full FR and NFR specifications with v2 notes), [api_contracts.md](../architecture/api_contracts.md) (routes) |
-| `DRCH_User_Stories_SRS_Final_v5.xlsx`: 119 stories, 16 epics, conflict register | Planned for five sprints; no delivery status; no stories for field teams or ingestion | [03-user-stories-backlog.md](03-user-stories-backlog.md) (v6, 141 stories, 18 epics, status and delivered sprint); the conflict register is section 7 of this report |
-| `Report_1.pdf`: Requirements and Agile Planning Report | Ten-week plan; stakeholder and domain rules from before the scope change; open decisions | This report, with [04-sprint-details.md](04-sprint-details.md) |
-| `DRCH_ER_Diagram.pdf` | Schema at migration 02 (21 tables) | [er-diagram.md](../architecture/er-diagram.md), generated from migrations 01–22 (36 tables) |
+| *Final SRS (Revised)* | Three-role limit; no Gujarat boundary enforcement; numeric targets left as `[named approver]`; open questions (`CR-22`–`CR-50`); 17 post-mid-eval features missing; outdated API list | **Document 01** (SRS v2 Part A — status & changes), **Document 01b** (SRS v2 Part B — complete FR/NFR specifications), and the **REST API Contracts Specification** |
+| *User Stories Workbook v5* (119 stories, 16 epics) | Planned for 5 two-week sprints; missing actual delivery statuses; omitted field responder & external ingestion stories | **Document 03** (Product Backlog v6: 141 stories, 18 epics, delivery status and actual sprint); Conflict Register carried into Section 7 below |
+| *Requirements & Agile Planning Report 1* | Rigid 10-week schedule; pre-scoping stakeholder rules; unresolved business decisions | **This Report (Document 12)** paired with **Document 04 (Sprint Details)** |
+| *Initial ER Diagram* | Reflected migration 02 only (`21` tables) | **36-Table Relational & PostGIS Schema Specification** (`migrations 01–22`, `58` foreign keys) |
 
 ## 1. Project overview: initial decisions against the final system
 
@@ -25,7 +33,7 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | External agencies | Integration only; staff record acknowledgements | Agencies still have no login. Staff record agency messages and events; **field teams acknowledge for themselves** |
 | AI | Advisory only | Unchanged. Rules baseline behind guardrails; trained models not in production |
 | Contributions | Money and physical aid, both independent of incidents | Money: done (sandbox / test mode). **Physical aid: DM side only; citizen registration not built** |
-| Method | Scrum, 5 sprints × 2 weeks (10 weeks), 10 people with assumed roles | Scrum: **Sprint 0 (11 Sep – 29 Oct) plus 3 one-week sprints**, each followed by a buffer. 10 named members |
+| Method | Scrum, 5 sprints × 2 weeks (10 weeks), 10 people with assumed roles | Scrum: **Sprint 0 plus 3 one-week sprints**, each followed by a buffer. 10 named members |
 | Backlog | 119 stories, 16 epics, 107 scheduled in S1–S5, 12 Optional held as conditional | **141 stories, 18 epics**: 99 done, 31 partial, 11 backlog |
 | Requirements | 49 FR, 47 NFR, 26 error cases | 69 FR (20 added), the same 47 NFR, 28 error cases |
 
@@ -55,7 +63,7 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | Prototype walkthroughs | Session guide ready | Done inside the team: the Day-3 demo of each sprint (integration gates S1-19, S2-15) acted as walkthroughs |
 | Scenario workshops | Session guide ready | Replaced by scripted end-to-end scenarios: `scripts/smoke.py`, `scripts/scenario_run.py`, and the demo script with on-stage fallbacks |
 | Interviews, surveys, observation with real stakeholders | Session guides ready, not run | **Not run.** No disaster-management staff or citizens could be reached. Requirement changes came from team decisions in sprint planning and reviews. This is recorded as a limitation |
-| Document analysis of provider documentation | Planned | Applied: NDMA CAP guide (SACHET `If-None-Match` caching), Razorpay signature and webhook rules ([payments.md](../guides/payments.md)), [ingestion-sources.md](../operations/ingestion-sources.md) |
+| Document analysis of provider documentation | Planned | Applied: NDMA CAP guide (SACHET `If-None-Match` caching), Razorpay signature and webhook rules (Payments & Donations Guide), Ingestion Sources Architecture |
 
 ## 4. Domain requirements: updated
 
@@ -81,13 +89,13 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 
 | Decision (Report 1, §8.1) | CR | Outcome |
 |---|---|---|
-| Name the approver and approve numeric targets | CR-25 | No approver was named. Targets were replaced by **measured results**: public map p95 633 ms over 200 requests at concurrency 5 ([load-test.md](../quality/load-test.md)); dispatch acknowledgement timeout 15 minutes; login lockout after 5 failures for 15 minutes; donation expiry after 30 minutes |
+| Name the approver and approve numeric targets | CR-25 | No approver was named. Targets were replaced by **measured results**: public map p95 633 ms over 200 requests at concurrency 5 (Load Test Report), k6 50-VU/300-VU benchmarks, and Apache JMeter 5.6.3 live staging runs (9,371 samples across 6 profiles); dispatch acknowledgement timeout 15 minutes; login lockout after 5 failures for 15 minutes; donation expiry after 30 minutes |
 | Keep or skip needs management (DM-FR-19) | CR-26 | **Kept and built** (`/dm/needs` API; `/dm/aid` UI) |
 | Keep or skip the optional data-request set | CR-27 | **Partly kept:** self-service account deletion. Export and admin oversight are not built |
 | Keep or skip the browser draft | CR-28 | **Skipped.** Safe retry is covered by the idempotency key |
 | Does a fifth "dispatch" permission exist? | CR-46, CR-66 | **Yes.** `DISPATCH` is in the `dm_permission` type and guards dispatch creation, recording and team-request decisions |
 | Meaning of "role settings" in AM-NFR-14 | CR-23 | Only an account's role and permission assignment can change, and each change is audited. The role list is fixed. Configuration versioning was not built |
-| Error-code mapping in s.15.7 | CR-47 | **Resolved:** `{error:{code,message,details}}` with stable codes ([api_contracts.md](../architecture/api_contracts.md)) |
+| Error-code mapping in s.15.7 | CR-47 | **Resolved:** `{error:{code,message,details}}` with stable codes (standardized in the REST API Contracts Specification) |
 | Meaning of Escalated; Completed and Failed missing from DM-FR-09 | CR-22, CR-24 | `COMPLETED` and `FAILED` are dispatch states. **Escalated is an audited event** (`DISPATCH_ESCALATED`) on a dispatch still REQUESTED, not a separate state |
 | Scenarios 13.12 / 13.13 labelled Optional; idempotency cites optional NU-FR-13 | CR-48, CR-49 | Both treated as core. Evidence moderation and content approval are built, and idempotency is mandatory (`422`) on reports and donations (and supported optionally via `Idempotency-Key` on dispatches) |
 | Keep or skip five further Optional items | CR-50 | NU-FR-15 skipped. DM-FR-20 kept (agency directory). AM-FR-14 skipped. DM-NFR-16 partly (demo fallbacks). AM-NFR-15 partly (traceability up to stories and sprints; tests to follow) |
@@ -101,12 +109,12 @@ The four mid-evaluation files are not committed again. Each has been replaced by
 | External providers undecided | Settled: OpenStreetMap and Nominatim; sandbox and Razorpay test mode; SACHET; SMTP; our own AI services. SMS was dropped |
 | Cross-sprint dependencies | Handled by Day-1 shared work (migrations, dispatch refactor). Large catch-up merges still happened in the buffers |
 | Single points (database, integration, DevOps) | The leader stayed the single owner of secrets, CI/CD and merges. This worked, but it concentrated review load (most pull requests were merged by one person) |
-| Assumed roles; stack and start date TBD | Resolved: ten named members with fixed areas ([09-contribution.md](09-contribution.md)); stack FastAPI, Neon PostGIS, Next.js 16 |
+| Assumed roles; stack and start date TBD | Resolved: ten named members with defined subsystem ownership (**Document 09: Team Contribution Report**); stack FastAPI, Neon PostGIS, Next.js 16 |
 | *(new)* ML data dependency | It materialised. The labelled dataset target (≥ 600 items) was not reached, so the text-model target was missed and the rules baseline stays in production |
 
 ## 7. Conflict register (CR-01 to CR-68)
 
-Report 1 logged 68 conflicts and inconsistencies found by reading the SRS, the stories, the epics and the sprint plan against each other. They were kept in the *Conflict Register* sheet of the mid-evaluation workbook. The register is reproduced here in full: the issue and the correction are as recorded in workbook v5, and the last column gives the status in v1.0. With the decisions in section 5, **every conflict is closed except CR-68** (backup retention against data deletion). CR-27 is partly closed. The later scope changes, made during sprint planning, are recorded as changes C1–C8 in [01-requirements-srs-v2.md §2](01-requirements-srs-v2.md).
+Report 1 logged 68 conflicts and inconsistencies found by reading the SRS, the stories, the epics and the sprint plan against each other. They were recorded in the *Conflict Register* sheet of the mid-evaluation workbook. The register is reproduced here in full: the issue and the correction reflect workbook v5, and the final column states resolution status in `v1.0.0`. With the decisions in Section 5, **every conflict is closed except CR-68** (backup retention against data deletion), while CR-27 is partly closed. Post-mid-evaluation scope evolutions are recorded as changes `C1`–`C8` in **Document 01: SRS v2 (Part A), Section 2**.
 
 | ID | Affected | Category | Severity | Issue | Correction (workbook v5) | Status in v1.0 |
 |---|---|---|---|---|---|---|

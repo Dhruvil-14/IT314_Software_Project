@@ -1,6 +1,14 @@
-# ResQ: Use Cases (final)
+# ResQ: Use Case Specification (v1.0)
 
-Group 30. This document updates the use cases of SRS v1 §7 to match the system as built (v1.0). Requirement IDs refer to [01-requirements-srs-v2.md](01-requirements-srs-v2.md).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 02 · Use Case Specification (Updated to Match Built System v1.0.0) |
+| **Release** | v1.0.0 |
+
+This document updates the use cases of SRS v1 §7 to reflect the delivered `v1.0.0` platform. Requirement identifiers (`NU-FR`, `DM-FR`, `AM-FR`, `FT-FR`) correspond to **Document 01: Software Requirements Specification (v2, Part A)**.
 
 ## 1. Actors
 
@@ -20,7 +28,7 @@ Group 30. This document updates the use cases of SRS v1 §7 to match the system 
 
 ![Use-case diagram](diagrams/png/use-case.png)
 
-Source: [diagrams/use-case.puml](diagrams/use-case.puml)
+*Figure 1: System Use Case Diagram (UML 2.5.1 — Citizen, Public Visitor, Disaster Management Staff, Field Responder, Administrator, and external systems).*
 
 ## 3. Use-case index
 
@@ -55,7 +63,7 @@ Source: [diagrams/use-case.puml](diagrams/use-case.puml)
 | UC-27 | View report classification | Dispatcher | DM-FR-29 | Buffer 3 |
 | UC-28 | Share team position | Field Responder | FT-FR-06 | Buffer 3 |
 
-*Note on operational/admin controls:* `AM-FR-03` (environment variables), `AM-FR-06..08`, `AM-FR-10`, and `AM-FR-11` (rate limits) are platform-wide configuration/controls rather than separate interactive use-case bubbles and are summarised under `UC-22` (with gaps in [08-requirements-not-implemented.md](08-requirements-not-implemented.md)).
+*Note on operational/admin controls:* `AM-FR-03` (environment variables), `AM-FR-06..08`, `AM-FR-10`, and `AM-FR-11` (rate limits) are platform-wide configuration/controls rather than separate interactive use-case bubbles and are summarised under `UC-22` (with remaining gaps recorded in **Document 08: Requirements Not Implemented**).
 
 ## 4. Use-case specifications
 

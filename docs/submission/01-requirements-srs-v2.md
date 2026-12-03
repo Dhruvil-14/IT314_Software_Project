@@ -1,14 +1,15 @@
-# ResQ: Software Requirements Specification, version 2 (final), Part A
+# ResQ: Software Requirements Specification, Version 2 (Part A)
 
 | Item | Detail |
 |---|---|
-| Project | ResQ: Disaster Response Coordination Hub (DRCH) for Gujarat |
-| Course | IT314 Software Engineering, Autumn 2026-27 |
-| Group | 30 |
-| Live system | https://it-314-software-project.vercel.app/ |
-| Version | 2.1, 30 Nov 2026 (2.0 of 23 Nov 2026 plus the Buffer 3 requirements DM-FR-29 Done, DM-FR-30 and FT-FR-06). Replaces *Final SRS (Revised)* of 29 Sep 2026, which was submitted at mid-evaluation |
-| Parts | **Part A** (this document): scope, changes and the status of every requirement. **Part B**: [full specification of every FR and NFR](01b-detailed-requirement-specifications.md) |
-| Status keys | **Done**: implemented and deployed. **Partial**: part of the requirement is implemented, and the missing part is listed in [08-requirements-not-implemented.md](08-requirements-not-implemented.md). **Backlog**: not implemented. **New**: added after mid-evaluation |
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 01 · Software Requirements Specification (Part A: Scope, Changes & Requirement Status) |
+| **Release** | v1.0.0 |
+| **Live Deployment** | https://it-314-software-project.vercel.app/ |
+| **Companion Part** | Full detailed FR and NFR specifications appear in **Document 01b: Detailed Requirement Specifications (SRS v2, Part B)**. |
+| **Status Key** | **Done**: implemented and deployed. **Partial**: core implemented; remaining scope detailed in **Document 08: Requirements Not Implemented**. **Backlog**: deferred beyond v1.0. **New**: added after mid-evaluation. |
 
 ## 1. Purpose and scope
 
@@ -30,7 +31,7 @@ Verified incidents appear on a public map without any personal data.
 
 **Out of scope:** other disaster types; anonymous incident reporting; login accounts for external agencies; autonomous dispatch; real money movement (payments run in sandbox or test mode); native mobile apps.
 
-## 2. What changed since the mid-evaluation SRS (v1, 29 Sep 2026)
+## 2. What changed since the mid-evaluation SRS (v1)
 
 | # | Change | Why |
 |---|---|---|
@@ -39,7 +40,7 @@ Verified incidents appear on a public map without any personal data.
 | C3 | **New FRs:** public map, external alert and signal ingestion, team recommendations, team requests, shelters, incident notes, staff invitations, Google sign-in, multilingual citizen UI (English, Hindi, Gujarati), CSV exports, session refresh and revocation, multi-modal report classification, help-need tags on signals, team position sharing. | These were built during Sprints 1–3 (section 3.4). |
 | C4 | Physical-aid registration by citizens (NU-FR-10) moved to the backlog. Only the DM side (needs, verification, allocation, delivery) was built. | Time; priority was given to the core incident and dispatch loop. |
 | C5 | Configurable notification channels (AM-FR-09), moderation policy (AM-FR-12) and versioned configuration with rollback (AM-FR-03) were **simplified**. Settings are environment variables and code constants instead of admin screens. | Time; risk is low for a single deployment. |
-| C6 | The plan changed from five two-week sprints to **Sprint 0 plus three one-week sprints, each followed by a buffer**. | The course calendar. See [04-sprint-details.md](04-sprint-details.md). |
+| C6 | The plan changed from five two-week sprints to **Sprint 0 plus three one-week sprints, each followed by a buffer**. | Aligned with the course calendar (see **Document 04: Sprint Details**). |
 | C7 | Error-response mapping was made concrete as `{error:{code,message,details}}`, with stable codes. | This resolves conflict item CR-47 from the mid-evaluation workbook. |
 | C8 | The open questions about performance targets ("[named approver]") were answered with measured values (section 5). | The targets now come from measurements. |
 
@@ -75,7 +76,7 @@ Verified incidents appear on a public map without any personal data.
 | DM-FR-02 | Dashboard of incidents, priorities, pending actions and map. | Done | S0–S1 | `GET /dm/dashboard`, `/dm` |
 | DM-FR-03 | Review evidence; verify, reject or request information, with a rationale. | Done | S0–S1 | `POST /dm/incidents/{id}/verification`, `/information-requests` |
 | DM-FR-04 | Show likely duplicates with the reason; link, merge or dismiss them (never automatically). | Done | S0, S3 | Rules plus character-trigram text score (`"method": "rules+text"`). The weights are not yet tuned |
-| DM-FR-05 | Advisory AI classification with confidence and uncertainty; accept, modify or reject it; record the decision. | Done (rules baseline) | S1–S2 | `ai-workers /triage` behind `ai_provider` guardrails. A trained model is not deployed ([final-report.md §8](../project/final-report.md#8-ingestion-signals-and-ai)) |
+| DM-FR-05 | Advisory AI classification with confidence and uncertainty; accept, modify or reject it; record the decision. | Done (rules baseline) | S1–S2 | AI triage endpoint (`/triage`) protected by PII-scrubbing and guardrail rules. Rules baseline operates in production; trained scenario text dataset remains unfrozen (`200` draft rows). |
 | DM-FR-06 | Set operational priority with a rationale. | Done | S0 | `PUT /dm/incidents/{id}/priority` |
 | DM-FR-07 | Operational map of incidents, resources, teams and shelters. | Done | S1–S3 | `/dm/live-map`, `GET /dm/map`, `/dm/map/layers` |
 | DM-FR-08 | Track and reserve teams, vehicles, supplies and support resources without double-booking. | Done | S0–S2 | `resources.reserve()` takes a `SELECT … FOR UPDATE` row lock (open defect `D-28`: reservation endpoints still check `DMUser` instead of `DISPATCH`) |
@@ -152,7 +153,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 |---|---|---|---|
 | NU-NFR-01 / DM-NFR-01 | Usability | One form per task. Scenario cards with descriptions. Plain-language status labels on the timeline. The DM console foregrounds pending work ("Your focus"). | Done |
 | NU-NFR-02 / DM-NFR-02 | Accessibility | Labels, focus order, keyboard-only flows on citizen and field screens, readable contrast. | Partial: no formal WCAG audit |
-| NU-NFR-03 / DM-NFR-03 | Performance | Public map p95 **633 ms** on staging (p50 475 ms, 200 requests at concurrency 5, India to Render Ohio). Local k6 benchmarks: 50-VU load public p95 **16.9 ms** (0% errors); 300-VU spike **20.1 ms** on host 1, **821 ms** on host 2 vs `< 800 ms` SLO ([load-test.md](../quality/load-test.md), [non-functional-testing.md](../quality/non-functional-testing.md)). Hot paths make 1–3 database round trips. | Done |
+| NU-NFR-03 / DM-NFR-03 | Performance | Public map p95 **633 ms** on staging (p50 475 ms, 200 requests at concurrency 5, India to Render Ohio). Local k6 benchmarks: 50-VU load public p95 **16.9 ms** (0% errors); 300-VU spike **20.1 ms** on host 1, **821 ms** on host 2 vs `< 800 ms` SLO. Live staging Apache JMeter `5.6.3` suite (`9,371` requests across Smoke, Load, Stress, Spike, 15-min Endurance and Volume): **0% errors** on Smoke, Load (`499 ms` avg), Spike (`850 ms` avg, `32.79 req/s`), 15-min Endurance (`486 ms` avg) and Volume (`521 ms` avg), and **0.067%** (`1/1,500`) on 30-thread Stress (see **Load & Performance Testing Report** and **Non-Functional Testing Report**). Hot paths make 1–3 database round trips. | Done |
 | NU-NFR-04 / DM-NFR-04 | Availability | The deployment is health-checked. The AI, map and payment services degrade to labelled "unavailable" states. Render's free tier sleeps, and a cron job wakes it every 15 minutes. | Partial: free-tier hosting |
 | NU-NFR-05 | Privacy | The public API returns no reporter data and rounds coordinates to 4 decimal places. Only staff can see evidence. PII is removed before AI calls. | Done |
 | NU-NFR-06 / AM-NFR-10 | Compatibility | Responsive layout for desktop and mobile browsers; the Playwright e2e specs run in Chromium. The cross-browser matrix is left for the testing documents. | Partial |
@@ -167,7 +168,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | NU-NFR-15 / AM-NFR-16 | Data retention and user rights | Account deletion. No retention schedule. | Partial |
 | DM-NFR-05 | Role-based access | The role and permissions are loaded from the database on **every** request and never cached. The backend re-checks access behind the BFF. Administrators have no operational access. | Done |
 | DM-NFR-06 / AM-NFR-09 | Auditability | Append-only `audit_logs` with a SHA-256 hash chain and triggers that block UPDATE and DELETE; verified by `verify-audit`. | Done |
-| DM-NFR-07 | Interoperability | REST `/api/v1` with documented contracts ([api_contracts.md](../architecture/api_contracts.md)) and CAP for alerts. | Done |
+| DM-NFR-07 | Interoperability | REST `/api/v1` adhering to standardized API contracts (documented in the REST API Contracts Specification) and Common Alerting Protocol (CAP) XML for emergency alerts. | Done |
 | DM-NFR-08 / AM-NFR-12 | Resilience | Each external dependency fails into a labelled state; an ingestion failure is recorded per run. | Done |
 | DM-NFR-09 | AI explainability | Factors, confidence, uncertainty note and model name are stored with each recommendation. | Done |
 | DM-NFR-10 | Human oversight | AI output is stored separately (`ai_recommendations`, and `incident_classifications` for the fusion-v2 pipeline) and never changes an incident; the human decision is recorded. | Done |
@@ -176,7 +177,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | DM-NFR-13 | Dispatch timeliness | Acknowledgement timeout `DISPATCH_ACK_TIMEOUT_MINUTES` with automatic escalation. | Done |
 | DM-NFR-14 | Abuse and moderation handling | Moderation queue; quarantine. | Partial (no backlog threshold alert) |
 | DM-NFR-15 | Content authority | Only approved, versioned content is public; author and approver are recorded. | Done |
-| AM-NFR-01 | Maintainability | Layered routers, services and core modules; ruff lint; 22 forward-only migrations; documentation in `docs/`. | Done |
+| AM-NFR-01 | Maintainability | Layered routers, services and core modules; static lint enforcement; 22 forward-only SQL migrations; modular architecture and engineering documentation. | Done |
 | AM-NFR-02 | Scalability | Stateless API, connection pool, PostGIS indexes. The rate limiter is per instance. | Partial |
 | AM-NFR-03 | Monitoring | Health endpoints and ingestion health. | Partial |
 | AM-NFR-05 | Backup and recovery | `pg_dump` script, restore only into a `_restore` or `_test` database, Neon branch before each release. | Partial (drill pending) |
@@ -185,7 +186,7 @@ v1 left numeric targets "to be approved". v2 states what was built and the measu
 | AM-NFR-08 | Notification reliability | The in-app notification is the source of truth; an email failure never fails the action. | Done |
 | AM-NFR-11 | Compliance | Simulated data and sandbox payments are labelled. | Done |
 | AM-NFR-14 | Configuration governance | — | Backlog |
-| AM-NFR-15 | Traceability | This document plus the story workbook (FR → story → sprint), and testing reports in `docs/quality/` (unit, system, GUI, mutation, load, static, non-functional). Per-story test-case matrix remains incomplete. | Partial |
+| AM-NFR-15 | Traceability | Full forward traceability across SRS v2, Product Backlog v6 (FR → story → sprint), and Verification/Testing reports (Unit, System, GUI, Mutation, Load, Static, Non-Functional). Per-story test-case matrix remains partial. | Partial |
 | DM-NFR-16 (Opt) | Operational continuity | — | Backlog |
 
 ## 5. Error cases (EH) and how they are handled

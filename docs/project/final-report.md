@@ -112,8 +112,8 @@ with the reason recorded and audited. A verified payment of the right amount tha
 donation, so captured money is never lost and nothing is confirmed without verification. See
 [payments.md](../guides/payments.md).
 
-**Load test (S3-13):** 200 public-map requests at concurrency 5 against the deployed backend gave **p95 633 ms**
-(p50 475 ms, no errors) from a client in India to Render's Ohio region ([load-test.md](../quality/load-test.md)).
+**Load & performance testing (S3-13, Buffer 3):** 200 public-map requests at concurrency 5 against the deployed backend gave **p95 633 ms**
+(p50 475 ms, no errors) from India to Render Ohio; k6 container stress/spike/soak benchmarks reduced spike public p95 from 423.6 ms to 20.1 ms, and **Apache JMeter 5.6.3** verified 9,371 live staging requests across Smoke, Load, Stress, Spike, 15-minute Endurance (`486 ms` avg, 0% errors) and Volume (`521 ms` avg, 0% errors) profiles ([load-test.md](../quality/load-test.md), [non-functional-testing.md](../quality/non-functional-testing.md)).
 **Backups (S3-12):** `scripts/db_backup.py` takes a `pg_dump` backup and restores only into a `_restore` or `_test`
 database unless forced ([release-runbook.md](../operations/release-runbook.md#database-backup-and-restore)).
 

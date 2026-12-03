@@ -1,90 +1,78 @@
-# ResQ: Other Artifacts
+# ResQ: Supporting Engineering Artifacts, UI/UX & Verification Overview
 
-Group 30. This is an index of the supporting artifacts that are not separate submission documents.
-
-## 1. Links
-
-| Item | Value |
+| Field | Detail |
 |---|---|
-| Live deployment | https://it-314-software-project.vercel.app/ |
-| Backend health (production) | `https://it314-software-project-backend1.onrender.com/api/v1/health` (free tier: the first request may take up to a minute to wake the service) |
-| GitHub repository | https://github.com/Siddhcreator-1706/IT314_Software_Project |
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 11 · Other Supporting Artifacts (Deployment Links, UI/UX Specifications, AI Evaluation & Quality Verification Index) |
+| **Release** | v1.0.0 |
 
-## 2. Mid-evaluation submission (baseline)
+This document consolidates the supporting technical, UI/UX, AI/ML evaluation, operations, and quality assurance deliverables that complement the core SRS, design, and sprint documents of ResQ `v1.0.0`.
 
-The mid-evaluation SRS, story workbook, planning report and ER diagram are kept in git history (`b12ef62^:documents/`) rather than committed again. Their corrected successors, and the problems that made replacing them necessary, are listed in [12-requirements-planning-report-v2.md §0](12-requirements-planning-report-v2.md#0-mid-evaluation-baseline-and-what-replaced-it).
+## 1. Live System & Deployment Endpoints
 
-## 3. Design and architecture references
-
-| Artifact | Where |
+| Item | Detail |
 |---|---|
-| Architecture reference | [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md) |
-| REST API contracts and the standard error format | [docs/architecture/api_contracts.md](../architecture/api_contracts.md) |
-| ER diagram (generated, 36 tables) | [docs/architecture/er-diagram.md](../architecture/er-diagram.md) |
-| Environment variables (names only) | [docs/architecture/env-variables.md](../architecture/env-variables.md) |
-| Related-signal matching design | [docs/architecture/signal-matching.md](../architecture/signal-matching.md) |
-| UML sources and images | [diagrams/](diagrams/) |
-| Architecture diagrams (Mermaid) | [class-diagram.md](../architecture/class-diagram.md), [sequence-diagram.md](../architecture/sequence-diagram.md), [activity-diagram.md](../architecture/activity-diagram.md), [state-diagram.md](../architecture/state-diagram.md) |
+| **Live Web Application (Production)** | https://it-314-software-project.vercel.app/ |
+| **Backend Health Endpoint** | `https://it314-software-project-backend1.onrender.com/api/v1/health` *(free tier instance: cold-start wake-up can take up to 60 seconds)* |
+| **Source Repository** | https://github.com/Siddhcreator-1706/IT314_Software_Project |
 
-## 4. UI/UX
+## 2. Mid-Evaluation Baseline Reconciliation
 
-The final brand identity and logo components were designed in Canva and Figma, while UI screens and interactive components were implemented directly in code (Next.js App Router + Tailwind CSS) rather than in a separate wireframing tool:
+The four baseline documents submitted at mid-evaluation (*SRS Revised v1*, *User Stories Workbook v5*, *Planning Report 1*, and the initial *21-table ER Diagram*) were formally reconciled against the final `v1.0.0` implementation and superseded by **Documents 01, 01b, 03, 04, 05, and 12**. Every delta and resolved open question (`CR-01`–`CR-68`) is detailed in **Document 12: Requirements & Agile Planning Report v2**.
+
+## 3. Architecture & Data Specifications
+
+| Artifact | Scope & Summary |
+|---|---|
+| **System Architecture Reference** | End-to-end 3-tier Next.js BFF + FastAPI + Neon PostGIS runtime topology, human-in-the-loop AI boundaries, and security posture |
+| **REST API Contracts Specification** | Full HTTP contract definitions under `/api/v1` and uniform error envelope `{"error": {"code", "message", "details"}}` |
+| **Entity–Relationship Schema (`36` Tables)** | Database schema derived across SQL migrations `01`–`22` (`36` persistent tables, `58` foreign keys, hash-chain audit triggers) |
+| **Environment Configuration Specification** | Exhaustive catalog of `48` runtime configuration keys across web, API, ingestion, payments, and AI services |
+| **Related-Signal Matching Design** | Heuristic + spatial + temporal matching rules linking ingested social/alert signals to candidate incidents |
+| **UML & Architectural Diagrams** | OMG UML 2.5.1 PlantUML diagram suite (`use-case`, `component`, `deployment`, `sprint0–3 class/sequence`, `activity`, `state`) in **Document 07** |
+
+## 4. UI/UX Design & Frontend Component Inventory
+
+Final brand identity and visual components were authored in Canva and Figma, while interactive screens were built directly in **Next.js 16 (App Router) + Tailwind CSS** across Citizen, DM Dispatcher, Field Responder, Admin, and Public portals:
 
 - **Final UI Design (Figma):** https://www.figma.com/design/ZzlKswTbxLfFigcgPuRqeB/ResQ-AI-%E2%80%93--UI-Design?node-id=0-1&t=JEY5xiUaWzmuOVQe-1
-- **Final Logo & Component Kit (Canva):** https://canva.link/ucvxbga9eozfcsq
-- **Logo Designs & Explorations (Figma):** https://www.figma.com/design/OUYiCRN7i2qyhmIMtEB4nu/Untitled?node-id=2-28&t=JC7crLJumqo4O0KE-1
-- **Exported SVG Assets in Repo:** `frontend/public/logo.svg`, `frontend/public/logo-dark.svg`, `frontend/public/logo-symbol.svg`, `frontend/src/app/icon.svg`
-- **Page-by-Page Screen Guides:**
-  - [Citizen and field guide](../guides/frontend-citizen-field-guide.md): sign-up and sign-in, report form, My reports, donations, field app.
-  - [Dispatcher and public portal guide](../guides/frontend-dispatcher-public-guide.md): public map, DM console pages, admin console.
+- **Final Brand Logo & Kit (Canva):** https://canva.link/ucvxbga9eozfcsq
+- **Logo Explorations (Figma):** https://www.figma.com/design/OUYiCRN7i2qyhmIMtEB4nu/Untitled?node-id=2-28&t=JC7crLJumqo4O0KE-1
 
-### Component inventory (`frontend/src/components/`)
-
-| Module / Area | Key Components | Purpose |
+| UI Module Area | Key Implemented Components | Functional Role |
 |---|---|---|
-| Design System & Navigation | `ui.tsx`, `badges.tsx`, `charts.tsx`, `Brand.tsx`, `navigation/UnifiedSiteHeader.tsx` | Shared buttons, cards, severity/status badges, analytics charts, brand logo rendering, and role-aware header |
-| Auth & Internationalisation | `auth/AuthShell.tsx`, `auth/SessionProvider.tsx`, `auth/AuthenticatorQr.tsx`, `auth/LanguageSelector.tsx`, `GoogleSignInButton.tsx` | Shared session context, TOTP MFA QR setup, English/Hindi/Gujarati language switcher, and Google sign-in |
-| Citizen Portal | `role-views/CitizenDashboardView.tsx`, `citizen/ReportPhotoPicker.tsx`, `citizen/EvidencePhotoField.tsx`, `citizen/InformationRequestReply.tsx`, `citizen/NotificationBell.tsx`, `ReportPhotos.tsx` | Incident dashboard, validated photo evidence upload, DM info-request reply flow, and notification alerts |
-| Public Map & Information | `map/PublicMap.tsx`, `public/PublicPage.tsx` | Gujarat-locked interactive Leaflet map (with 4-decimal redacted coordinates) and public safety/updates layout |
-| Disaster Management (`/dm`) | `dm/LiveOperationsLayer.tsx`, `dm/AlertsDrawer.tsx`, `dm/RelatedSignalsPanel.tsx`, `dm/ScenarioWalkthrough.tsx` | Live incident/dispatch operations overlay, NDMA SACHET alerts drawer, signal matching suggestions, and walkthroughs |
-| Staff & Administration | `staff/AccountsDirectory.tsx`, `staff/InviteAccountDialog.tsx`, `staff/PendingInvitations.tsx`, `staff/PermissionChips.tsx`, `staff/PermissionEditor.tsx`, `staff/BulkActionBar.tsx`, `staff/NeedsAttention.tsx`, `staff/AdminNav.tsx` | Staff account management, invitations, granular DM permission toggling (`DISPATCH`, `CLOSURE`, `MODERATOR`, etc.), and queue oversight |
+| **Design System & Navigation** | `ui.tsx`, `badges.tsx`, `charts.tsx`, `Brand.tsx`, `UnifiedSiteHeader.tsx` | Shared buttons, severity/status pills, DM analytics charts, radar emblem, and persistent role-aware header |
+| **Auth & Internationalisation** | `AuthShell.tsx`, `SessionProvider.tsx`, `AuthenticatorQr.tsx`, `LanguageSelector.tsx`, `GoogleSignInButton.tsx` | HttpOnly session context, TOTP MFA QR setup, `EN / HI / GU` selector, and Google sign-in |
+| **Citizen Portal** | `CitizenDashboardView.tsx`, `ReportPhotoPicker.tsx`, `EvidencePhotoField.tsx`, `InformationRequestReply.tsx`, `NotificationBell.tsx` | Incident reporting, metadata-stripped photo evidence upload, DM info replies, and notification tray |
+| **Public Map & Guidance** | `PublicMap.tsx`, `PublicPage.tsx` | Gujarat-locked Leaflet map (`4`-decimal rounded public markers), `/safety`, `/about`, and `/how-to` pages |
+| **Disaster Management (`/dm`)** | `LiveOperationsLayer.tsx`, `AlertsDrawer.tsx`, `RelatedSignalsPanel.tsx`, `ScenarioWalkthrough.tsx` | Live incident/team overlays, NDMA SACHET alerts drawer, signal matching cards, and incident triage/dispatch |
+| **Staff & Administration (`/admin`)** | `AccountsDirectory.tsx`, `InviteAccountDialog.tsx`, `PendingInvitations.tsx`, `PermissionEditor.tsx`, `BulkActionBar.tsx`, `AdminNav.tsx` | Staff directory, invitations, granular DM permission editing (`DISPATCH`, `CLOSURE`, `MODERATOR`, etc.), and audit inspection |
 
-## 5. AI artifacts
+## 5. AI & Machine Learning Documentation
 
-| Artifact | Where |
+| Artifact | Scope & Measured Results |
 |---|---|
-| Model card (rules baseline) | [docs/ai/model-card.md](../ai/model-card.md) |
-| Triage rules | [docs/ai/triage-rules.md](../ai/triage-rules.md) |
-| Evaluation report and LLM decision | [docs/ai/evaluation-report.md](../ai/evaluation-report.md) |
-| Text and image classifiers | [docs/ai/models.md](../ai/models.md), [docs/ai/text-model.md](../ai/text-model.md) |
-| Dataset guideline and sources | [docs/ai/text-label-guideline.md](../ai/text-label-guideline.md), [docs/ai/text-dataset-sources.md](../ai/text-dataset-sources.md) |
-| Saved evaluation results | [docs/ai/reports/](../ai/reports/) |
+| **Rules Triage Model Card & Rules Spec** | Transparent fallback heuristic triage specifications (`/triage`), PII scrubbing, and negative/safety guardrails |
+| **ML Evaluation & LLM Decision Report** | Evaluation harness metrics, threshold analysis, and formal decision keeping optional LLM summary generation disabled by default |
+| **Vision & Multilingual Text Classifiers** | `ConvNeXt-Tiny` (`0.839` accuracy, `0.815` macro-F1 on MEDIC), quantized ONNX `IndicBERT`/`MuRIL`, 5-language help-need tagger (`0.79` blind micro-F1), and `fusion-v2` async worker |
+| **Dataset Guidelines & Adversarial Results** | Annotation standards across `flood`, `fire`, `cyclone`, `other_disaster`, and robustness checks against invisible Unicode/HTML injection |
 
-## 6. Operations and quality
+## 6. Verification, Quality Assurance & Operations Summary
 
-| Artifact | Where |
+| Verification / Operations Area | Scope & Measured Proof (`v1.0.0`) |
 |---|---|
-| Release, backup and rollback runbook | [docs/operations/release-runbook.md](../operations/release-runbook.md) |
-| Ingestion sources memo | [docs/operations/ingestion-sources.md](../operations/ingestion-sources.md) |
-| Demo script and rehearsal log | [docs/project/demo-script.md](../project/demo-script.md) |
-| Final report (by module) | [docs/project/final-report.md](../project/final-report.md) |
-| Security review | [docs/quality/security-review.md](../quality/security-review.md) |
-| Load test | [docs/quality/load-test.md](../quality/load-test.md) |
-| Static testing | [docs/quality/static-testing.md](../quality/static-testing.md) |
-| Unit & white-box testing | [docs/quality/unit-testing.md](../quality/unit-testing.md) |
-| System & black-box testing | [docs/quality/system-testing.md](../quality/system-testing.md) |
-| GUI & Playwright E2E testing | [docs/quality/gui-testing.md](../quality/gui-testing.md) |
-| Mutation testing | [docs/quality/mutation-testing.md](../quality/mutation-testing.md) |
-| Non-functional testing | [docs/quality/non-functional-testing.md](../quality/non-functional-testing.md) |
-| Defect list | [docs/quality/defect-list.md](../quality/defect-list.md) |
-| Payments and donations guide | [docs/guides/payments.md](../guides/payments.md) |
-| Test suite reference & index | [docs/quality/testing.md](../quality/testing.md) |
+| **Unit & White-Box Testing** | `2,432` backend tests (`96.0%` statement / `89.2%` branch coverage) and `642` AI tests (`93.3%` branch coverage), including atomic dispatch state transitions and RBAC matrices |
+| **System & Black-Box Testing** | Equivalence partitioning, boundary value analysis, idempotency conflict checks, and acceptance criteria verification |
+| **GUI & Accessibility E2E (Playwright)** | `34` browser tests across `8` specs verifying keyboard-only citizen flows, contrast/WCAG labels, XSS resistance, mobile layout, and `3` full-stack scenario specs |
+| **Mutation Testing (`mutmut 3`)** | Evaluated `3,787` mutants across `15` critical modules, improving mutant kill rate from `64.2%` to **`84.7%`** |
+| **Load & Non-Functional Testing** | `k6` 5-profile suite (`300`-VU spike `p95` reduced **`95.3%`** from `423.6 ms` to **`20.1 ms`**) and live staging **Apache JMeter 5.6.3** verification (`9,371` requests across 6 profiles; **`0.011%`** overall error) |
+| **Static Security & Dependency Analysis** | Blocking CI checks enforcing `Ruff`, `mypy`, `Bandit`, `CodeQL`, `Semgrep`, `pip-audit`, `npm audit`, `Trivy`, `Gitleaks`, and `Hadolint` |
+| **Security, Privacy & Payments Review** | Argon2id + TOTP MFA + rotating refresh tokens, SHA-256 append-only `audit_logs` (`1,312` verified rows), `4`-decimal public coordinate redaction, and `HMAC-SHA256` signed Razorpay sandbox verification |
+| **Release, Backup & Demonstration Runbooks** | Staging smoke-gate promotion (`GHCR` → `Render` + `Vercel`), guarded `pg_dump`/restore scripts, `10`-minute live demo runbook, and Defect List tracking (`D-19`, `D-28` open) |
 
-## 7. Repository process artifacts
+## 7. Governance & Software Engineering Process Artifacts
 
-- Pull request template: `.github/PULL_REQUEST_TEMPLATE.md`
-- Issue forms: `.github/ISSUE_TEMPLATE/`
-- CODEOWNERS: `.github/CODEOWNERS`
-- CI, CD, CodeQL and ingestion cron: `.github/workflows/`
-- Contribution guide: `CONTRIBUTING.md`
-- Agent rules: `AGENTS.md`, `CLAUDE.md`, `.agents/rules/`, [AI workflow guide](../guides/AI_WORKFLOW.md)
+- **PR & Issue Standardization:** Pull request template requiring `Summary`, `Related issue`, `Changes`, `Verification`, and `Checklist`, paired with structured Bug/Feature issue templates and Conventional Commits.
+- **Automated Quality & Promotion Pipelines:** Multi-stage CI/CD workflows enforcing blocking test/security gates before staging smoke verification, production promotion, and semantic release tagging (`v1.0.0`).

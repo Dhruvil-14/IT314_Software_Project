@@ -1,8 +1,14 @@
-# Static testing report
+# ResQ: Static Testing & Security Analysis Report
 
-Static testing examines the code, configuration and dependencies **without running the application**. It finds
-defects that tests miss because no test happens to take that path. This report records the run of
-28 November 2026 on `main` at `d1387fd`: the tools used, the results, how each finding was triaged and what changed.
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 19 · Static Testing Report (Lint, Type Checking, SAST, Dependency & Container Audits) |
+| **Release** | v1.0.0 |
+
+Static testing examines source code, configuration, and dependencies **without executing the application**, uncovering latent faults missed by dynamic tests. This report records the tools executed, triage outcomes, fixes verified with regression tests, and CI gate upgrades.
 
 ## 1. Method
 
@@ -39,8 +45,8 @@ defects that tests miss because no test happens to take that path. This report r
 
 | Issue | Severity | Found by | Defect | Fix and evidence |
 |---|---|---|---|---|
-| [#206](https://github.com/Siddhcreator-1706/IT314_Software_Project/issues/206) | Major | Review of broad exception handlers (Ruff `BLE001`) | `_email_copy` and `record_dispatch_progress` swallowed database errors inside the caller's transaction. PostgreSQL then aborts the transaction, and a commit silently becomes a rollback, losing the caller's writes without any error. Latent: it needs a database error to trigger. | Each statement runs in a savepoint. 3 tests in `backend/tests/test_transaction_safety.py` fail before and pass after. |
-| [#207](https://github.com/Siddhcreator-1706/IT314_Software_Project/issues/207) | Major | Review of `async` route handlers | Google sign-in and the public payment webhook ran blocking database calls on the event loop, stalling every other request meanwhile. | The calls run in a worker thread. 3 tests in `backend/tests/test_event_loop_blocking.py` fail before and pass after. |
+| Savepoint Isolation | Major | Review of broad exception handlers (Ruff `BLE001`) | `_email_copy` and `record_dispatch_progress` swallowed database errors inside the caller's transaction. PostgreSQL then aborts the transaction, and a commit silently becomes a rollback, losing the caller's writes without any error. Latent: it needs a database error to trigger. | Each statement runs in a savepoint. 3 tests in `backend/tests/test_transaction_safety.py` fail before and pass after. |
+| Event-Loop Offloading | Major | Review of `async` route handlers | Google sign-in and the public payment webhook ran blocking database calls on the event loop, stalling every other request meanwhile. | The calls run in a worker thread. 3 tests in `backend/tests/test_event_loop_blocking.py` fail before and pass after. |
 | None (lint) | Minor | Ruff `B904` | The Google token check lost the original network error when raising its API error. | The exception is chained. |
 
 ### 3.2 Findings reviewed and not changed
@@ -52,7 +58,7 @@ defects that tests miss because no test happens to take that path. This report r
 | Bandit `B105`, `B106` "hardcoded password" | 9 | Names containing "token" or "password" that hold SQL text, token type labels or a user message. No credential. |
 | Bandit `B608` and Ruff `S608` SQL construction, `routers/dm/incidents.py` | 1 | Concatenates two constants. User input is passed as query parameters. |
 | Ruff `S310` URL open, `ai-workers/service/llm.py` | 2 | The scheme is checked to be HTTP or HTTPS first. |
-| Gitleaks `linkedin-client-secret`, commit `9928413` | 1 | A property assignment in old frontend code matched the pattern. Not a secret. |
+| Gitleaks `linkedin-client-secret` pattern match | 1 | A property assignment in legacy frontend code matched the pattern. Not a secret. |
 | Vulture unused `attrs`, `services/ingest/signals.py` | 1 | Required by the `HTMLParser.handle_starttag` signature. |
 | Hadolint unpinned system packages (`DL3008`, `DL3013`, `DL3018`) | 8 | Base image packages are left unpinned so rebuilds receive security patches. Backend and AI worker dependencies are pinned. |
 | Hadolint `DL3025`, `DL3066` | 6 | The health check needs a shell for `\|\| exit 1`; the user name resolves inside the image. |
@@ -60,11 +66,7 @@ defects that tests miss because no test happens to take that path. This report r
 
 ### 3.3 Open defect
 
-[#208](https://github.com/Siddhcreator-1706/IT314_Software_Project/issues/208): the model services pin
-`transformers==4.57.6` and `torch==2.12.1`, which have 6 open Dependabot alerts. CI's `pip-audit` step does not
-cover `models/`. Current exposure is limited: the text service loads only a local tokenizer and runs the model with
-ONNX Runtime, and the image service loads a pinned checkpoint revision with `weights_only=True`. The upgrade is not
-made here because it crosses a major version and the model outputs have to be checked again with the model weights.
+The standalone model services pin `transformers==4.57.6` and `torch==2.12.1`, which carry 6 open Dependabot alerts (`pip-audit` CI covers `backend/` and `ai-workers/`, not `models/`). Current exposure is limited: the text service loads only a local tokenizer and runs with ONNX Runtime, while the image service loads a pinned checkpoint revision with `weights_only=True`. Upgrading crosses major framework versions and requires full model output re-validation.
 
 ### 3.4 Open recommendations
 
@@ -80,9 +82,7 @@ These are hardening or maintenance work, not defects. They are listed so the tea
 
 ## 4. Gate added to CI
 
-`backend/ruff.toml` now also selects `B` (likely bugs), `ASYNC`, `DTZ` (timezone-naive datetimes) and `PLE`
-(pylint errors). The existing CI step `ruff check backend/ ai-workers/ models/` enforces them. These rules do not
-detect a blocking database helper called from an `async` function; the tests added for #207 cover the known cases.
+`backend/ruff.toml` now enforces `B` (likely bugs), `ASYNC`, `DTZ` (timezone-naive datetimes), and `PLE` (pylint errors) under CI (`ruff check backend/ ai-workers/ models/`), complemented by the dedicated threadpool event-loop blocking regression suite.
 
 ## 5. How to repeat
 

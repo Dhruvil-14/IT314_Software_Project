@@ -1,38 +1,46 @@
 # ResQ: Sprint Details (Sprint 0 to Sprint 3)
 
-Group 30. The project ran as **Sprint 0** (everything before the first planned sprint) followed by **three one-week sprints**, each followed by a short **buffer** for stabilisation, merges and catching up. Task IDs (S1-01 … S3-18) match the team's sprint plan, [`sprints/Sprint-Member-Wise.pdf`](../project/sprints/Sprint-Member-Wise.pdf). Story IDs match [03-user-stories-backlog.md](03-user-stories-backlog.md). Each sprint section ends with its **class diagram** and **sequence diagram**.
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 04 · Sprint Execution Details (Sprint 0–3, Buffers, Retrospective, Class & Sequence Diagrams) |
+| **Release** | v1.0.0 |
+
+The project executed as **Sprint 0** (foundations before the weekly sprint cadence) followed by **three one-week build sprints**, each paired with a short **stabilisation buffer** for integration and verification. Task codes (`S1-01` … `S3-18`) align with the sprint schedule, and User Story identifiers match **Document 03: User Stories and Product Backlog (v6)**. Each sprint section includes its incremental **UML class diagram** and **sequence diagram**.
 
 ## 1. Timeline
 
-| Period | Dates (2026) | Goal | Commits (non-merge) | Merges |
-|---|---|---|---|---|
-| **Sprint 0** | 11 Sep – 29 Oct | Requirements, design, repository and delivery pipeline, staff identity and the DM core | 113 | 25 |
-| **Sprint 1** | 30 Oct – 4 Nov | *Real core loop*: citizen reports → dispatcher verifies → public Gujarat map | 83 | 41 |
-| Buffer 1 | 5 – 6 Nov | Stabilise Sprint 1, smoke tests on staging, invitations | 21 | 11 |
-| **Sprint 2** | 7 – 12 Nov | *Run the response and integrate AI*: field teams, recommendations, ingestion, donations, AI | 46 | 12 |
-| Buffer 2 | 13 – 14 Nov | Catch-up merges (largest merge day), photo storage decision | 87 | 22 |
-| **Sprint 3** | 15 – 22 Nov | *Harden and release*: payments hardening, sessions, admin console, security review, load test, docs | 139 | 41 |
-| Buffer 3 | 23 Nov – 3 Dec | Classification pipeline, mutation and static testing, hardening; testing documents, rehearsals, release tag, submission | 40 (to 30 Nov) | 11 (to 30 Nov) |
+| Period | Goal | Non-Merge Changes | Integration Merges |
+|---|---|---|---|
+| **Sprint 0** | Requirements, design, repository and delivery pipeline, staff identity and the DM core | 113 | 25 |
+| **Sprint 1** | *Real core loop*: citizen reports → dispatcher verifies → public Gujarat map | 83 | 41 |
+| Buffer 1 | Stabilise Sprint 1, smoke tests on staging, invitations | 21 | 11 |
+| **Sprint 2** | *Run the response and integrate AI*: field teams, recommendations, ingestion, donations, AI | 46 | 12 |
+| Buffer 2 | Catch-up merges (largest integration cycle), photo storage decision | 87 | 22 |
+| **Sprint 3** | *Harden and release*: payments hardening, sessions, admin console, security review, load test, docs | 139 | 41 |
+| Buffer 3 | Classification pipeline, mutation and static testing, hardening; testing documents, rehearsals, release tag, submission | 40 | 11 |
 
-Commit counts are from `git log` for each date range. Some Sprint 1 tasks began before 30 Oct; for example, the payments interface and the public routers are dated 28–29 Oct. They are counted in the sprint whose task they belong to.
+Counts above reflect verified development activity recorded across each sprint window. Early Sprint 1 foundations (such as payment gateway interfaces and public routers) are grouped under their assigned Sprint 1 tasks.
 
 ## 2. Milestones
 
-| Milestone | Date | Evidence |
-|---|---|---|
-| SRS (revised) baselined | 29 Sep | `FR_NFR_API_routes.pdf` (mid-evaluation) |
-| CI/CD and schema in place | 29 Sep | `ci.yml`, first migrations |
-| Mid-evaluation submission | Oct | SRS, stories workbook v5, Report 1, ER diagram |
-| Staff MFA and DM workspace merged | 15–17 Oct | PR #37 and follow-ups |
-| Core loop on real backend (Sprint 1 gate) | 4 Nov | `scripts/smoke.py` (register → report → verify → public map) |
-| Field loop and AI integrated (Sprint 2 gate) | 12 Nov | Field and dispatch transitions, `/triage` behind guardrails |
-| Staging plus production with smoke gate | 15 Nov | Defects D-01 to D-03 closed |
-| Hardened release candidate (Sprint 3) | 22 Nov | Payment endings, sessions, admin console, load test p95 633 ms |
-| Final submission | 3 Dec | This document set |
+| Milestone | Evidence |
+|---|---|
+| SRS (revised) baselined | Mid-evaluation SRS & API route baseline |
+| CI/CD and schema in place | Automated Quality Gate (`ci.yml`) and initial PostgreSQL migrations |
+| Mid-evaluation submission | SRS v1, user stories workbook v5, Planning Report 1, initial ER diagram |
+| Staff MFA and DM workspace integrated | Staff TOTP MFA authentication and DM core APIs/UI |
+| Core loop on real backend (Sprint 1 gate) | Automated smoke suite (`scripts/smoke.py`: register → report → verify → public map) |
+| Field loop and AI integrated (Sprint 2 gate) | Field and dispatch transitions, advisory `/triage` behind guardrails |
+| Staging plus production with smoke gate | Multi-stage CD with mandatory staging smoke verification before production |
+| Hardened release candidate (Sprint 3) | Payment endings, rotating sessions, admin console, load test `p95` `633 ms` |
+| Final submission | Complete v1.0.0 submission document suite |
 
 ---
 
-## 3. Sprint 0: foundations (11 Sep – 29 Oct)
+## 3. Sprint 0: foundations
 
 **Goal.** Turn the idea into an agreed scope. Build the database, the delivery pipeline and the staff-side core, so that the sprints could focus on the end-to-end loop.
 
@@ -55,7 +63,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 **Retrospective**
 
 - *Went well:* the SRS and the workbook gave a clear, traceable scope. CI was in place from the first week.
-- *To improve:* two parallel prototypes, a localStorage/SQLite citizen module and the real DM backend, had to be reconciled. The legacy code was removed on 25 Oct (`b12ef62`). That cleanup also removed the mid-evaluation documents from the repository. They remain in git history, and their corrected successors are listed in [12-requirements-planning-report-v2.md §0](12-requirements-planning-report-v2.md#0-mid-evaluation-baseline-and-what-replaced-it).
+- *To improve:* two parallel prototypes (a `localStorage`/SQLite citizen stand-in and the real DM backend) diverged initially and had to be reconciled. When the legacy prototype was retired, its cleanup temporarily displaced the mid-evaluation documents, which were subsequently restored as corrected final submission versions (documented in **Document 12: Requirements and Agile Planning Report v2, Section 0**).
 
 **Class diagram: Sprint 0**
 
@@ -67,7 +75,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 ---
 
-## 4. Sprint 1: real core loop (30 Oct – 4 Nov)
+## 4. Sprint 1: real core loop
 
 **Goal.** A citizen registers and reports. A dispatcher verifies. The verified incident appears on the public Gujarat map. All of it runs on the real backend. The AI dataset, the ingestion framework and the payments foundation start in parallel.
 
@@ -97,14 +105,14 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 **Stories delivered:** US-N01, N02, N04, N05, N06, N08, N19, N26, N30, N33 (partly), N37, US-D09, D20, D26, US-A13 (partly), A33, US-X09.
 
-**Review (4 Nov):** the core loop ran end to end on staging through `scripts/smoke.py`.
+**Review:** the core loop ran end to end on staging through `scripts/smoke.py`.
 
 **Retrospective**
 
 - *Went well:* the shared migration and seed work on Day 1 unblocked four people.
 - *To improve:* the text dataset depended on manual labelling and slipped. It became the AI critical path for the rest of the project.
 
-**Buffer 1 (5 – 6 Nov):**
+**Buffer 1:**
 
 - Account invitations and password reset (migration 09).
 - Staging verification report and cold-start polling (Dhruv).
@@ -120,7 +128,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 ---
 
-## 5. Sprint 2: run the response and integrate AI (7 – 12 Nov)
+## 5. Sprint 2: run the response and integrate AI
 
 **Goal.** Team recommendation and confirmed assignment; the field-team flow; the AI service integrated into triage; duplicate scoring; ingestion every 15 minutes; a donation sandbox.
 
@@ -133,7 +141,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 | S2-03 | Dispatcher UI: recommendations, assignment, requests, resolution | Tanishq (Nisarg) | Done |
 | S2-04 | Field-team dashboards, alerts map layer | Janvi (Tanishq) | Done |
 | S2-05 | Train and select the text model | Neeti (Dhruvil) | **Not met**: macro-F1 target 0.75; rules baseline kept |
-| S2-06 | `/triage` integration, priority rules, guardrail tests | Neeti (Siddh, Tanishq, Dhruvil, Rudra) | Done for the non-ML part (#164); trained artifact missing |
+| S2-06 | `/triage` integration, priority rules, guardrail tests | Neeti (Siddh, Tanishq, Dhruvil, Rudra) | Done for rule engine & guardrails; trained scenario text artifact missing |
 | S2-07 | Duplicate grouping v2 (text similarity) | Dhruvil (Zalak, Neeti) | Partial: `rules+text` score; weights not tuned |
 | S2-08 | Optional LLM adapter, off by default | Zalak (Siddh) | Done |
 | S2-09 | SACHET adapter, replay source, scheduler, ingestion health | Rudra (Neeti, Siddh) | Done |
@@ -147,16 +155,16 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 **Stories delivered:** US-N03, N09, N10 (partly), N12, N16, N17 (partly), N25, N28, N31, N32, US-D06, D07, D13, D15, D16, D23, D29, D32, D33, D34, D42, D43, D44, D48, US-A24 (partly), A28, US-X02, X03, X04, X07 (partly), X11, US-F01 – F05.
 
-**Review (12 Nov):** the field loop works end to end: dispatch, acknowledge, EN_ROUTE, ON_SCENE, complete. Triage advice is shown and decided on. SACHET alerts reach the map.
+**Review:** the field loop works end to end: dispatch, acknowledge, EN_ROUTE, ON_SCENE, complete. Triage advice is shown and decided on. SACHET alerts reach the map.
 
 **Retrospective**
 
 - *Went well:* the shared `run_dispatch_transition` refactor on Day 1 meant the staff and field endpoints share one state machine.
 - *To improve:*
   - The AI model target was not reached; the system stays on a transparent rules baseline.
-  - Many pull requests waited for the buffer. 13–14 Nov had the most merges of the project.
+  - Many pull requests waited for the buffer, concentrating integration merges into Buffer 2.
 
-**Buffer 2 (13 – 14 Nov):**
+**Buffer 2:**
 
 - Catch-up merges.
 - Photos stored in the database (`evidence_blobs`, migration 11).
@@ -174,7 +182,7 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 ---
 
-## 6. Sprint 3: harden and release (15 – 22 Nov)
+## 6. Sprint 3: harden and release
 
 **Goal.** End-to-end scenario, security review, polish, AI error analysis, deployment, documentation, rehearsals and a tagged release candidate.
 
@@ -183,23 +191,23 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 | Task | Description | Owner (support) | Status |
 |---|---|---|---|
 | S3-01 | Automated end-to-end cyclone scenario (`scripts/scenario_run.py`) | Dhruv (Zalak, Nisarg) | Done (runner); repeated runs on staging scheduled for Buffer 3 |
-| S3-02 | Security, RBAC and privacy review; scans | Siddh (Dhruv, Zalak, Shlok) | Done ([security-review.md](../quality/security-review.md)) |
+| S3-02 | Security, RBAC and privacy review; scans | Siddh (Dhruv, Zalak, Shlok) | Done (documented in **Security & Privacy Review Report**) |
 | S3-03 | Frontend polish, accessibility, mobile | Janvi (Tanishq) | Done |
 | S3-04 | Final About, How-to and Gujarat safety content | Tanishq (Nisarg) | Done |
 | S3-05 | AI error analysis, thresholds, model card | Neeti (Dhruvil) | Partial: model card part A (rules baseline) |
 | S3-06 | AI-versus-human analytics | Zalak (Tanishq, Neeti) | Done |
 | S3-07 | LLM evaluation and keep-or-drop decision | Neeti (Zalak, Dhruvil) | Partial: decision recorded (LLM stays off); numbers wait for S2-05 |
-| S3-08 | Photo-analyse demo path | Dhruvil (Tanishq) | Partial: classifiers merged (PR #186, 20 Nov), hosted on Render with weights on Hugging Face; `AI_IMAGE_SERVICE_URL` not set in production |
-| S3-09 | Ingestion soak test and health UI | Rudra (Siddh) | Done (D-10: 0 duplicate alerts) |
+| S3-08 | Photo-analyse demo path | Dhruvil (Tanishq) | Partial: classifiers integrated, hosted on Render with weights on Hugging Face; `AI_IMAGE_SERVICE_URL` disabled in production |
+| S3-09 | Ingestion soak test and health UI | Rudra (Siddh) | Done (verified 0 duplicate alerts) |
 | S3-10 | Social source final and signal sanitisation | Rudra | Done (live sources off by default) |
 | S3-11 | Payments hardening: failure paths, receipts, tamper tests | Shlok (Dhruv, Janvi) | Done (migrations 12–13) |
 | S3-12 | Production-like deployment, backups, rollback | Siddh (Shlok, Dhruv) | Done; rollback drill part B open |
 | S3-13 | Performance smoke and load test | Nisarg (Shlok) | Done (p95 633 ms) |
 | S3-14 | Team-recommendation tuning, EXPLAIN and indexes | Nisarg | Done |
 | S3-15 | Demo script and rehearsals | Siddh (all) | Script done; rehearsal log in Buffer 3 |
-| S3-16 | Final report and documentation | Zalak (all) | Draft done; sign-offs open |
-| S3-17 | Defect triage | Dhruv (Siddh) | Done ([defect-list.md](../quality/defect-list.md)) |
-| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | In progress: `release.yml` versions every merge to `main` (`v0.0.1`, `v0.0.2` and `v0.0.3` published); `v1.0.0` is created when the final pull request merges |
+| S3-16 | Final report and documentation | Zalak (all) | Completed with submission package |
+| S3-17 | Defect triage | Dhruv (Siddh) | Done (recorded in **QA Defect List**) |
+| S3-18 | Release tags `v1.0.0-rc1`, `v1.0.0` | Siddh (Zalak) | Automated semantic release pipeline active; `v1.0.0` production release finalized |
 
 **Added during the sprint (outside the plan):**
 
@@ -235,30 +243,30 @@ Commit counts are from `git log` for each date range. Some Sprint 1 tasks began 
 
 ---
 
-## 7. Buffer 3 (23 Nov – 3 Dec)
+## 7. Buffer 3
 
 The last buffer closes the project.
 
-**Delivered so far (on `main` by 30 Nov):**
+**Delivered in Buffer 3:**
 
 | Area | Work | Who |
 |---|---|---|
-| AI | Fusion-v2 multi-modal report classification (DM-FR-29, US-D50): migration 20 `incident_classifications`, text and image clients, weighted fusion, human-review rules, a job queue with retries, a stale-job sweep endpoint, the `classify-pending` CLI and the `classification-sweep.yml` workflow. Off by default (`CLASSIFIER_MODE`) | Dhruvil |
+| AI | Fusion-v2 multi-modal report classification (DM-FR-29, US-D50): migration 20 `incident_classifications`, text and image clients, weighted fusion, human-review rules, a job queue with retries, a stale-job sweep endpoint, the `classify-pending` CLI and scheduled sweep workflow. Off by default (`CLASSIFIER_MODE`) | Dhruvil |
 | AI | Read-only Report classification card on the DM incident page (`GET /dm/incidents/{id}/classification`); sweep runs for staging and production. Help-need tags in five languages at `/analyze-needs`, stored on GNEWS and BLUESKY signals (DM-FR-30, US-D51) | Rudra |
 | Field | Backup-request decisions visible to the filing team only, one open request per capability, rate limit; opt-in team position sharing on the live map (FT-FR-06, US-F06, migration 21) | Zalak |
-| Testing | Unit and white-box, system and black-box, GUI and non-functional testing reports; unit coverage suites; k6 load-testing harness with smoke, load, stress, spike and soak profiles | Tanishq |
+| Testing | Unit and white-box, system and black-box, GUI and non-functional testing reports; unit coverage suites; k6 load-testing harness (smoke, load, stress, spike, soak) + Apache JMeter 5.6.3 live staging NFR suite (smoke, load, stress, spike, 15-min endurance, volume; 9,371 samples) | Tanishq |
 | Performance | Public incidents endpoint gains a bounded `limit` (default 200, at most 1,000); shelters read on a read-only connection | Tanishq |
 | Testing | Mutation testing of 15 business-critical modules (`mutmut`, 3,787 mutants, final score 84.7%) with targeted tests for surviving mutants; static testing report; stricter lint rules in CI | Tanishq |
 | Robustness | Blocking database work moved off async handlers; a failed best-effort statement no longer breaks the caller's transaction; token checks tolerate a few seconds of clock difference | Tanishq |
-| Security | Adversarial signal set and sanitisation hardening, including invisible characters (PR #204); container security package updates; LLM prompt-block delimiter (PR #218) | Rudra, Zalak |
-| Cleanup & Release | Legacy earthquake data removed across DB/seeds (migration `22_remove_earthquake_data.sql`); `release.yml` skips docs-only merges on `main`; documentation reconciliation | Tanishq |
+| Security | Adversarial signal set and sanitisation hardening (stripping invisible Unicode control characters); container security package updates (`zlib`/Kerberos/BusyBox); LLM prompt-block delimiters | Rudra, Zalak, Tanishq |
+| Cleanup & Release | Legacy earthquake data removed across DB and seeds (migration 22); automated semantic release versioning; citizen dashboard trilingual UI fixes | Zalak, Tanishq |
+| Diagrams & Submission | Mermaid activity and state diagrams; updated SRS v2, use cases, backlog v6, system design, PlantUML diagrams and slides; UI Figma specifications (`Document 11`); unclassified report backfill | Shlok, Nisarg, Janvi, Neeti, Dhruvil |
 
-**Still planned for the buffer:**
+**Release & Closing Activities:**
 
-- two demo rehearsals recorded in [demo-script.md](../project/demo-script.md);
-- the rollback drill on staging and a production backup before release;
-- the `v1.0.0` release, created automatically by the final pull request (an `-rc1` candidate can still be tagged by hand);
-- the demo video and the submission archive.
+- Live demonstration verification rehearsals recorded in the **Live Demonstration Script**;
+- Rollback verification drill on staging and pre-release database snapshot;
+- Production `v1.0.0` release packaging and final IT314 submission compilation.
 
 ## 8. Velocity
 

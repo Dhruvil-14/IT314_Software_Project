@@ -1,297 +1,212 @@
-# ResQ: Contribution Document
+# ResQ: Team Contribution Report
 
-Group 30. **Group leader: Siddh.**
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 09 · Team Roles & Individual Member Contributions |
+| **Release** | v1.0.0 |
 
-This document records what each member delivered. Every item is taken from the member's own commits (`git log --no-merges --author=<identity>`, read on 30 Nov 2026), grouped by area, together with the sprint tasks the member owned in the [sprint plan](../project/sprints/Sprint-Member-Wise.pdf). The source is `main` and the submission branch `docs/final-documentation`, which the leader merges into `main` before the deadline; an item that exists only on that branch is marked *(submission branch)*. Work on other branches that are not merged is listed in section 3 and not counted. One automated dependency update by Dependabot is not attributed to any member. Commit subjects and dates are in the repository history and can be shown in the viva.
+This document presents a comprehensive record of individual roles and engineering deliverables across the ResQ platform for final evaluation. Feature prototypes maintained separately on unmerged branches are noted explicitly.
 
-## 1. Team
+---
 
-| # | Member | Git identities | Role |
+## 1. Team & Defined Roles
+
+| Student ID | Member | Defined Engineering Role | Primary Subsystem Ownership |
 |---|---|---|---|
-| 1 | Siddh *(leader)* | Siddhcreator-1706, Siddh Shah | Tech lead, integration and release owner, CI/CD |
-| 2 | Zalak | Zalak | Authentication, citizen backend, administration console |
-| 3 | Nisarg | Nisarg Vekariya | Field-team backend, dispatch state machine, recommendations, geo |
-| 4 | Shlok | Shlok Gohel | Disaster Management module, payments and donations |
-| 5 | Janvi | JanviVPatel | Citizen and field frontend, accessibility, shared navigation |
-| 6 | Tanishq | Tanishq7361, Tanishq Shah | Database schema, public site, dispatcher UI, security fixes |
-| 7 | Dhruv | D202401433, Dhruvmistri2007 | QA and test lead |
-| 8 | Rudra | RudraBhat, Rudra Bhatt | Alert and signal ingestion, English text analysis |
-| 9 | Neeti | neeti-gunsai | AI lead, session security, documentation |
-| 10 | Dhruvil | Dhruvil Kansagra, Dhruvil-14 | Image and multilingual text classifiers |
+| 202401473 | **Siddh Shah** *(Leader)* | Tech Lead, Integration & Release Architect | System architecture, CI/CD cloud delivery, UI/brand redesign & frontend bug fixes, geofencing, alert ingestion & integration |
+| TBD | **Zalak Thakkar** | Authentication, Citizen & Admin Architect | User authentication & TOTP MFA, citizen portal APIs/UI, supervisor admin console, shelters, LLM safety & release automation |
+| TBD | **Nisarg** | Field Operations, Dispatch & Geo Lead | Field responder backend, concurrency-safe dispatch state machine, PostGIS spatial engine & recommendation ranking |
+| TBD | **Shlok** | Disaster Management Core & Payments Engineer | Initial DM operational portal & API, dual-mode payment gateway (`Mock` + `Razorpay`), donation lifecycle, backups & state/activity modeling |
+| TBD | **Janvi** | Citizen UX, Navigation & Accessibility Lead | Citizen & responder frontend interfaces, cross-portal persistent navigation, WCAG keyboard/contrast accessibility & UI/UX Figma design |
+| TBD | **Tanishq** | Database Architect, Public UI & Performance QA Lead | Relational/PostGIS schema design, Gujarat public map & DM UI, security/concurrency hardening, mutation testing & load/NFR verification |
+| 202401433 | **Dhruv** | Quality Assurance Lead & Scenario Test Engineer | End-to-end QA test infrastructure, automated smoke/hazard scenario runners, integration verification, defect management & UML diagrams |
+| TBD | **Rudra** | Hazard Ingestion, Crisis NLP & Container Security | CAP & Bluesky/RSS ingestion pipelines, BERTweet/5-lang help-need analysis, text sanitisation & Docker security hardening |
+| 202401423 | **Neeti** | AI Evaluation, Session Security & Docs Architect | Crisis NLP baseline evaluation, rotating refresh-token session security, multi-alarm signal clustering, test coverage expansion & formal documentation |
+| TBD | **Dhruvil** | Computer Vision, Multilingual ML & Fusion Engineer | Disaster image & multilingual text classifiers (`ConvNeXt`, `IndicBERT`, `MuRIL`), hosted ML microservices & async multimodal fusion pipeline |
 
-## 2. Contribution of each member
+---
 
-### 2.1 Siddh (leader)
+## 2. Detailed Member Contributions
 
-**Sprint tasks owned:** S1-01, S1-02, S1-18, S1-19, S2-15, S2-16, S3-02, S3-12, S3-15, S3-18.
+### 2.1 Siddh *(Group Leader)* — Tech Lead, Integration & CI/CD Release Architect
 
-- **Project set-up and delivery pipeline (Sep–Nov):**
-  - Repository, Docker and compose.
-  - CI quality gate: lint, PostGIS tests, gitleaks, Bandit, pip-audit, Trivy, CodeQL, Playwright e2e, Dependabot.
-  - CD: images to GHCR, deploy to staging, smoke test, then production; deploy hooks for Render and Vercel.
-  - Cancelling superseded runs, and failing the run when an expected deploy is skipped; cancelled runs no longer report a failure *(submission branch)*.
-  - Hardening `docker-compose.prod.yml`.
-- **Integration and review:**
-  - Merged and integrated the team's pull requests: shared dispatch transitions, live health check reporting the deployed commit, the ingestion cron (#56).
-  - The AI development orchestration pipeline (#60).
-  - The Sprint 3 deployment, security and documentation release (#160).
-  - Buffer 3 integration: reviewed and merged PRs #204, #218, #221, #222, #223 and #205, and applied the fusion-v2 and mutation-testing work to `main`.
-- **Features:**
-  - Gujarat geofence.
-  - SACHET CAP adapter with ingest-run lifecycle and fallback alerts; Google News and Bluesky adapters.
-  - DM signals page, team-recommendation panel and team-request decisions.
-  - Field responder UI with TOTP; guided responder progress from acknowledgement to completion.
-  - Donations flow, Razorpay Checkout and citizen notifications; one payments backend with webhook handling and receipts.
-  - Invitation list, resend and revoke for administrators.
-  - Owner-only evidence upload with metadata stripping.
-  - Searchable language selector.
-  - Rebuilt live map, shared navigation and light theme across roles.
-  - Agency types and assignment dialog.
-  - Moving the hosted text and image classifiers into `models/` with their CI checks and pinned builds.
-  - Earthquake declared out of scope across the system; the simulated replay feed made opt-in.
-- **Security and data:**
-  - Trusted proxy IPs; scans set to block the pipeline; S3-02 security regression tests.
-  - Removal of unused schema (migration 19).
-- **Documentation:**
-  - Migration and release runbooks, contribution guide, API contract updates.
-  - README and CONTRIBUTING rewrites, SECURITY policy and code of conduct.
-  - Agent rules; regenerating the ER diagram.
-- **Bug fixes** across citizen, frontend, CI/CD, ingestion, dispatch and auth throughout Sprints 1–3.
+**Role definition:** Led the overall system architecture, CI/CD pipelines, cross-team module integration, frontend UI unification, geofencing and alert ingestion systems, and core backend reliability across the project lifecycle.
 
-### 2.2 Zalak
+- **UI Redesign, Frontend Architecture & UX Bug Fixes:**
+  - Replaced early browser `localStorage` demo placeholders with live API-driven workflows, built the initial donation and citizen notification screens, added photo uploads with safe canvas rendering on the citizen dashboard, and replaced cluttered inline multilingual text with a searchable language selector.
+  - Spearheaded the **Q-Radar ResQ UI overhaul**: introduced the official ResQ radar logo and favicon, standardized the navigation header, account menu, and light theme across all role portals; rebuilt base-map accessibility labels, stable view switching, and loading indicators; and redesigned the dispatch dialog with agency-type categorization and fallback guidance.
+  - **Improved Accessibility & Fixed Critical Bugs:** Standardized header controls and touch targets, fixed responsive alignment across languages, preserved keyboard navigation, resolved scrolling and hydration bugs, and replaced browser alerts with inline errors; also removed duplicate dashboard controls, stopped SOS buttons from sending fake coordinates, fixed auth/OAuth proxy routing and role-based redirects, enforced report draft deduplication, and resolved payment error and broken link bugs.
 
-**Sprint tasks owned:** S1-03, S1-04, S2-08, S2-13, S3-06, S3-16.
+- **Core Backend, Geofencing & Ingestion Architecture:**
+  - Implemented strict **Gujarat PostGIS geofencing**, removed out-of-scope earthquake handling across ingestion and app layers, simplified backend startup and shutdown lifecycles, cleaned up unused database tables, views, and columns, and configured proper `503` service-unavailable responses so the system never leaks fallback demo data during database outages.
+  - Strengthened backend reliability and security rules: scoped dispatch idempotency keys to specific incidents and payloads, enforced account lockout checks on active bearer tokens, required linked team assignments for field invitations, validated trimmed info-reply lengths, surfaced moderator evidence photos, fixed scenario SQL type casting, corrected agency-message dispatch columns, and preserved legacy team capabilities.
 
-- **Authentication (Oct–Nov):**
-  - First role-based login and sign-up.
-  - Staff MFA, staff management and DM workspace session routing.
-  - Google OAuth sign-in.
-  - Forgot and reset password; secure email invitations and the set-up page; citizen registration validation.
-- **Citizen backend and screens:**
-  - Information response with readable timeline labels and abuse limits.
-  - Photo attachments.
-  - Profile, password change and notifications.
-  - Withdrawal requests, account deletion and email copies.
-  - Account page; corrected-location reply.
-  - Requiring the `Idempotency-Key` on reports.
-- **Public information:**
-  - Published safety guidance and public updates.
-  - Public map centred on Gujarat with district zoom.
-- **AI and dispatch:**
-  - Optional LLM adapter (second opinion, summaries) in `/triage`; report text can no longer close the prompt block (PR #218, Buffer 3).
-  - Wording-similarity scoring of duplicate candidates.
-  - Internal incident notes; CSV exports of the incident and dispatch queues.
-  - Reopen rules for resolved and rejected incidents.
-  - Agency management for supervisors.
-  - Shelters for citizens and dispatchers.
-- **Administration console:**
-  - Staff account directory.
-  - Disable, enable and bulk actions.
-  - Edit permissions and details; reset sign-in; sign out of every device.
-  - Session counts, per-account audit history, CSV export.
-  - System status page; `create-admin` CLI.
-- **Tests and docs:**
-  - OpenAPI contract and role-leak tests.
-  - Citizen, public and incident-stage tests.
-  - API documentation for each feature; ER diagram generator; final report assembly.
-- **Field (Buffer 3, PR #205):** backup-request decisions shown to the filing team only, one open request per capability and a rate limit; opt-in team position sharing on the live map with migration 21; backup requests kept private to the filing team when teams share a dispatch; the dispatcher notification fan-out became one statement.
+- **Cloud Infrastructure, Multi-Stage CI/CD & Integration Governance:**
+  - Set up containerization (`Docker`/`Compose`) and hardened production deployment configurations across `Vercel` (frontend and preview tracking), `Render` (staging/production backends and ML services), and `Neon` (PostgreSQL/PostGIS).
+  - Engineered a blocking CI Quality Gate (linting, PostGIS tests, secret/SAST/dependency/container security scans, and E2E checks) alongside a smoke-gated multi-stage CD pipeline featuring commit-pinned images, automated staging smoke tests before production promotion, cancellation of superseded runs, strict failure handling on skipped or unverified deployments, and standalone ML service builds with verified model checksums.
+  - Managed cross-team code reviews and resolved integration conflicts across all modules; authored project documentation (overview, contributing guidelines, security policy, Code of Conduct, release/rollback runbooks, API contract updates, and agent workflow rules), built Playwright multi-scenario E2E test suites, added public alert popup checks, and regenerated ER schemas.
 
-### 2.3 Nisarg
+### 2.2 Zalak — Authentication, Citizen Portal & Administration Console Architect
 
-**Sprint tasks owned:** S1-07, S1-11, S2-01, S2-02, S3-13, S3-14.
+**Role definition:** Owned user authentication and staff MFA, citizen reporting and privacy APIs/screens, the supervisor administration console, relief shelters and agencies, LLM prompt safety, and automated semantic release versioning.
 
-- **Early backend and security (Oct):**
-  - GIS map rendering and JWT integration.
-  - High-entropy `JWT_SECRET` enforcement.
-  - Removal of plaintext passwords; CI gate fixes.
-- **Field-team backend (S2-01), delivered in five phases on 31 Oct:**
-  - Field schemas, auth dependency and CLI provisioning.
-  - Unified dispatch state machine with row locking and audit.
-  - Field responder REST API with team isolation.
-  - Spatial team-ranking engine and backup-decision workflow.
-  - Dedicated test suites.
-- **Geo and recommendations:**
-  - Geospatial utilities, public routers, recommendation engine and Gujarat seed data.
-  - PostGIS boundary RAM cache.
-  - Sprint 3 recommendation tuning, EXPLAIN checks and scenario steps.
-- **Docs and tests:**
-  - API contracts for field operations and team recommendations.
-  - SACHET ingestion unit tests.
-  - Final-report section on dispatch, field and the public map; the first member-wise sprint allocation PDF.
-- **Dispatcher and field flow:** role-based dashboard routing; field sign-in requiring an active assignment; backup dispatch drafts targeted by capability.
+- **Authentication, MFA & Identity Recovery:**
+  - Built initial role-based login/signup, role dashboards, splash animations, staff TOTP MFA setup, DM workspace session routing, **Google OAuth 2.0** sign-in, forgot/reset password, email invitation onboarding, XML parsing safeguards (`defusedxml` fallback), and clear CLI error handling for invalid MFA encryption keys.
+- **Citizen Portal, Privacy & Public Map Features:**
+  - Delivered citizen report intake with mandatory `Idempotency-Key` enforcement, photo attachment upload and client management UIs, readable status timeline labels, dispatcher information-request replies (with interactive map pin selection and corrected coordinates), withdrawal requests, self-service account deletion, citizen account profile/password management, notification read-all controls, and email copies.
+  - Built Gujarat-centred public map extent controls with national bounding limits (`INDIA_BOUNDS`), district/incident auto-zoom, zoom level `19` street detail, published safety advisories synced to public views, incident lifecycle reopening for resolved/rejected reports, and fixed report progress bars overstating closed outcomes.
+- **Supervisor Console, LLM Hardening & Field Isolation:**
+  - Built the **`/admin`** console: staff account directory, priority-attention alerts, single/bulk disable, re-enable and force-sign-out controls, permission and detail edits, active multi-device session counts, per-account audit trail views, CSV exports, system health status page, and CLI admin creation/MFA recovery commands.
+  - Added the optional LLM second-opinion and incident-summary generator behind prompt-block delimiters blocking citizen report text injection; implemented wording-similarity duplicate scoring, internal dispatcher notes, shared-helper CSV exports, agency CRUD management, and relief shelter publishing/maintenance.
+  - Scoped team backup requests privately to the filing field team with rate limits, enabled opt-in live team position sharing, and consolidated dispatcher notification fan-out into single SQL statements.
+- **Release Automation, Security & Reporting:**
+  - Fixed frontend React hook lint/security issues, incident-detail SQL construction bugs, and CI audit config; built PR-title semantic release automation; authored OpenAPI contract/role-leak and four-stage citizen lifecycle tests, changelog history, ER diagram generator, and assembled the final project report.
 
-### 2.4 Shlok
+### 2.3 Nisarg — Field Operations, Dispatch & Geospatial Engine Lead
 
-**Sprint tasks owned:** S1-16, S2-10, S2-12, S3-11.
+**Role definition:** Owned the Field Responder operational subsystem (`FIELD_TEAM`), concurrency-safe dispatch state machine, PostGIS spatial calculation and caching architecture, team-recommendation ranking, early auth security, and final submission reconciliation.
 
-- **Disaster Management module (15 Oct):** backend API, staff login with MFA, DM workspace and live map layer.
-- **Payments:**
-  - `PaymentGateway` interface with MockGateway and Razorpay adapter.
-  - Campaigns and donation-order API with conflict-safe idempotency.
-  - Gateway settings and secrets handling.
-- **Payment hardening (S3-11):**
-  - Server-side endings for unpaid donations (cancel, expiry).
-  - Failure-reason breakdown in DM oversight; sandbox notice.
-  - Citizen donation-receipts view.
-- **Operations:**
-  - Guarded database backup and restore script.
-  - Load-test script and the recorded public map p95.
-  - About 20 demo incidents across Gujarat districts.
-- **Tests and docs:** DB-backed payment tests, e2e test for receipts, gateway test-account findings, payments guide.
+- **Early Auth Security, CI Fixes & Geospatial Caching:**
+  - Fixed initial GIS map rendering, integrated FastAPI JWT authentication with startup high-entropy secret enforcement (`>= 32` chars), upgraded legacy passwords to PBKDF2-HMAC hashing with demo-account gating, hardened session endpoints against Base64/`ValueError` malformed inputs, added credential protection scripts, and fixed parallel backend CI gate jobs.
+  - Engineered PostGIS geospatial utilities, public routers, Gujarat seed datasets, and a startup **PostGIS boundary RAM cache** accelerating spatial polygon lookups.
+- **Field-Team Backend & Atomic Dispatch State Machine:**
+  - Delivered the five-phase Field Responder backend: Pydantic schemas, responder authentication requiring an active unreleased assignment, and CLI responder provisioning.
+  - Built unified atomic dispatch transitions using PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) preventing double-booking (`409` conflict safeguards) with transactional audit logging.
+  - Delivered the team-isolated Field Responder REST API (`404` stealth isolation across teams), guided acknowledgement/rejection/progress transitions, capability-targeted backup drafts, and explicit responder selection validation.
+  - Implemented and tuned the spatial **team-recommendation engine** ranking capability matches and PostGIS `ST_Distance` proximity, validated with `EXPLAIN` query profiling.
+- **Frontend Fixes, Ingestion Tests & Submission Reconciliation:**
+  - Built role-based dashboard routing, fixed DM workspace scroll issues, styled frosted UI toast notifications, resolved TypeScript `apiFetch` type mismatches, and added SACHET CAP unit tests/fixtures.
+  - Authored field/recommendation API contracts, contributed the dispatch/field report section, produced the initial team allocation document, and led full final submission reconciliation across SRS v2, use cases, backlog (`141` user stories / `18` epics), system design, planning report v2, and regenerated PlantUML diagrams.
 
-### 2.5 Janvi
+### 2.4 Shlok — Disaster Management Core, Payments & Resilience Operations Engineer
 
-**Sprint tasks owned:** S1-05, S1-06, S2-04, S2-11, S3-03.
+**Role definition:** Owned the foundational Disaster Management operational backend and workspace map, the dual-mode donation and payment gateway lifecycle, database backup/restore scripts, synthetic multi-district demo scenarios, and activity/state architecture diagrams.
 
-- **Citizen screens:**
-  - First citizen dashboard (October).
-  - Citizen auth proxy, report form and My reports timeline (S1-05, S1-06).
-  - Navigation links; information-reply status fixes; "Server unreachable" state.
-- **Field and public:** field live polling, public alerts layer and citizen information reply (S2-04, S2-11, S2-13).
-- **Accessibility and payments UI:** mobile responsiveness, keyboard focus and contrast (S3-03); UI states for declined, abandoned and timed-out payments.
-- **Shared navigation:** `UnifiedSiteHeader` with persistent navigation and mobile drawer, standardised across every screen.
-- **Quality:**
-  - Keyboard-only e2e tests; navigation-consistency e2e suite.
-  - Dependency-audit fixes; ruff fixes.
-  - Citizen and field operations guide.
+- **Disaster Management Core & Demo Scenarios:**
+  - Built the initial Disaster Management backend API module, staff MFA authentication wiring, DM operational workspace interface, and live DM map layer.
+  - Populated ~20 realistic multi-district Gujarat disaster incidents separated cleanly into optional demo datasets so baseline production deployments stay clean.
+- **Payments & Donation Lifecycle Architecture:**
+  - Designed the extensible `PaymentGateway` interface supporting both `MockGateway` sandbox mode and test-mode **Razorpay** Checkout/webhooks, removed secret fallbacks, added configuration settings, and implemented public campaigns & donation-order APIs with conflict-safe idempotency.
+  - Delivered server-side donation expiration and cancellation endings (`30`-minute unpaid timeout), failure-reason breakdowns in DM campaign oversight, transparent sandbox disclaimers, and citizen donation receipt history views across donate and account pages.
+- **Operations Scripts & Automated Verification:**
+  - Implemented guarded database backup and restore utility scripts protecting live databases during dump/restore maintenance, plus the initial load-test benchmark script recording baseline public map `p95` latency (`633 ms`).
+  - Wrote database-backed test suites covering campaigns, donation orders, error envelopes, failure breakdowns, timeouts, and sandbox flags alongside Playwright E2E receipt verification.
+- **Documentation & Architecture Modeling:**
+  - Documented payment gateway test-account behavior and sandbox limits, and authored comprehensive **Mermaid activity and state diagrams** covering incident response, auth/MFA, ingestion, multimodal classification jobs, donations, safety content moderation, and team backup requests.
 
-### 2.6 Tanishq
+### 2.5 Janvi — Citizen UX, Shared Navigation & Accessibility Lead
 
-**Sprint tasks owned:** S1-08, S1-09, S2-03, S3-04.
+**Role definition:** Owned citizen and responder frontend interfaces, cross-portal unified navigation, WCAG keyboard and mobile accessibility compliance, payment failure user states, frontend dependency audits, and UI/UX Figma design documentation.
 
-- **Database design (29 Sep):**
-  - BCNF-normalised schema and versioned migrations with a runner.
-  - FR coverage checks; schema reduced to 20 core tables.
-  - CI schema validation and audit-chain test.
-- **UI foundation:** shared API and session utilities, whitish theme, unified navigation, simplified map controls.
-- **Public site:**
-  - Gujarat-locked public map with district filter and legend; mobile overlap fixes.
-  - About and How-to pages.
-  - Safety guidance with NDMA and GSDMA sources; removal of earthquake reports.
-- **Dispatcher UI:**
-  - Team-requests queue.
-  - AI suggestions labelled "not verified".
-  - Resolution prompt after field completion.
-  - Duplicate score and explanation.
-  - Secondary capability matches.
-  - AI-versus-human analytics chart (S3-06); advisory photo-analysis control (S3-08).
-- **Auth UX:** sign-in and sign-up redesign for stressed and mobile users; trilingual language switcher; removal of localStorage tokens.
-- **Security:** fixed all three open CodeQL alerts (XSS, clear-text logging, ReDoS); token checks tolerate a few seconds of clock difference.
-- **Testing (Buffer 3):**
-  - Mutation testing of 15 business-critical backend modules with `mutmut` (3,787 mutants; score raised from 64.2% to 84.7%), with targeted tests that kill surviving mutants and the `scripts/mutation_test.sh` runner.
-  - Static testing report and stricter CI lint rules (likely-bug, async, datetime and pylint-error checks).
-- **Robustness (Buffer 3):** blocking database work moved off async handlers into a worker thread; a failed best-effort statement no longer breaks the caller's transaction; plain-text output of the audit verification.
-- **Testing reports (Buffer 3, PRs #221, #223):** unit and white-box, system and black-box, GUI and non-functional testing reports with unit coverage suites; k6 load-testing harness (smoke, load, stress, spike, soak) and performance report.
-- **Performance (Buffer 3):** bounded `limit` on the public incidents endpoint (default 200); read-only connection for shelters.
-- **Frontend robustness:** error, not-found and loading boundaries; non-interactive CLI provisioning.
-- **Docs:** dispatcher and public site guide; index of the testing reports in the submission README *(submission branch)*.
+- **Citizen & Field Responder Frontends:**
+  - Built the initial citizen dashboard, Leaflet CSS import and dependency locks, map styling, citizen auth proxy, report submission workflow, `/my-reports` timeline, and direct navbar links; cleaned duplicate guest-mode navbar markup and Python lint/type issues.
+  - Implemented field responder live polling views, public alert map overlays, citizen information-reply flows (persisting confirmation across reloads), and clear `"Server unreachable"` connectivity UI replacing misleading offline prompts.
+- **Cross-Portal Shared Navigation (`UnifiedSiteHeader`):**
+  - Built and standardised the unified **`UnifiedSiteHeader`** navigation bar with consistent container widths, subtitles, TypeScript session role flags, and responsive mobile drawers across citizen, public informational (`/about`, `/how-to`, `/safety`), donation, and authentication pages.
+- **Accessibility, Payment UX & Package Security:**
+  - Executed mobile responsiveness, visible keyboard focus indicators, and contrast compliance fixes across citizen and field portals; designed dedicated UI states for declined, abandoned, and timed-out donation flows.
+  - Built automated Playwright E2E suites verifying **keyboard-only citizen flows** alongside navigation consistency and mobile drawer behavior.
+  - Resolved frontend npm security audit vulnerabilities (`eslint-config-next` and transitive dependency overrides) keeping security checks clean.
+- **Operations Guides & UI/UX Specifications:**
+  - Authored the Citizen and Field Operations Guide with accessibility verification steps, and documented the final Figma UI/UX design specifications for submission.
 
-### 2.7 Dhruv
+### 2.6 Tanishq — Database Architect, Public/Dispatcher UI, Security & Performance QA Lead
 
-**Sprint tasks owned:** S1-17, S2-14, S3-01, S3-17.
+**Role definition:** Owned relational/PostGIS database schema design, the Gujarat public portal and dispatcher UI, trilingual citizen auth/dashboard polish, security/async concurrency fixes, mutation testing, and isolated/live NFR performance verification.
 
-- **Test harness (Oct):**
-  - Core-loop smoke test.
-  - Seed reset with a safety guard; Makefile targets.
-  - Auto-tagged DB fixtures and the CI ran-and-skipped guard.
-- **Sprint 2 test hardening:**
-  - DB-backed tests for the field router, signals and promotion, donations and payment webhook.
-  - AI triage gate tests.
-  - Smoke test extended to the field and donation flows.
-  - Staging smoke and webhook report; Sprint 2 gate report.
-- **Sprint 3:**
-  - Automated cyclone scenario runner.
-  - Fix for the backend suite hanging without a test database (D-14).
-  - Defect list and refreshed demo script.
-- **Docs:**
-  - Testing guide, Day-3 demo checklist, staging verification report.
-  - Architecture class and sequence diagrams (`docs/architecture/class-diagram.md`, `sequence-diagram.md`), merged with PR #196 on 21 Nov.
-- **Not merged into `main`:** admin account and security management (`dhruv/feature/admin-account-security`).
+- **Relational & Spatial Database Architecture:**
+  - Designed the BCNF-normalised PostgreSQL + PostGIS schema, versioned SQL migration runner, Docker auto-initialization, FR schema coverage checks, core table consolidation, automated DDL/trigger CI validation, and audit-chain tests.
+  - Authored the database/seed cleanup removing all legacy out-of-scope earthquake records and aligned schema diagrams accordingly.
+- **Public Map, Dispatcher UI & Multilingual UX:**
+  - Simplified home map controls, built shared frontend session/API utilities, modernised the portal into a unified light theme, added error/loading/not-found UI boundaries, smooth `0.2s` page transitions without unmount flashes, and removed legacy `localStorage` tokens.
+  - Built the Gujarat-locked Public Map (district filters, legends, responsive flex mobile controls eliminating overlaps), `/about`, `/how-to`, and verified NDMA/GSDMA `/safety` guidance pages.
+  - Delivered the live-data Dispatcher Console featuring AI-vs-human decision analytics charts, explicit `"not verified"` AI labels, duplicate score explanations, secondary team capability matches, backup request queues, resolution prompts, and photo-analysis controls; fixed sign-in link flashing, navbar button stabilisation, and `DispatchModal` hook lint errors.
+  - Redesigned sign-in/sign-up UIs for stressed/mobile users and completed full English/Hindi/Gujarati citizen dashboard, helpline, and map summary translations backed by Playwright regression checks.
+- **Security, Async Concurrency & Reliability Hardening:**
+  - Fixed all three open CodeQL alerts (DOM/stored XSS, CLI clear-text MFA logging taint, ReDoS), tolerated 5-second JWT clock skew, built non-interactive CLI provisioning with TTY mock tests, formatted plain-text audit output, and patched container BusyBox vulnerabilities.
+  - Offloaded blocking OAuth/webhook DB work onto worker threads, wrapped secondary side-writes inside nested savepoints, bounded public incident reads to `200` rows by default, and switched shelter reads to autocommit read-only mode.
+- **Mutation, Static, k6 & Live JMeter NFR Engineering:**
+  - Executed **`mutmut`** mutation testing across `15` critical backend modules (`3,787` mutants, lifting kill score **`64.2% → 84.7%`**) and enabled strict bug/async/datetime CI linting rules.
+  - Engineered the 5-profile Dockerized **k6** suite (cutting 300-user spike `p95` latency by **95.3%** from `423.6 ms` to `20.1 ms`), ran the live staging **Apache JMeter 5.6.3** verification suite (`9,371` HTTP samples across Smoke, Load, Stress, Spike, 15-min Endurance & Volume), and authored unit, system, static, GUI, and NFR testing reports.
 
-### 2.8 Rudra
+### 2.7 Dhruv — Quality Assurance Lead, Test Harness & Scenario Automation Engineer
 
-**Sprint tasks owned:** S1-13, S1-15, S2-09, S3-09, S3-10.
+**Role definition:** Owned QA automation infrastructure, database seeding and reset tooling, automated smoke and hazard scenario runners, DB-backed integration test suites, staging release gates, defect tracking, and UML class/sequence diagrams.
 
-- **Ingestion:**
-  - Hazard ingestion and dispatch monitoring.
-  - CAP handling of multiple information areas.
-  - Reuse of pre-labels for unchanged signals.
-  - Live social-signal pipeline; connection of live signals to the disaster classifier.
-- **AI:** English crisis text analysis v1 (`/analyze-text`), with a Bandit-clean implementation.
-- **Security hardening (PR #204, Buffer 3):** adversarial signal set and sanitisation, including stripping invisible characters before tag and link filters; container security package updates; review findings F-7 and F-8 recorded.
-- **AI (Buffer 3, PR #222):** help-need tags in five languages at `/analyze-needs`, stored on GNEWS and BLUESKY signals, with a Gujarat check set and evaluation; negated, submerged and flood-water posts no longer raise tags; read-only fusion-v2 Report classification card for dispatchers.
-- **Tests:** CAP regression fixtures.
+- **QA Infrastructure & Guarded Database Tooling:**
+  - Built the core-loop end-to-end smoke verification suite extending across citizen reporting, DM dispatch, field operations, and donations.
+  - Built guarded database wipe and dynamic seed-reset utilities safely skipping user rows referenced by immutable append-only audit logs, fixing dictionary-row indexing and PostgreSQL reset syntax issues.
+  - Added auto-tagged database pytest fixtures, split CI test telemetry, enforced ran-and-skipped CI guards preventing false green runs, and fixed backend test suite hangs when no database is reachable.
+- **Integration Testing & Automated Scenario Execution:**
+  - Built database-backed integration test suites validating the field responder router, external signal ingestion & incident promotion, donation orders & signed payment webhooks, and advisory AI triage gates.
+  - Delivered the automated **cyclone end-to-end scenario runner**, removed obsolete working notes, and maintained clean seed assertions across test suites.
+- **Defect Curation, Gate Reports & UML Architecture:**
+  - Maintained the central Defect List, refreshed demonstration scripts, and authored staging verification, cold-start polling, Day-3 demo checklists, testing guides, and release readiness gate reports.
+  - Designed the architecture-level **class diagrams** and **sequence diagrams** modeling domain entities and cross-portal protocol flows.
+- **Extended Admin Prototyping:**
+  - Built additional administrator account and security management capabilities on an independent feature branch outside production.
 
-### 2.9 Neeti
+### 2.8 Rudra — Hazard Ingestion, Crisis NLP & Container Security
 
-**Sprint tasks owned:** S1-10, S1-12, S2-05, S2-06, S3-05, S3-07.
+**Role definition:** Contributed to hazard-feed ingestion, social-signal processing, multilingual help-need classification, text sanitisation, and Docker security hardening.
 
-- **AI:**
-  - Text dataset and baseline evaluation tools (S1-10, S1-12).
-  - Trained scenario model support in `/triage` when one is configured (S2-06).
-  - Class-balanced weights and aggregate multilabel metrics for the English model.
-  - Triage rules, model card and evaluation report.
-- **Signals:** dispatcher related-signal matching; ingestion geometry fix and staging evidence.
-- **Security and sessions:**
-  - Rotating refresh tokens with idle, absolute and session-count limits.
-  - Hardened staff Google sign-in and authenticator QR codes.
-  - Shared staff workspace with wrong-role redirects and fewer database round trips per request.
-  - Fix for a CodeQL DOM-XSS alert; a slow backend no longer signs users out on reload.
-- **Documentation:**
-  - Reorganised `docs/` into purpose folders and moved the AI docs.
-  - Moved the English text model into `models/text_model`.
-  - **The final submission documentation set** (`docs/submission`: SRS v2 parts A and B, use cases, backlog v6, sprint details, system and object design, UML 2.5.1 diagrams, planning report v2), updated for the Buffer 3 features *(submission branch)*.
-  - The reformatted sprint plan PDF; the documentation review and formatting pass; corrected architecture, AI metrics and agent rules *(submission branch)*.
-  - The LaTeX (Beamer) presentation *(submission branch)*.
-- **Testing and deployment (Buffer 3, submission branch):**
-  - Nine backend test suites that raised branch coverage from 79.8% to 89.2%, and test isolation from local service settings.
-  - Rewritten unit, GUI, system and non-functional testing reports with measured results; defects D-19 to D-29 recorded.
-  - Classifier variables declared for both backends; health check follows `PORT`.
+- **CAP & Hazard Signal Ingestion:**
+  - Implemented NDMA SACHET CAP XML ingestion and dispatch monitoring, including support for multiple information areas within a single CAP alert.
+  - Added reuse of previously generated labels for unchanged incoming signals to prevent unnecessary reprocessing, alongside regression test fixtures for CAP ingestion.
+- **Social-Signal Ingestion:**
+  - Implemented configurable Bluesky and RSS ingestion with source timestamps, provenance tracking, duplicate-safe storage, and dispatcher review/deletion workflows.
+  - Connected Bluesky and Google News signals to the configured multilingual disaster classification pipeline and prepared feed configuration for staging environments.
+- **English Crisis Text Analysis:**
+  - Implemented an optional BERTweet-based `/analyze-text` endpoint (Bandit security-clean) and its training/evaluation workflow for classifying humanitarian information categories, kept separate from the disaster-scenario classifier and optionally contributing English help-need predictions through `/analyze-needs` when configured.
+- **Multilingual Help-Need Classification & Dispatcher Classification Interface:**
+  - Implemented advisory help-need tagging across five language variants (**English, Hindi, Gujarati, Romanised Hindi, and Romanised Gujarati**) with optional classification persistence on eligible Google News and Bluesky signals.
+  - Evaluated precision on held-out events and Gujarat check sets (`0.79` blind micro-F1), added documentation, and verified false-positive protections covering negation, submerged contexts, rain, and flood-water mentions.
+  - Implemented a read-only classification inspection API and integrated a classification-history card into the Disaster Management console allowing dispatchers to review report classification outputs without modifying incident records.
+- **Adversarial Input Sanitisation & Container Security:**
+  - Developed adversarial input test cases and hardened text sanitisation against encoded markup and invisible Unicode control characters—stripping invisible characters prior to hashtag and URL filtering—while recording formal security review findings.
+  - Updated Docker container security configurations to resolve vulnerability findings in `zlib`, Kerberos packages, and base OS security upgrade policies.
 
-### 2.10 Dhruvil
+### 2.9 Neeti — AI Evaluation, Session Security, Signal Clustering & Docs Architect
 
-**Sprint tasks owned:** S1-14, S2-07, S3-08.
+**Role definition:** Built crisis text baselines, class-balancing, and evaluation (alongside English text model packaging), and owned rotating refresh-token session architecture, advisory multi-alarm signal clustering *(feature branch)*, major backend branch coverage expansion (`89.2%`), repository documentation restructuring, and the final IT314 submission & slide suite.
 
-- **Image classifier:** ConvNeXt-Tiny training, evaluation notebook and FastAPI service (Oct).
-- **Multilingual text classifier:**
-  - IndicBERT training and ONNX INT8 export.
-  - MuRIL comparison, with its Bandit and ruff fixes.
-  - Hosted services and model documentation (`models.md`).
-  - Merged into `main` with PR #186 on 20 Nov.
-  - Live endpoints of both hosted models; dataset origins and the MuRIL model link documented (Buffer 3).
-- **Fusion-v2 report classification (Buffer 3):** delivered in three phases:
-  - foundations: migration 20 `incident_classifications`, label mapping and fusion;
-  - classifier clients, worker and stale-job sweep;
-  - triggers on submit, photo and reply; the sweep endpoint; the `classify-pending` CLI; the `classification-sweep.yml` workflow.
-  - Configuration documented; classification failures kept out of citizen submissions.
+- **AI Triage Evaluation & Signal Clustering:**
+  - Built crisis text datasets and baseline evaluation tools, wired configurable trained scenario models into triage workflows, implemented class-balanced category weights and aggregate multilabel metrics, verified staging ingestion geometry casts, and built initial dispatcher related-signal matching.
+  - Designed and built an **intelligent multi-alarm signal clustering** subsystem supporting advisory (human-in-the-loop) spatiotemporal clustering with dispatcher merge and ignore controls.
+- **Session Security & Frontend Vulnerability Fixes:**
+  - Engineered **rotating refresh-token session management** enforcing per-role idle timeouts, absolute session lifetimes, and active device limits; hardened staff Google OAuth verification, authenticator QR codes, and unified staff workspace role redirects with fewer database round trips; fixed slow-backend reload logouts; and resolved DOM-XSS vulnerabilities in advisory photo previews.
+- **Backend Coverage, Repository Architecture & Final Submission Suite:**
+  - Authored **nine comprehensive backend test suites** isolating tests from local configuration and lifting backend branch coverage from **`79.8%` to `89.2%`** (`96.0%` statement coverage).
+  - Reorganised repository documentation into purpose-oriented folders, modularised English NLP loader packaging, configured cloud classifier environment variables and `PORT`-aware health checks, fixed cancelled CD job reporting, consolidated redundant memos, fixed cross-document references, rewrote QA test reports, regenerated sprint plans, verified team-wide contributions against git history, and authored the formal IT314 submission suite (`SRS v2`, `Use Cases`, `Backlog v6`, `System/Object Design`, `PlantUML` diagrams, and LaTeX Beamer slides).
 
-## 3. Work on branches not merged into `main`
+### 2.10 Dhruvil — Computer Vision, Multilingual ML Models & Fusion-v2 Engineer
 
-This work is not counted in section 2.
+**Role definition:** Owned training, quantization, evaluation, and cloud deployment of the computer vision (`ConvNeXt-Tiny`) and multilingual NLP (`IndicBERT`, `MuRIL`) classifiers, plus architecture and implementation of the asynchronous multimodal **`fusion-v2`** report classification pipeline.
 
-| Branch | Author | Content |
+- **Computer Vision & Multilingual NLP Classifiers:**
+  - Reproduced, trained, and evaluated the **ConvNeXt-Tiny** seven-class disaster image classifier (`0.839` test accuracy, `0.815` macro-F1) packaged as a standalone inference microservice.
+  - Trained the **IndicBERT** multilingual crisis text classifier, exported quantized **ONNX INT8** weights for efficient CPU inference, conducted comparative **MuRIL** evaluations (fixing lint and static security warnings), organised standalone deployable model packages cleanly, documented dataset provenance, and configured live deployed cloud inference endpoints cleanly across backend clients.
+- **Asynchronous Multimodal `fusion-v2` Classification Pipeline:**
+  - **Phase 1 (Foundations):** Designed versioned persistent report-classification schemas, weighted image + text probability fusion formulas, label mappings, human-review rules, and comprehensive unit test verification.
+  - **Phase 2 (Workers & Clients):** Built validated text and image model HTTP clients, SHA-256 input deduplication queues with concurrency-safe versioning, an asynchronous polling worker using PostgreSQL `SKIP LOCKED` with exponential backoff (`30s`, `2m`, `10m`), graceful fallback handling, audit logging, and stale-job recovery sweeps.
+  - **Phase 3 (Triggers, Backfill & Resilience):** Connected automatic classification queueing onto citizen report submit, photo upload, and reply events; built automated scheduled sweep workflows and CLI classification backfills; isolated model cold-start timeouts and service outages so citizen submissions never fail; and added capped startup/sweep backfilling for previously unclassified incidents.
+
+---
+
+## 3. Signatures
+
+| Student ID | Member | Signature |
 |---|---|---|
-| `dhruv/feature/admin-account-security` | Dhruv | Admin account and security management (the merged administration console covers the same functions) |
-| `dhruvil/feature/disaster-classifier` | Dhruvil | API server test |
-| `chore/render-ml-model-urls` | Siddh | IndicBERT choosing the `/triage` scenario; model URLs on Render (will not be merged) |
-| `siddh/cicd` | Siddh | Stop building the frontend image (kept unmerged on purpose) |
-| `siddh/documentation-bugs`, `docs/readme-and-setup` | Siddh | README and CONTRIBUTING rewrites, superseded by the version on `main` |
-| `zalak/changelog` | Zalak | Project changelog and automatic semantic versioning on every merge to `main` (`release.yml`, `scripts/next_version.py`) |
-| `zalak/dedupe-csv-export` | Zalak | Shared CSV helper for the staff export |
-
-The branches `tanishq/mutation-testing` and `tanishq/testing-phase` show as not merged only because their commits were applied to `main` as rebased copies; that work is counted in section 2.6.
-
-## 4. Signatures
-
-| Member | Signature | Date |
-|---|---|---|
-| Siddh (leader) | | |
-| Zalak | | |
-| Nisarg | | |
-| Shlok | | |
-| Janvi | | |
-| Tanishq | | |
-| Dhruv | | |
-| Rudra | | |
-| Neeti | | |
-| Dhruvil | | |
+| 202401473 | Siddh *(Leader)* | |
+| TBD | Zalak | |
+| TBD | Nisarg | |
+| TBD | Shlok | |
+| TBD | Janvi | |
+| TBD | Tanishq | |
+| 202401433 | Dhruv | |
+| TBD | Rudra | |
+| 202401423 | Neeti | |
+| TBD | Dhruvil | |

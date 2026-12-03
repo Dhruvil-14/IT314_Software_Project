@@ -1,8 +1,14 @@
-# Unit & White-Box Testing Report
+# ResQ: Unit & White-Box Testing Report
 
-Unit and white-box testing checks individual functions, services and route handlers, either in isolation (with their external dependencies replaced) or against a real PostgreSQL 16 + PostGIS test database. The tests are designed from the code itself: each error branch, fallback and guard is identified in the source and then exercised by a test with an explicit assertion.
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 13 · Unit & White-Box Testing Report (PyTest Coverage & State-Machine Path Verification) |
+| **Release** | v1.0.0 |
 
-All figures in this report were measured on **30 November 2026** on the `docs/final-documentation` branch (which contains `main` up to PR #223).
+Unit and white-box testing verifies individual functions, domain services, and route handlers either in isolation (with external dependencies replaced by test doubles) or against a PostgreSQL 16 + PostGIS test database. Test cases are derived systematically from source code structure: every conditional guard, fallback, and exception branch is exercised with explicit assertions.
 
 ---
 
@@ -32,7 +38,7 @@ Before the coverage work in this phase, the same backend suite had 2,223 tests w
 | **Path testing on state machines** | The allowed and refused transitions of the incident and dispatch state machines are walked end to end (section 5) | `SUBMITTED → VERIFIED → DISPATCHED → RESOLVED → CLOSED` and the refusal of any move out of a final state |
 | **Isolation by test doubles** | External HTTP (classifiers, SACHET, Google Maps, Nominatim, SMTP) is replaced with `httpx.MockTransport` or `monkeypatch`, so retries, timeouts, 304 responses and malformed answers can be forced | `test_classification_clients_branches.py` feeds the client every malformed answer shape |
 | **Database-backed tests** | Real PostgreSQL + PostGIS for row locks (`SELECT ... FOR UPDATE`), advisory locks, triggers that keep the audit log immutable, spatial queries and RBAC | `test_dispatch.py` sends four concurrent allocations: one `201`, three `409` |
-| **Mutation feedback** | Surviving mutants pointed at weak assertions, which were then strengthened | [mutation-testing.md](mutation-testing.md) |
+| **Mutation feedback** | Surviving mutants pointed at weak assertions, which were then strengthened | **Document 16: Mutation Testing Report** |
 
 Every test asserts an observable result: the status code and the error code of the standard error format, the database row, the audit entry, or the returned value. Each refused request also checks that nothing changed.
 
@@ -70,7 +76,7 @@ Of the 2,432 backend tests, **987 need PostGIS** and **1,445 do not**: with the 
 
 ## 4. Coverage added in this phase
 
-### 4.1 Earlier additions (PR #223)
+### 4.1 Phase 1 statement-coverage additions
 
 | Module | Before | After (statements) | White-box paths covered | Test file |
 |---|---|---|---|---|
@@ -82,7 +88,7 @@ Of the 2,432 backend tests, **987 need PostGIS** and **1,445 do not**: with the 
 | `app/services/email.py` | 68% | **100%** | SMTP SSL (465), STARTTLS with login (587), HTML part, transport failure returns `False` | `test_email_smtp.py` |
 | `app/errors.py` | 80% | **100%** | `ConfigError` (503), `psycopg.Error` (503), unhandled exception (500) | `test_error_handlers.py` |
 
-### 4.2 Branch-coverage work (30 November)
+### 4.2 Final branch-coverage expansion
 
 The modules with the most missed branches were tested from their uncovered lines. Branch figures are covered / total.
 
@@ -126,7 +132,7 @@ coverage.py measures statements and branches; it does not measure paths. For the
 | Acknowledgement when not `REQUESTED`, and any move out of a final state, refused | `test_dispatch_transitions.py`; the transition table itself in `test_units.py` |
 | Another team cannot see or act on the dispatch | `test_scenario_dispatch_field_flow.py` |
 
-Every transition writes an audit row in the same transaction; `test_state_change_audit.py` checks that, and the full run ended with the audit chain intact (see [non-functional-testing.md](non-functional-testing.md)).
+Every transition writes an audit row in the same transaction; `test_state_change_audit.py` checks that, and the full run ended with the audit chain intact (detailed in **Document 17: Non-Functional Testing Report**).
 
 ---
 
@@ -146,7 +152,7 @@ The AI service's few uncovered lines are the real calls to external LLM provider
 
 ## 7. Defects found by these tests
 
-Writing tests from the code exposed defects that are recorded in [defect-list.md](defect-list.md) and were not changed in code, because each changes behaviour that the owners should review:
+Writing tests from the code exposed defects recorded in the central QA Defect List and left untouched in the codebase pending owner sign-off:
 
 | ID | Severity | Finding |
 |---|---|---|
@@ -172,4 +178,4 @@ cd ../ai-workers
 python -m pytest tests -q --cov=service --cov=triage_service --cov=rules --cov-branch
 ```
 
-See [testing.md](testing.md) for the fixtures, the CI guard (`REQUIRE_DB_TESTS=1`) and the seed reset.
+Refer to the **Test Suite Reference** for fixture architecture, CI skipped-test guards (`REQUIRE_DB_TESTS=1`), and guarded seed-reset commands.

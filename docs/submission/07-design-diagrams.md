@@ -1,20 +1,27 @@
-# ResQ: Design Document (UML Diagrams)
+# ResQ: Design Document (UML 2.5.1 Diagrams)
 
-Group 30. This document shows every UML diagram of the submission, explains the notation used, and gives a short reading guide for each. Every image is rendered from the PlantUML file of the same name in [`diagrams/`](diagrams/).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 07 · UML 2.5.1 Design Diagrams & Notation Standards |
+| **Release** | v1.0.0 |
+
+This document compiles every structural and behavioural UML diagram of the ResQ `v1.0.0` submission, defines the applied UML 2.5.1 notation standards, summarises refinements made from initial diagram drafts, and provides a reading guide per diagram.
 
 ## 1. Diagram index
 
-| Type | Diagram | Source |
+| Type | Diagram Scope | Reference |
 |---|---|---|
-| Use case | [§4.1](#41-use-case-diagram) | `use-case.puml` |
-| Component and deployment | [§4.2](#42-component-and-deployment-diagrams) | `component.puml`, `deployment.puml` |
-| Package | [§4.3](#43-class-diagrams) | `object-packages.puml` |
-| Class, per sprint (S0–S3) | [§4.3](#43-class-diagrams) | `sprintN-class.puml` |
-| Sequence, per sprint (S0–S3) | [§4.4](#44-sequence-diagrams) | `sprintN-sequence.puml` |
-| Activity (incident response, ingestion run) | [§4.5](#45-activity-diagrams) | `activity-*.puml` |
-| State machine (incident, dispatch, donation, signal and others, classification job) | [§4.6](#46-state-machines) | `state-*.puml` |
-| Architecture detail (Mermaid) | [Class diagrams](../architecture/class-diagram.md) (entities, services, AI workers), [sequence diagrams](../architecture/sequence-diagram.md) (ingestion and triage, dispatch and field lifecycle, authentication, incident notes), [activity diagrams](../architecture/activity-diagram.md) (incident lifecycle & ingestion, authentication & MFA), and [state diagrams](../architecture/state-diagram.md) (incident, dispatch, signal & AI triage, classification job, donation, safety content & team request) | `docs/architecture/*.md` |
-| Entity–relationship | [er-diagram.md](../architecture/er-diagram.md): generated from the migrations; 36 tables, 58 foreign keys | `scripts/generate_er_diagram.py` |
+| Use case | Actor–system interactions across 4 roles & external systems | Section 4.1 |
+| Component & deployment | Logical service interfaces and cloud runtime topology | Section 4.2 |
+| Package architecture | Layered dependency boundaries (`app.*` & Next.js BFF) | Section 4.3 |
+| Class diagrams (per sprint) | Incremental domain/service evolution across Sprints 0–3 | Section 4.3 |
+| Sequence diagrams (per sprint) | Key end-to-end protocols across Sprints 0–3 | Section 4.4 |
+| Activity diagrams | Incident response swimlanes & external ingestion workflow | Section 4.5 |
+| State machines | Incident, dispatch, donation, signal/content & classification lifecycles | Section 4.6 |
+| Supplemental architecture views | Entity-relationship (`36` tables, `58` foreign keys) and module-level behavioral views | Architecture Specification |
 
 ## 2. Notation and conventions
 
@@ -86,7 +93,7 @@ The per-sprint class diagrams show only the classes that sprint introduced or ch
 - **Sprint 2:** dispatch, field teams, recommendations, AI integration and ingestion.
 - **Sprint 3:** hardened payments, sessions, administration, shelters and notes.
 
-Operation names are written in UML camelCase. They map one-to-one to the Python functions in [06-object-design.md](06-object-design.md); for example, `lockIncident` is `lock_incident`.
+Operation names are written in UML camelCase. They map one-to-one to the Python functions detailed in **Document 06: Object Design Specification**; for example, `lockIncident` corresponds to `lock_incident`.
 
 ![Backend layering](diagrams/png/object-packages.png)
 
@@ -172,6 +179,6 @@ Operation names are written in UML camelCase. They map one-to-one to the Python 
 
 - **Classification job (fusion-v2).** One version per report event. Jobs are retried after 30 s, 2 min and 10 min and recovered by the sweep; the result is stored, never applied to the incident.
 
-## 5. Sources
+## 5. Modelling toolchain
 
-The shared style `_style.iuml` uses PlantUML's built-in Smetana layout. The Mermaid diagrams in `docs/architecture` are rendered in place on GitHub.
+All UML diagrams in this document adhere strictly to OMG **UML 2.5.1** standards (`strictuml` profile) rendered with deterministic Smetana layout for visual consistency across submission PDFs.

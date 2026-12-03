@@ -1,6 +1,14 @@
-# ResQ: System Design (combined for Sprints 0–3)
+# ResQ: System Design (Combined for Sprints 0–3)
 
-Group 30. This document describes the design of the whole system as released (v1.0), combining what each sprint built. The class and sequence diagrams for each sprint are in [04-sprint-details.md](04-sprint-details.md); the object-level design is in [06-object-design.md](06-object-design.md). The detailed references stay in `docs/architecture/`: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md), [api_contracts.md](../architecture/api_contracts.md), [er-diagram.md](../architecture/er-diagram.md) and [env-variables.md](../architecture/env-variables.md).
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 05 · Combined System Design Specification (v1.0.0 Architecture) |
+| **Release** | v1.0.0 |
+
+This document specifies the end-to-end architecture of ResQ as delivered in `v1.0.0`, consolidating all components across Sprints 0–3. Per-sprint class and sequence views appear in **Document 04: Sprint Details**, object-level design and OCL-style interface contracts appear in **Document 06: Object Design**, and UML diagram conventions appear in **Document 07: Design Document**.
 
 ## 1. Design goals
 
@@ -29,7 +37,7 @@ Separately deployed helper services: the AI triage service (`ai-workers`, FastAP
 
 ![Component diagram](diagrams/png/component.png)
 
-Source: [diagrams/component.puml](diagrams/component.puml)
+*Figure 1: Logical Component Architecture.*
 
 ## 3. Subsystem decomposition
 
@@ -71,7 +79,7 @@ A final job fails the run if any expected deployment was skipped. A release or r
 
 ## 5. Persistent data management
 
-- **Database:** one PostgreSQL 16 database with PostGIS. It has **36 tables and 58 foreign keys**; the generated ER diagram is in [er-diagram.md](../architecture/er-diagram.md). The main groups:
+- **Database:** one PostgreSQL 16 database with PostGIS (`36` tables and `58` foreign keys, defined across the database schema). The main table groups are:
   - identity (`roles`, `users`, `user_auth`, `staff_permissions`, `refresh_tokens`, `field_team_members`);
   - incidents (`incidents`, `incident_status_history`, `evidence_files`, `evidence_blobs`, `incident_notes`, `ai_recommendations`, `incident_classifications`);
   - operations (`resources`, `dispatch_orders`, `resource_assignments`, `dispatch_progress`, `team_requests`, `agencies`, `agency_messages`, `shelters`);
@@ -98,7 +106,7 @@ A final job fails the run if any expected deployment was skipped. A release or r
 | Authorisation | The principal (role, status, lock, `token_version`, permissions) is loaded from the database on **every** request in one statement and never cached. Router dependencies are `require_citizen`, `require_dm`, `require_permission(p)`, `require_field` and `require_admin`. Administrators have no operational access. |
 | Route protection | Three layers: `proxy.ts` (no cookie → `/login`), a workspace layout that checks the role, and the backend check on every call. |
 | Input safety | Pydantic validation; uploads checked by their bytes with metadata removed; ingested text sanitised; no HTML rendering of user text; per-endpoint rate limits. |
-| Secrets | Held only in the Render, Vercel and GitHub consoles. The repository lists only names ([env-variables.md](../architecture/env-variables.md)). |
+| Secrets | Managed strictly outside version control inside hosting environment vaults (`Render`, `Vercel`, `GitHub` secrets). Only configuration key names are documented. |
 | Audit | `audit.record()` in the same transaction as the change. `POST /admin/audit/verify` and `python -m app.cli verify-audit` re-compute the chain. |
 
 ## 7. Global control flow
@@ -138,11 +146,11 @@ A final job fails the run if any expected deployment was skipped. A release or r
 
 ![State machine: classification job](diagrams/png/state-classification.png)
 
-The state machines are explained in [07-design-diagrams.md §4.6](07-design-diagrams.md#46-state-machines).
+The state machines are explained in **Document 07: Design Document (Section 4.6)**.
 
 ## 10. API overview
 
-All routes sit under `/api/v1`, and every error has the form `{"error": {"code", "message", "details"}}`. The full contract is in [api_contracts.md](../architecture/api_contracts.md).
+All routes sit under `/api/v1`, and every error returns the uniform envelope `{"error": {"code", "message", "details"}}` (standardized across the REST API Contracts Specification).
 
 | Group | Prefix | Examples |
 |---|---|---|

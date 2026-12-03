@@ -1,10 +1,18 @@
 # ResQ: Detailed Requirement Specifications (SRS v2, Part B)
 
-Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.md). Part A lists every requirement with its status. Part B gives the **full specification of each requirement**: for each functional requirement the description, input, internal processing, expected output, application reaction, success and failure; for each non-functional requirement the explanation, importance and how it is tested.
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 01b · Detailed Requirement Specifications (Companion to Document 01: SRS v2, Part A) |
+| **Release** | v1.0.0 |
 
-**Source.** The specifications of the 49 original FRs and 47 NFRs are taken from the mid-evaluation *Final SRS (Revised)* of 29 Sep 2026 (the original PDF stays in git history at `b12ef62^:documents/FR_NFR_API_routes.pdf`). They are unchanged except for typography. Each one now ends with its **v2 status** and, where the built system differs from the original wording, a **v2 note**. Where a note and the original text disagree, the note is correct for v1.0. The 20 FRs added after mid-evaluation are specified in the same format in section 4.
+This document forms **Part B** of the Software Requirements Specification (complementing **Document 01: SRS v2, Part A**, which records scope changes and requirement statuses). It provides the **full operational specification of every functional and non-functional requirement**: inputs, internal processing, expected outputs, application reactions, success/failure conditions, and verification criteria.
 
-**Global change.** The original text assumes exactly three roles. v1.0 has four: a Field Responder role (`FIELD_TEAM`) was added, and staff accounts can also be invited by a Disaster Management supervisor. See Part A §2.
+**Baseline & Revision Policy.** Specifications for the 49 original FRs and 47 NFRs preserve the mid-evaluation *Final SRS (Revised)*. Each entry appends its **v2 status** and, where the delivered system evolved beyond mid-evaluation wording, a **v2 note** reflecting `v1.0.0`. The 20 functional requirements introduced after mid-evaluation are fully specified in Section 4.
+
+**Role Model Update.** Whereas the initial baseline assumed three user roles, `v1.0.0` implements **four roles** by adding **Field Responder (`FIELD_TEAM`)**, alongside staff invitation onboarding by Disaster Management supervisors (detailed in **Document 01, Section 2**).
 
 ## 1. Citizen (Normal User) functional requirements
 
@@ -287,7 +295,7 @@ Group 30. This is Part B of [01-requirements-srs-v2.md](01-requirements-srs-v2.m
 | Success | Human final decision recorded |
 | Failure | Low confidence; missing data; model outage or unsafe output |
 | **v2 status** | Done (rules baseline) (sprint S1–S2) |
-| **v2 note** | `ai-workers /triage` behind `ai_provider` guardrails. A trained model is not deployed ([final-report.md §8](../project/final-report.md#8-ingestion-signals-and-ai)) |
+| **v2 note** | AI triage endpoint (`/triage`) protected by PII-scrubbing and guardrail rules; rules baseline operates in production while the 3-scenario text dataset remains unfrozen. |
 
 ### DM-FR-06: Prioritisation
 

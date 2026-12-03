@@ -1,6 +1,14 @@
-# GUI & End-to-End Browser Testing Report
+# ResQ: GUI & End-to-End Browser Testing Report
 
-GUI testing checks the rendered Next.js 16 frontend in a real headless Chromium browser with **Playwright**. It covers what a user sees and does: interactive flows, keyboard-only operation, responsive layout, safe rendering of external text on the map, language persistence, and requests that go through the frontend's own server (the BFF) rather than straight to the backend.
+| Field | Detail |
+|---|---|
+| **Project** | ResQ — Disaster Response Coordination Hub (DRCH) for Gujarat |
+| **Course / Institution** | IT314 Software Engineering · DA-IICT (Autumn 2026–27) |
+| **Group / Instructor** | Group 30 (Leader: Siddh Shah) · Instructor: Prof. Saurabh Tiwari |
+| **Document** | 15 · GUI & End-to-End Browser Testing Report (Playwright Chromium UI & Scenario Suites) |
+| **Release** | v1.0.0 |
+
+GUI testing verifies the rendered Next.js 16 frontend inside headless Chromium using **Playwright**, covering interactive user flows, keyboard-only accessibility, responsive viewports, safe map text rendering, language persistence, and BFF route handling.
 
 ---
 
@@ -34,11 +42,11 @@ GUI testing checks the rendered Next.js 16 frontend in a real headless Chromium 
 | `urban-flooding.spec.ts` | 1 | Same pattern for `urban_flooding`: Mumbai 422 `OUTSIDE_GUJARAT`; citizen refused at `/dm/incidents` (403); Ahmedabad report 201, in the citizen's list, absent from the public feed | NU-FR-03, NU-FR-04 |
 | **Total** | **37** | **34 browser UI tests in 8 specs + 3 API-level scenario specs** | |
 
-The scenario specs stop at the citizen's `SUBMITTED` view. The full lifecycle (verify, dispatch, field progress, resolve, close) is tested at system level by `scripts/scenario_run.py` and `backend/tests/test_scenario_dispatch_field_flow.py` (see [system-testing.md](system-testing.md)).
+The scenario specs stop at the citizen's `SUBMITTED` view. The full lifecycle (verify, dispatch, field progress, resolve, close) is tested at system level by `scripts/scenario_run.py` and `backend/tests/test_scenario_dispatch_field_flow.py` (see **Document 14: System & Black-Box Testing Report**).
 
 ---
 
-## 3. Execution results (30 November 2026)
+## 3. Execution results
 
 The 8 UI specs were run against the production build, started the way CI starts it:
 
@@ -61,9 +69,9 @@ The 8 UI specs were run against the production build, started the way CI starts 
 | reset-password | 2 / 2 |
 | scroll-layout | 12 / 12 |
 
-The 3 scenario specs need a live backend and run in CI with it. `npm run lint` (ESLint) passed with 0 errors and 0 warnings on the same tree.
+The 3 scenario specs need a live backend and run in CI with it. `npm run lint` (ESLint) passed with 0 errors and 0 warnings on the same tree. An additional multilingual regression spec (`citizen-gujarati-dashboard.spec.ts`) verifies English, Hindi, and Gujarati `citizenI18n.ts` completeness, bringing the repository suite to 12 spec files / 38 Playwright tests.
 
-The frontend has no component-level unit test runner (no Jest or Vitest); Playwright is its only test tool. Backend behaviour behind each screen is covered by the backend suite ([unit-testing.md](unit-testing.md)).
+The frontend has no separate component unit runner (no Jest or Vitest); Playwright serves as the frontend verification tool while backend API behaviour is covered by the Python suite (**Document 13: Unit & White-Box Testing Report**).
 
 ---
 
@@ -85,6 +93,6 @@ To run only the browser UI specs, list them after `npx playwright test` (for exa
 
 ## 5. Limits
 
-- Chromium only; Firefox and WebKit are not run (NU-NFR-06 is Partial in [08-requirements-not-implemented.md](../submission/08-requirements-not-implemented.md)).
+- Chromium only; Firefox and WebKit are not run (`NU-NFR-06` is Partial in **Document 08: Requirements Not Implemented**).
 - Accessibility is checked on the main citizen flows only; there is no full WCAG audit.
 - The dispatcher, field and admin screens are covered by backend tests of their APIs, not by browser tests.

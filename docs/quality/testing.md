@@ -13,7 +13,7 @@ Comprehensive guide to executing backend unit and integration tests, configuring
 | GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md) | 37 tests in 11 specs; the 34 browser UI tests pass |
 | Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md) | 84.7% of 3,787 mutants detected on 15 critical modules (from 64.2%) |
 | Static | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint | [static-testing.md](static-testing.md) | One open defect (#208, model-service dependencies) |
-| Performance and load | k6 (smoke, load, stress, spike, soak) | [load-test.md](load-test.md) | Load (50 users): 0% errors, public p95 16.9 ms; soak (10 min): memory flat |
+| Performance and load | k6 (Docker: smoke, load, stress, spike, soak), Apache JMeter 5.6.3 (live staging: smoke, load, stress, spike, 15-min endurance, volume) | [load-test.md](load-test.md) | **k6:** Load (50 VUs): 0% err, public p95 16.9 ms; 10-min soak: memory flat. **JMeter (9,371 reqs):** 0% err in Smoke/Load/Spike/15-min Endurance/Volume; 0.067% in 30-thread Stress |
 | Other non-functional | `EXPLAIN`, `verify-audit`, security review | [non-functional-testing.md](non-functional-testing.md), [security-review.md](security-review.md) | Public-map queries use indexes; audit chain of 1,312 records intact |
 
 Defects found by testing are tracked in [defect-list.md](defect-list.md).
