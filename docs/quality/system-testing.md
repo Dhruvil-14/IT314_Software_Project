@@ -4,7 +4,7 @@ System testing validates the **complete, integrated ResQ platform** (Next.js BFF
 
 ---
 
-## 1. Execution Mechanisms
+## 1. Execution Mechanisms & Test Environment
 
 | Mechanism | Scope | Target Environment | Evidence |
 |---|---|---|---|
