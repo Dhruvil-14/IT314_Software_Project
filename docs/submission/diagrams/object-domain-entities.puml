@@ -1,0 +1,64 @@
+@startuml object-domain-entities
+!include _style.iuml
+title Entity Aggregate Overview — Core Persistent Domain Classes (§5)
+
+class User <<entity>>
+class UserAuth <<entity>>
+class StaffPermission <<entity>>
+class RefreshToken <<entity>>
+class FieldTeamMember <<entity>>
+
+class Incident <<entity>>
+class IncidentStatusHistory <<entity>>
+class EvidenceFile <<entity>>
+class EvidenceBlob <<entity>>
+class IncidentNote <<entity>>
+class AIRecommendation <<entity>>
+class IncidentClassification <<entity>>
+
+class DispatchOrder <<entity>>
+class Resource <<entity>>
+class ResourceAssignment <<entity>>
+class DispatchProgress <<entity>>
+class TeamRequest <<entity>>
+class AgencyMessage <<entity>>
+
+class DonationCampaign <<entity>>
+class Donation <<entity>>
+class PaymentWebhookEvent <<entity>>
+class AidNeed <<entity>>
+class AidContribution <<entity>>
+class SourceSignal <<entity>>
+class IngestRun <<entity>>
+class ExternalAlert <<entity>>
+class Shelter <<entity>>
+class SafetyContent <<entity>>
+class PublicUpdate <<entity>>
+class AuditLog <<entity>>
+
+User "1" *-- "1" UserAuth
+User "1" *-- "0..*" StaffPermission
+User "1" *-- "0..*" RefreshToken
+User "1" -- "0..*" FieldTeamMember
+FieldTeamMember "0..*" --> "1" Resource
+
+Incident "1" *-- "0..*" IncidentStatusHistory
+Incident "1" *-- "0..*" EvidenceFile
+EvidenceFile "1" *-- "1" EvidenceBlob
+Incident "1" *-- "0..*" IncidentNote
+Incident "1" *-- "0..*" AIRecommendation
+Incident "1" *-- "0..*" IncidentClassification
+Incident "1" -- "0..*" DispatchOrder
+Incident "0..*" --> "0..1" Incident : canonical_incident_id
+
+DispatchOrder "1" *-- "0..*" ResourceAssignment
+ResourceAssignment "0..*" --> "1" Resource
+DispatchOrder "1" *-- "0..*" DispatchProgress
+DispatchOrder "1" *-- "0..*" TeamRequest
+DispatchOrder "1" *-- "0..*" AgencyMessage
+
+DonationCampaign "1" -- "0..*" Donation
+Donation "1" -- "0..*" PaymentWebhookEvent
+AidNeed "1" -- "0..*" AidContribution
+SourceSignal "0..1" --> "0..1" Incident : promoted_incident_id
+@enduml

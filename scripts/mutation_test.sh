@@ -21,10 +21,11 @@ cd "$backend"
 
 # mutmut runs the tests from backend/mutants/. The tests locate repository files two levels above
 # themselves, which is then backend/, so give them the paths they expect for the length of the run.
-cleanup() { rm -f "$backend/backend" "$backend/scripts"; }
+cleanup() { rm -f "$backend/backend" "$backend/scripts" "$backend/ai-workers"; }
 trap cleanup EXIT
 ln -sfn mutants "$backend/backend"
 ln -sfn ../scripts "$backend/scripts"
+ln -sfn ../ai-workers "$backend/ai-workers"
 
 # Create the schema and seed data once. Every test session then works on its own fresh copy of this
 # database (see tests/conftest.py), so mutants running in parallel cannot disturb each other.

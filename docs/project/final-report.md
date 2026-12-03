@@ -1,169 +1,151 @@
-# ResQ — Final Report (S3-16)
+# ResQ — Final Project Report
 
-Gujarat Disaster Management Platform (ResQ / DRCH). Assembled by Zalak from the sections each member owns.
-**Status: draft of 14 Nov 2026 against `main` (`ec4b2de`).** Facts below were read from the code, docs and the
-deployed backend; the sign-off table at the end must be completed by each author before the release tag.
-Every section says what is real and what is simulated.
+**ResQ** (Disaster Response Coordination Hub; codebase identifier `DRCH`) is a role-based disaster response web platform built by **Group 30** for IT314 Software Engineering at DA-IICT. ResQ connects citizen incident reporting, official alert and social-signal ingestion, advisory AI triage and multimodal classification, dispatcher verification, atomic resource and field-team dispatch, and a privacy-preserving public awareness map for **Gujarat**.
 
-## 1. What ResQ is
+- **Live Web Application:** https://it-314-software-project.vercel.app/
+- **Backend Health Endpoint:** `https://it314-software-project-backend1.onrender.com/api/v1/health`
+- **Source Repository:** https://github.com/Siddhcreator-1706/IT314_Software_Project
+- **Submission Suite:** [Submission Index](../submission/README.md)
 
-A coordination hub for disaster response in Gujarat. Citizens report incidents, disaster-management (DM)
-dispatchers verify them and assign response teams, field teams report progress from the field, and verified
-incidents appear on a public map with rounded coordinates and no personal data. Only three scenarios are
-supported: `cyclone`, `industrial_fire` and `urban_flooding`. Every AI output is advisory; a human verifies,
-dispatches, escalates and closes.
+---
 
-| Part | Real or simulated |
+## 1. Objectives & Scope Boundaries
+
+ResQ addresses control-room fragmentation during emergencies while keeping scope verifiable and strictly safe against automated mistakes or reporter PII leaks:
+
+1. **Unified Citizen & Hazard Intake:** Enable citizens to submit idempotent, Gujarat-geofenced incident reports (with metadata-stripped photo evidence and multilingual EN/HI/GU screens) alongside ingested NDMA `SACHET` alerts and social/news signals.
+2. **Human-in-the-Loop AI:** Provide severity/priority hints, duplicate candidate scoring, help-need tags, and multimodal (`fusion-v2`) report classifications strictly in separate advisory tables—every verification, dispatch, escalation, and closure decision is made and logged by a human.
+3. **Strict Role Separation & Privacy:** Separate **Public Visitor**, **Citizen (`NORMAL_USER`)**, **Disaster Management Staff (`DISASTER_MGMT`)**, **Field Responder (`FIELD_TEAM`)**, and **Administrator (`APP_MGMT`)** portals; omit all reporter PII and round public coordinates to `4` decimal places.
+4. **Concurrency-Safe, Auditable Operations:** Prevent double-booking of response teams using database row locks (`SELECT ... FOR UPDATE`), protect accounts with Argon2id + TOTP MFA + rotating refresh tokens, keep sandbox donations transparent, and log critical transitions to a tamper-evident SHA-256 hash chain.
+
+### Real vs. Simulated Boundary Matrix
+
+| Platform Component | Operational Mode & Transparency Disclosure |
 |---|---|
-| Accounts, password + TOTP MFA, role-based access, audit hash chain, Gujarat geofence, concurrency-safe dispatch, field-team isolation | Real |
-| SACHET (NDMA) alert feed | Real feed; fallback rows are labelled `is_fallback` |
-| Social posts | Replayed team-written fixture (`social_replay.jsonl`), labelled as replay. Live Google News and Bluesky adapters exist and are off by default |
-| Seed demo incidents | `is_simulated = TRUE`, hidden from the public map outside development |
-| Payments | Sandbox mock gateway; a Razorpay test-mode adapter, webhook and receipts exist; no real money moves |
-| AI triage | Rules baseline, advisory only; trained models are research artifacts, not wired in (section 8) |
+| Auth, TOTP MFA, RBAC, audit hash chain, Gujarat geofence, dispatch locks, field isolation | **Production-real** (Argon2id, encrypted TOTP secrets, PostGIS checks, PostgreSQL triggers) |
+| NDMA SACHET CAP feed (`Gujarat`) | **Live feed** (`If-None-Match` HTTP caching); fallback rows explicitly marked `is_fallback` |
+| Social signals (`Bluesky`, `Google News`, `social_replay.jsonl`) | Replay fixture labelled `replay`; live feed adapters gated by environment flags |
+| Demo seed incidents | Marked `is_simulated = TRUE` and suppressed from public feeds outside development |
+| Monetary donations & payments | **Sandbox mode** (`MockGateway` default; Razorpay test-mode Checkout & HMAC webhooks); no real money moves |
+| Advisory AI (`triage`, `fusion-v2`, `analyze-needs`, `photo-analyse`) | Production `/triage` runs guarded rules baseline; `CLASSIFIER_MODE` & `AI_IMAGE_SERVICE_URL` off by default (`503` when disabled) |
 
-## 2. Architecture and deployment (owner: Siddh)
+---
 
-- **Stack:** FastAPI backend, PostgreSQL 16 with PostGIS on Neon, Next.js 16 (React 19) frontend with a
-  backend-for-frontend proxy and an httpOnly session cookie, a separate FastAPI AI service, Leaflet maps.
-  See [ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
-- **Hosting:** Render (backend staging, backend production, AI triage, images from GHCR), Vercel (frontend),
-  Neon (database), GitHub Actions (CI, CD, ingestion cron). Defined in `render.yaml`, `.github/workflows/`,
-  [release-runbook.md](../operations/release-runbook.md) and [env-variables.md](../architecture/env-variables.md).
-- **State on 14 Nov 2026:** the frontend answers on Vercel; the backend at
-  `it314-software-project-backend1.onrender.com` answers `/api/v1/health` with `database: ok` and runs build
-  `54007f9`, which is behind `main`. The staging backend `drch-backend-latest.onrender.com` answers the same
-  way; its CD secrets are still to be set (defect D-02).
-- **Photo storage:** citizen photos are stored in PostgreSQL (`evidence_blobs`) for this release, so they share the
-  database's backups and access rules; Cloudinary is planned later. The image classifier is not deployed, so photo
-  analysis shows its labelled "unavailable" state.
-- **Delivery pipeline:** pull requests must pass the Quality Gate (secret scan, lint, SAST, dependency audit,
-  unit and PostGIS-backed tests, Playwright e2e, container build with Trivy). Merges to `main` publish images,
-  deploy staging, smoke-test it, then deploy production; the last CD job fails the run if an expected deployment
-  was skipped. Releases are tagged `vX.Y.Z-rcN` and rolled back by image tag.
+## 2. Requirements & Product Backlog Summary
 
-## 3. Data and schema (owner: Siddh, with Nisarg and Shlok for seeds)
+Across [Software Requirements Specification (Part A)](../submission/01-requirements-srs.md), [Detailed Specifications (Part B)](../submission/01b-detailed-requirement-specifications.md), [Use Cases](../submission/02-use-cases.md), and [User Stories and Product Backlog](../submission/03-user-stories-backlog.md):
 
-Versioned SQL migrations `01` to `12` in `backend/db/migrations` (core schema, DM module, ingestion and
-resource tables, spatial boundaries, citizen flow, audit chain lock, donation receipts, CAP metadata, account
-invitations, signal matching, evidence blobs, payment webhook events, donation endings), applied by
-`python -m app.migrate` and at startup. The audit log is append-only and SHA-256 hash-chained with trigger-enforced
-immutability; verify it with `python -m app.cli verify-audit`. Reference data is seeded in every environment; demo
-incidents only when `APP_ENV=development`.
+| Artifact Category | Total | Done | Partial | Backlog | Reference |
+|---|---:|---:|---:|---:|---|
+| **Functional Requirements (FRs)** | **69** | 48 (70%) | 15 (22%) | 6 (8%) | [01-requirements-srs.md](../submission/01-requirements-srs.md) |
+| **Non-Functional Requirements (NFRs)** | **47** | 28 (60%) | 16 (34%) | 3 (6%) | [01-requirements-srs.md](../submission/01-requirements-srs.md) |
+| **User Stories (`18` Epics)** | **141** | 100 (71%) | 30 (21%) | 11 (8%) | [03-user-stories-backlog.md](../submission/03-user-stories-backlog.md) |
 
-**ER diagram:** [er-diagram.md](../architecture/er-diagram.md) — 32 tables and 51 foreign-key relationships, generated from the
-migrations by `python scripts/generate_er_diagram.py`. Re-run it after any new migration; `--check` fails when the
-diagram is out of date.
+---
 
-## 4. API (owners: Zalak for citizen and public, Nisarg for dispatch and field, Shlok for payments and signals)
+## 3. System Architecture & Data Design
 
-[api_contracts.md](../architecture/api_contracts.md) lists every endpoint, its authentication and the standard error shape
-`{error:{code,message,details}}`. Route groups: `auth` (staff login with MFA, citizen register and login, Google
-sign-in, invitations, password reset), `citizen` and `/me/*`, `public`, `field`, `donations` and the payment
-webhook, `internal` (token-guarded ingestion), and `dm/*` (incidents, dispatches, resources, recommendations,
-signals, AI, analytics, ingestion health, aid, content, moderation, staff).
+ResQ uses a **three-tier layered architecture** with a **Next.js 16 Backend-for-Frontend (BFF)**:
 
-## 5. Citizen, public and field features (owners: Zalak, Janvi, Tanishq)
+1. **Presentation & BFF (`frontend/`):** Next.js 16 App Router (`React 19`, Leaflet maps, Tailwind CSS) serving public, citizen, dispatcher, field responder, and admin portals. Server proxy handlers (`/api/session`, `/api/citizen`, `/api/dm`, `/api/field`, `/api/admin`) hold tokens inside `httpOnly` cookies, enforce `Origin` CSRF validation, and never expose bearer tokens to browser JavaScript.
+2. **Application Backend (`backend/`):** FastAPI modular layers (`app/routers/`, `app/services/`, `app/payments/`, `app/auth.py`, `app/audit.py`, `app/geo.py`, `app/uploads.py`, `app/ratelimit.py`) exposing REST contracts under `/api/v1` with standardized error envelopes `{ "error": { "code", "message", "details" } }` ([api_contracts.md](../architecture/api_contracts.md)).
+3. **Database (`backend/db/`):** Neon PostgreSQL 16 + PostGIS managed by `22` forward-only SQL migrations (`01`–`22`), comprising **36 tables and 58 foreign keys** ([er-diagram.md](../architecture/er-diagram.md), validated by `scripts/generate_er_diagram.py --check`).
+4. **Helper AI & ML Services (`ai-workers/`, `models/`):** Standalone FastAPI workers communicated with over HTTP timeouts so backend core operations continue cleanly when ML services sleep or fail.
+5. **Cloud Hosting & CI/CD (`.github/workflows/`):** Vercel (`frontend`), Render (`backend` production + staging + `ai-workers`), GHCR container images, Neon (`PostGIS`), and GitHub Actions (`ci.yml`, `cd.yml`, `codeql.yml`, `ingest-cron.yml`, `release.yml`). See [ARCHITECTURE.md](../architecture/ARCHITECTURE.md), [env-variables.md](../architecture/env-variables.md), and [release-runbook.md](../operations/release-runbook.md).
 
-Citizen registration and login, incident reporting with an idempotency key and Gujarat check, a timeline with
-readable labels, replying to an information request, optional photo evidence, withdrawal requests, account
-deletion and email copies. The public map is locked to Gujarat with a district filter and an alerts layer. Field
-teams see only their own team's dispatches and report acknowledgement, progress, team requests and completion.
-Screens are described in [frontend-citizen-field-guide.md](../guides/frontend-citizen-field-guide.md) and
-[frontend-dispatcher-public-guide.md](../guides/frontend-dispatcher-public-guide.md).
+---
 
-## 6. Dispatch, recommendations and signals (owners: Nisarg, Shlok)
+## 4. Delivered Subsystems
 
-Verification, rejection, requests for information, priority and closure with an optimistic-concurrency version;
-row-locked resource reservation; automatic escalation of unacknowledged dispatches; ranked team recommendations
-with reasons that never create a dispatch; team-request decisions; a signals queue with promote and dismiss; and
-advisory related-signal suggestions ([signal-matching.md](../architecture/signal-matching.md)). The detailed dispatch and field API
-section is Nisarg's [final-report-dispatch-field.md](final-report-dispatch-field.md).
+### 4.1 Identity, Access Control & Administration
 
-**Duplicate grouping (S2-07):** `GET /dm/incidents/{id}/duplicates` still finds candidates with the scenario, time
-and distance or address rules, and now ranks them with a 0–1 score that adds character-trigram wording similarity
-(it works for Gujarati and Hindi script too) and returns a plain-language explanation (`"method": "rules+text"`).
-The weights are reasoned defaults, not yet tuned on labelled pairs. It is advisory: nothing is linked or merged
-automatically, and the dispatcher's link, merge or dismiss decision is unchanged.
+- Four fixed system roles (`NORMAL_USER`, `DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) and five DM operational permissions (`PUBLISHER`, `MODERATOR`, `CLOSURE`, `DISPATCH`, `SUPERVISOR`) enforced against PostgreSQL on every request via `backend/app/auth.py`.
+- Argon2id password hashing, RFC 6238 TOTP MFA (encrypted secrets) mandatory for `DISASTER_MGMT`, `FIELD_TEAM`, and `APP_MGMT`, account lockout after 5 failed attempts, Google OAuth 2.0 citizen sign-in, single-use staff invitations (`/auth/invitations`, `/setup-account`), and rotating refresh tokens (`services/sessions.py`) with per-role idle/absolute limits.
+- Dedicated `/admin` console for staff directory filtering, enable/disable (`LAST_ADMIN`, `CANNOT_DISABLE_SELF` guards), force sign-out everywhere (`revoke_all`), system health, and tamper-evident `audit_logs` search and verification (`verify-audit`). Administrators hold zero operational access to `/dm`, `/field`, or `/me`.
 
-## 7. Payments (owner: Shlok)
+### 4.2 Citizen Portal, Evidence Moderation & Public Awareness
 
-A payment-gateway interface with a sandbox mock and a Razorpay adapter, `POST /donations`, server-side signature
-verification, a webhook that ignores repeated events and copes with arriving first, receipts and
-`GET /me/donations`. A donation is confirmed only after server-side verification. Sandbox limits: the mock
-gateway moves no money, and in `APP_ENV=production` the sandbox payment step is refused.
+- Mandatory `Idempotency-Key` on citizen incident submission (`POST /api/v1/incidents`), one-tap SOS shortcut using device GPS, server-side Gujarat polygon & district lookup (`geo.is_in_gujarat`, `geo.district_for`), and closed scenario enforcement (`cyclone`, `industrial_fire`, `urban_flooding`).
+- Uploaded image evidence validated by magic bytes, stripped of EXIF metadata (`uploads.py`), capped at `5 × 5 MB` in `evidence_blobs`, and gated by DM `MODERATOR` review before staff/wider visibility.
+- Reporter `/my-reports` timeline, withdrawal requests, DM information-request replies with map coordinate correction, account deletion (`POST /me/account/deletion`), and full English, Hindi, and Gujarati translations (`LanguageSelector`).
+- Public `/public/*` portal displaying `VERIFIED`/`DISPATCHED`/`RESOLVED` non-simulated incidents rounded to `4` decimal places with zero PII, alongside NDMA alerts, operational/full shelters, safety guidance (`/safety`), and published updates. See [Citizen & Field Guide](../guides/frontend-citizen-field-guide.md) and [Dispatcher & Public Guide](../guides/frontend-dispatcher-public-guide.md).
 
-Every path now ends on the server: the donor's cancel (`POST /donations/{id}/cancel`, ABANDONED), a gateway
-`payment.failed` webhook (GATEWAY_DECLINED) or 30 minutes without a verified payment (EXPIRED) all end as `FAILED`
-with the reason recorded and audited. A verified payment of the right amount that arrives later still confirms the
-donation, so captured money is never lost and nothing is confirmed without verification. See
-[payment-gateway-findings.md](../quality/payment-gateway-findings.md).
+### 4.3 Dispatch Engine, Recommendations & Field Operations
 
-**Load test (S3-13):** 200 public-map requests at concurrency 5 against the deployed backend gave **p95 633 ms**
-(p50 475 ms, no errors) from a client in India to Render's Ohio region ([load-test.md](../quality/load-test.md)).
-**Backups (S3-12):** `scripts/db_backup.py` takes a `pg_dump` backup and restores only into a `_restore` or `_test`
-database unless forced ([runbook-migration.md](../operations/runbook-migration.md)).
+- Optimistic concurrency (`version`, `409 VERSION_CONFLICT`) on incident and resource mutations, verification requiring operational priority, incident closure dependency guards (`OPEN_DEPENDENCIES`), reopen support (`CLOSURE`), internal staff notes (`/notes`), and formula-safe CSV exports (`/export`).
+- Unified atomic dispatch transition engine (`services/dispatch.py`: `REQUESTED → ACKNOWLEDGED → DISPATCHED (EN_ROUTE) → COMPLETED` plus `REJECTED`/`FAILED`), `SELECT ... FOR UPDATE` resource reservation locking (`services/resources.py`, `409 RESOURCE_CONFLICT`), and 60-second background escalation (`escalate_overdue()`) emitting `DISPATCH_ESCALATED` events after `DISPATCH_ACK_TIMEOUT_MINUTES`.
+- Advisory spatial team recommendations ranking candidate `TEAM` resources by capability match weights and PostGIS `ST_Distance` proximity without auto-dispatching (`requires_confirmation: true`).
+- Stealth cross-team isolation (`404` on other teams' dispatches), responder acknowledgement/rejection/progress (`EN_ROUTE`, `ON_SCENE`, `DELAYED`) and completion, team-scoped backup capability requests, and opt-in active-dispatch Gujarat position sharing (`POST /field/location`).
 
-## 8. Ingestion, signals and AI (owners: Rudra, Neeti, Dhruvil, Zalak)
+### 4.4 Ingestion, Signal Clustering & Advisory AI (`fusion-v2`)
 
-**Ingestion** ([ingestion-sources.md](../operations/ingestion-sources.md)): a SACHET (Gujarat feed) adapter, a replay
-source, optional Google News and Bluesky text signals (off by default), a ten-minute scheduler, a token-guarded
-trigger for the GitHub cron, a Poll-now action and a health panel. Signal text is sanitised, language-detected
-and stored with its source and simulated flag; nothing becomes an incident without a human promoting it.
+- Multi-source ingestion (`services/ingest/*`, [ingestion-sources.md](../operations/ingestion-sources.md)) guarded by PostgreSQL advisory locks (`ingest_runs`), NDMA `SACHET` CAP XML parsing, replay fixture, optional Bluesky/Google News adapters, invisible-character XSS sanitisation, heuristic spatial/temporal signal matching ([signal-matching.md](../architecture/signal-matching.md)), and `PUBLISHER`/`SUPERVISOR` signal promotion (`POST /dm/signals/{id}/promote`).
+- Advisory `/triage` service running a transparent rules baseline with PII scrubbing (`ai_provider.scrub_pii`) and output guardrails (`LOW_CONFIDENCE`, `UNSAFE_OUTPUT`, `UNAVAILABLE`), plus optional `LLM_ENABLED` second opinion behind prompt delimiters.
+- Asynchronous multimodal `fusion-v2` report classification queue (`services/classification/`, `incident_classifications`, weights `0.45` image / `0.35` text / `0.20` citizen, exponential backoff retries, `SKIP LOCKED` worker, stale-job sweep, read-only UI card), advisory incident clustering (`GET /dm/incidents/clusters`, `IncidentClustersPanel`), and 5-language help-need tagging (`/analyze-needs`, surfaced with evidence terms, aid types, and team capabilities on `/dm/signals`).
+- Measured ML subsystem performance and limits: `ConvNeXt-Tiny` image classifier achieved **`0.840` accuracy / `0.816` macro-F1** on `3,195` test images (disabled in production via unset `AI_IMAGE_SERVICE_URL` → `503`); 5-language help-need tagger reached `0.79` blind micro-F1 (`0.973` micro-F1 on Gujarat check set); the 3-scenario text dataset remains unfrozen at `200` draft rows (below target `0.75` macro-F1), keeping production `/triage` on deterministic rules. See [Evaluation Report](../ai/evaluation-report.md) and [Model Card](../ai/model-card.md).
 
-**AI** ([ai/text-label-guideline.md](../ai/text-label-guideline.md), [ai/text-dataset-sources.md](../ai/text-dataset-sources.md)):
-`/triage` runs a rules baseline with guardrails and a human decision is recorded. Measured so far:
+### 4.5 Donations, Payment Gateway & Recovery Operations
 
-| Model | Result | Limit |
-|---|---|---|
-| Image classifier (ConvNeXt-Tiny, 3,195 test images, via its API) | accuracy 0.840, macro-F1 0.816; weakest `other_disaster` 0.59, `hurricane` 0.72 | weights and service not deployed; photo analysis returns 503 |
-| English text model (`resq-english-crisis-text-v1`) | relevance on an unseen event: F1 0.944 for "related", only 0.24 recall for "not related" | does not classify our three scenarios (`NOT_TRAINED`); not wired into `/triage` |
-| BERTweet research run (HumAID unseen events) | macro-F1 0.695 against 0.565 for TF-IDF | research-only data licence; not deployed |
+- Extensible `PaymentGateway` supporting sandbox `MockGateway` (blocked in `APP_ENV=production`) and **Razorpay** test-mode Checkout orders (`POST /donations`), HMAC-SHA256 verification, replay-safe webhooks (`payment_webhook_events`, `DUPLICATE_EVENT`), and printable receipts ([payments.md](../guides/payments.md)).
+- Server-enforced payment terminations (`ABANDONED`, `GATEWAY_DECLINED`, `30`-minute `EXPIRED`) audited cleanly with recovery if a valid late webhook arrives.
+- Guarded `pg_dump` backup and restore utility (`scripts/db_backup.py`) restricting restores strictly to `_restore`/`_test` targets unless explicitly overridden.
 
-The plan targets (macro-F1 at least 0.75, per-class recall at least 0.60) are **not met**; the miss and the ten
-improvement steps are written down in `docs/sprints/remaining-work.md`. The optional LLM adapter is wired into
-`/triage` and off by default (`LLM_ENABLED`): when enabled it only adds an advisory `llm_second_opinion` for
-low-confidence results and an `english_summary` of Hindi or Gujarati text beside the unchanged rules result;
-whether it stays on is the S3-07 decision. Photo analysis is advisory, audited and never stored as verification.
+---
 
-## 9. Frontend (owners: Janvi, Tanishq)
+## 5. Agile Sprint Execution Summary
 
-Next.js App Router with a searchable language selector (including Hindi and Gujarati), keyboard and mobile polish for citizen and
-field screens, dispatcher and admin consoles, the public map, About, How-to and a safety page with sources for each
-guide. Browser requests go through BFF proxies that attach the session token and reject cross-site writes.
+Execution adapted cleanly into **Sprint 0 (Foundations)** plus **three 1-week build sprints** with **three stabilisation buffers (`B1`–`B3`)** ([04-sprint-details.md](../submission/04-sprint-details.md)):
 
-## 10. Quality assurance and security (owners: Dhruv, Siddh)
+| Phase | Core Focus & Key Deliverables | Stories Delivered |
+|---|---|---:|
+| **Sprint 0** | Requirements specification, `BCNF` schema & migrations, Docker, blocking CI/CD (`ci.yml`/`cd.yml`), Staff TOTP MFA, initial DM core APIs | 27 |
+| **Sprint 1 & Buffer 1** | Citizen signup/reporting, Gujarat PostGIS geofence, dispatcher verification, public map, `/triage` skeleton, staging smoke gate, staff invitations | 17 |
+| **Sprint 2 & Buffer 2** | Field Responder portal (`FIELD_TEAM`), `FOR UPDATE` dispatch locking, team ranking, SACHET CAP ingestion, Razorpay sandbox webhooks, `evidence_blobs` photos | 36 |
+| **Sprint 3 & Buffer 3** | `/admin` console, rotating sessions, shelters & agencies, CSV exports, EN/HI/GU UI, `fusion-v2` queue, 5-language tags, opt-in team location, `mutmut`, k6/JMeter NFRs & submission package | 49 |
 
-| Area | Evidence |
+*(Plus `1` configuration story without a sprint and `11` remaining Backlog stories.)*
+
+---
+
+## 6. Verification, Quality Assurance & Performance Results
+
+All automated test, static security, mutation, and load-test evidence is documented across the [Quality Test Suite Reference](../quality/testing.md):
+
+| Verification Area | Tooling & Scope | Verified Quantitative Result | Report Link |
+|---|---|---|---|
+| **Unit & White-Box** | `pytest`, `coverage.py` (serial PostGIS container, migrations `01`–`22`) | **2,432 backend tests pass** (`95.96%` stmt / `89.15%` branch CI coverage run; `2,488` collected after PR #238/#248/#249 + local Windows PostGIS log `2,258` passed / `89%` combined); **642 AI tests pass** (`96.3%` / `93.3%`) | [unit-testing.md](../quality/unit-testing.md), [`results/`](../quality/results/unit-testing-result.md) |
+| **System & Black-Box** | Equivalence partitions, boundaries, `smoke.py`, `scenario_run.py`, `test_system_blackbox_acceptance.py`, `test_rbac_matrix.py` | **50 black-box test cases** + **20 acceptance scenarios**; **`391/391` PostGIS system/RBAC run** (`7/7` black-box/acceptance + `3/3` scenarios + `381/381` RBAC) | [system-testing.md](../quality/system-testing.md), [`results/`](../quality/results/system-testing-result.md) |
+| **GUI & Accessibility E2E** | Playwright Chromium (`next build` + standalone BFF) | **`39` Playwright tests across `13` specs** (`34/34` mocked-BFF UI log + `navbar-responsive-overlap.spec.ts` + `citizen-gujarati-dashboard.spec.ts` + `3` API scenario specs); WCAG keyboard flows, XSS popup & `375px`/`1024px`/`1280px` layout checks pass | [gui-testing.md](../quality/gui-testing.md), [`results/`](../quality/results/gui-testing-result.md) |
+| **Mutation Testing** | `mutmut 3.8.1` on `15` security/financial/state modules | **84.7% mutation score** (**3,205 killed**, `1` timeout, `581` survived across `3,787` mutants; lifted from `64.2%`) | [mutation-testing.md](../quality/mutation-testing.md) |
+| **Load & Performance** | `k6` (Docker `1 CPU / 512 MB`) & Apache JMeter `5.6.3` (live Render staging) | **k6:** 50-VU load `16.9 ms` public `p95` (`0%` err); 300-VU spike `p95` cut **95.3%** (`423.6 → 20.1 ms`); 10-min soak `10,721` reqs (`0%` err). **JMeter (`9,371` samples):** `0%` err in Smoke, Load (`499 ms`), Spike (`850 ms`), 15-min Endurance (`486 ms`), Volume (`521 ms`); `0.067%` (`1/1,500`) in 30-thread Stress | [load-test.md](../quality/load-test.md) |
+| **Database Plans & Audit** | `scripts/explain_queries.py` (`50,021` incidents), `verify-audit` CLI | Public-map queries use index scans (`27.4`–`126.7 ms`), zero disk sorts; **`1,312` SHA-256 `audit_logs` rows cryptographically verified** | [non-functional-testing.md](../quality/non-functional-testing.md) |
+| **Static & Security Review** | `Ruff`, `mypy`, `Bandit`, `Semgrep`, `pip-audit`, `npm audit`, `Trivy`, `Gitleaks`, `CodeQL`, `Radon` | `0` Trivy high/critical findings, `0` `npm audit` / `pip-audit` blockers in `backend`/`ai-workers`, average Radon complexity `A` (`3.95`); `6` Dependabot CVEs in `models/` tracked in `#208` | [static-testing.md](../quality/static-testing.md), [security-review.md](../quality/security-review.md) |
+
+---
+
+## 7. Team Contributions Summary
+
+Full per-member git-verified engineering evidence appears in [Document 09: Team Contribution Report](../submission/09-contribution.md):
+
+| Member | Engineering Role & Core Subsystem Ownership |
 |---|---|
-| Automated tests | 818 backend tests collected; 8 Playwright e2e specs (citizen reply, three scenarios, language selector, alerts, password reset, layout); AI-service tests; all run in CI |
-| Smoke test | `scripts/smoke.py` (register, report, verify, public map) is run by CI against a local stack and by CD against staging |
-| Scenario test (S3-01) | `scripts/scenario_run.py` drives the cyclone scenario from citizen report to closure over HTTP and can repeat it (`--runs 3`) against staging |
-| Load test (S3-13) | [load-test.md](../quality/load-test.md) |
-| Security | role matrix, public and `/me` data checks, BFF CSRF checks, blocking scans: [security-review.md](../quality/security-review.md) |
-| Rehearsals and demo script | [demo-script.md](demo-script.md) (log still empty) |
-| Defects | [defect-list.md](../quality/defect-list.md) |
+| **Siddh** *(Leader)* | System Architecture, CI/CD & Cloud Delivery, UI Redesign, Gujarat Geofencing & Ingestion Integration |
+| **Zalak** | Authentication, Staff TOTP MFA, Citizen APIs, `/admin` Supervisor Console, Shelters, Agencies & LLM Safety |
+| **Nisarg** | Field Responder Subsystem (`FIELD_TEAM`), `FOR UPDATE` Dispatch State Machine, Spatial Ranking & Docs Reconciliation |
+| **Shlok** | DM Core APIs/Live Map, `Mock` + `Razorpay` Payment Gateway Lifecycle, DB Backup Tooling & Mermaid Diagrams |
+| **Janvi** | Citizen & Field Frontends, Cross-Portal `UnifiedSiteHeader`, WCAG Keyboard/Responsive UX & Playwright E2E |
+| **Tanishq** | `36`-Table BCNF Schema/Migrations, Public Map, Trilingual UX, Security/Concurrency Fixes, `mutmut`, k6 & JMeter NFRs |
+| **Dhruv** | QA Infrastructure, Seed Reset Guardrails, Smoke & Cyclone Scenario Runners, Defect Tracking & UML Diagrams |
+| **Rudra** | NDMA SACHET CAP & Social Ingestion, BERTweet `/analyze-text`, 5-Language `/analyze-needs` & Container Hardening |
+| **Neeti** | Crisis NLP Evaluation, Rotating Refresh Sessions, Signal Clustering, `9` Coverage Suites (`89.15%` branch) & Docs Suite |
+| **Dhruvil** | `ConvNeXt-Tiny`, Quantized `IndicBERT` ONNX & `MuRIL` Models, Hosted ML Endpoints & Async `fusion-v2` Pipeline |
 
-## 11. Known limits and future work
+---
 
-See [future-features.md](future-features.md) and the open items in [defect-list.md](../quality/defect-list.md): no model on
-our three scenarios, no hosted image service, untuned duplicate-scoring weights, and no recorded 24-hour ingestion
-soak.
+## 8. Known Limitations, Open Gaps & Future Work
 
-## Sign-off
+Detailed trace-level gaps and defect statuses are maintained in [Document 08: Requirements Not Implemented](../submission/08-requirements-not-implemented.md) and the [QA Defect List](../quality/defect-list.md):
 
-Each author confirms their section matches the tagged release and says correctly what is real and what is
-simulated. Blank means not yet signed.
-
-| Section | Author | Signed (name, date) |
-|---|---|---|
-| 1, 10 (QA) | Dhruv | |
-| 2, 3, 10 (security) | Siddh | Siddh Shah, 15 Nov 2026 |
-| 4, 5 (citizen and public API) | Zalak | |
-| 4, 6 (dispatch and field API) | Nisarg | |
-| 4, 6, 7 (payments, signals) | Shlok | |
-| 8 (ingestion) | Rudra | |
-| 8 (AI evaluation, dataset) | Neeti | |
-| 8 (image model, photo path) | Dhruvil | |
-| 5, 9 (citizen and field UI) | Janvi | |
-| 5, 9 (dispatcher and public UI) | Tanishq | |
+- **Unimplemented Backlog Scope:** Citizen physical-aid pickup form (`NU-FR-10`), offline browser incident drafts (`NU-NFR-14`), SMS/push alerts (`AM-FR-09`), personal-data export (`NU-FR-14`), and admin runtime configuration UI (`AM-FR-03`, `AM-FR-14`).
+- **ML Production Constraints:** The 3-scenario text dataset stays at `200` draft rows (production `/triage` runs deterministic rules), `AI_IMAGE_SERVICE_URL` remains disabled in production (`503`), and `DM-FR-30` help-need tags are surfaced on `/dm/signals` pending a blind native-speaker test set for Hindi and Gujarati.
+- **Open Audit & Operational Items:** Open defects `D-19` (`X-Forwarded-For` proxy trust on direct backend calls), `D-28` (`DISPATCH` permission check granularity on resource reservation routes), `#208` (pinned framework versions in standalone `models/` Dockerfiles), remaining `~10.85%` uncovered backend branches, formal WCAG audit, staging Part-B restore drill, and formal backup retention policy (`CR-68`).

@@ -1,0 +1,52 @@
+@startuml object-ingestion
+!include _style.iuml
+title Class diagram — External Signal & CAP Ingestion Subsystem (§2.5)
+
+abstract class Adapter <<control>> {
+  + name : str
+  + {abstract} fetch() : list
+}
+class SachetAdapter <<control>> {
+  + fetch() : list
+}
+class ReplaySignalAdapter <<control>> {
+  + fetch() : list
+}
+class GoogleNewsAdapter <<control>> {
+  + fetch() : list
+}
+class BlueskySearchAdapter <<control>> {
+  + fetch() : list
+}
+class ingestion <<control>> {
+  + run_ingestion(source : str) : IngestRunResult
+  - _ingestion_run_lock(conn)
+  - _run_adapter(conn, adapter)
+  - _store_alerts(conn, items)
+  - _store_signals(conn, items)
+}
+class IngestRunResult <<entity>> {
+  + source : str
+  + status : str
+  + inserted_count : int
+  + skipped_count : int
+}
+class signals <<utility>> {
+  + sanitise_signal_text(t : str) : str
+  + detect_language(t : str) : str
+  + mentions_hazard(t : str) : bool
+  + locate_gujarat_text(t : str) : str
+  + stable_uid(...) : str
+}
+class signal_matching <<utility>> {
+  + find_related_signals(conn, signal_id) : list
+}
+
+Adapter <|-- SachetAdapter
+Adapter <|-- ReplaySignalAdapter
+Adapter <|-- GoogleNewsAdapter
+Adapter <|-- BlueskySearchAdapter
+ingestion ..> Adapter : <<use>>
+ingestion ..> signals : <<use>>
+ingestion ..> IngestRunResult : <<create>>
+@enduml

@@ -1,0 +1,31 @@
+@startuml object-frontend
+!include _style.iuml
+title Frontend Component & Adapter Architecture (§6)
+
+package "Presentation (Next.js App Router)" {
+  class "app/* Pages" as Pages <<boundary>>
+  class "SessionProvider / useSession" as Session <<control>>
+  class "LiveOperationsLayer" as MapLayer <<boundary>>
+  class "UnifiedSiteHeader / ui.tsx / badges.tsx" as UI <<boundary>>
+  class "LanguageSelector / citizenI18n" as I18N <<boundary>>
+}
+
+package "Services & BFF Proxy" {
+  class "services/*Api.ts" as APIs <<control>>
+  class "lib/api.ts (ApiError)" as Client <<utility>>
+  class "preTriage / duplicateDetection" as Hints <<utility>>
+  class "app/api/* (BFF Proxy)" as BFF <<boundary>>
+  class "lib/session.ts (homeFor)" as Roles <<utility>>
+}
+
+Pages ..> Session : <<use>>
+Pages ..> UI : <<use>>
+Pages ..> MapLayer : <<use>>
+Pages ..> I18N : <<use>>
+Pages ..> APIs : <<use>>
+Pages ..> Hints : <<use>>
+Pages ..> Roles : <<use>>
+APIs ..> Client : <<use>>
+Client ..> BFF : <<use>>
+Session ..> BFF : <<use>>
+@enduml

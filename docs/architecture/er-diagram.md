@@ -480,7 +480,9 @@ erDiagram
         timestamptz password_reset_expires_at
         timestamptz password_changed_at
         timestamptz updated_at
-        char invitation_token_hash FK
+        char invitation_token_hash
+        timestamptz invitation_expires_at
+        uuid invited_by FK
     }
     users {
         uuid user_id PK
@@ -497,8 +499,6 @@ erDiagram
         varchar state
         varchar postal_code
         jsonb alert_preferences
-        false sms":
-        true____jsonb email":
         timestamptz created_at
         timestamptz updated_at
     }
@@ -521,7 +521,7 @@ erDiagram
     users ||--o{ dispatch_progress : "recorded_by"
     donation_campaigns ||--o{ donations : "campaign_id"
     users ||--o{ donations : "donor_id"
-    evidence_files ||--o{ evidence_blobs : "evidence_id"
+    evidence_files ||--o| evidence_blobs : "evidence_id"
     incidents ||--o{ evidence_files : "incident_id"
     users ||--o{ evidence_files : "uploaded_by"
     users ||--o{ field_team_members : "user_id"
@@ -560,8 +560,8 @@ erDiagram
     dispatch_orders ||--o{ team_requests : "dispatch_id"
     users ||--o{ team_requests : "requested_by"
     users ||--o{ team_requests : "decided_by"
-    users ||--o{ user_auth : "user_id"
-    users ||--o{ user_auth : "invitation_token_hash"
+    users ||--o| user_auth : "user_id"
+    users ||--o{ user_auth : "invited_by"
     roles ||--o{ users : "role_id"
     agencies ||--o{ users : "agency_id"
 ```

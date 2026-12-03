@@ -16,14 +16,16 @@ Owner: Siddh. Secret values are entered by the owner in the hosting consoles onl
 GitHub Actions secrets used by the workflows are listed in [env-variables.md](../architecture/env-variables.md#github-actions-secrets-cicd).
 
 Citizen photos are stored in the database (`evidence_blobs`), so there is no storage service to deploy; Cloudinary is
-planned later ([ARCHITECTURE.md](../architecture/ARCHITECTURE.md) section 8, "Photo storage"). The image classifier is not deployed
-for this release: leave `AI_IMAGE_SERVICE_URL` unset and photo analysis answers `503 AI_PHOTO_UNAVAILABLE`.
+planned later ([ARCHITECTURE.md](../architecture/ARCHITECTURE.md) section 8, "Photo storage"). The image classifier runs as its own
+Render service (merged with PR #186). The backend calls it only when `AI_IMAGE_SERVICE_URL` is set; it is not set for
+this release (defect D-07), so photo analysis answers `503 AI_PHOTO_UNAVAILABLE`.
 
 ### Staging service and secrets (D-02)
 
-State on 14 Nov 2026: both `https://drch-backend-latest.onrender.com/api/v1/health` (staging) and
-`https://it314-software-project-backend1.onrender.com/api/v1/health` (production) answer `healthy`, `database: ok`,
-build `54007f9`. What is left is configuration in the consoles (values never go in the repository):
+Both `https://drch-backend-latest.onrender.com/api/v1/health` (staging) and
+`https://it314-software-project-backend1.onrender.com/api/v1/health` (production) answer `healthy` and `database: ok`
+and report the commit they run (D-02 closed on 15 Nov). The console configuration below is the checklist for
+re-creating or auditing the staging service (values never go in the repository):
 
 1. **Render, `drch-backend-latest`:** check that `APP_ENV=staging` and that `DATABASE_URL` points at a **different**
    database from production (a separate Neon branch, for example `staging`), with its own `JWT_SECRET` and
@@ -52,7 +54,7 @@ build `54007f9`. What is left is configuration in the consoles (values never go 
 
 Reading a CD run: the last job, **Deployment Summary**, compares what the change needed (frontend, backend, AI triage) with what was actually deployed and fails the run if an expected deployment was skipped or failed. A missing hook or URL secret therefore shows as a red run with the component named in the summary table, not as a green run that deployed nothing. Skipping a component on purpose is declared in the repository variable `CD_SKIP_ALLOWED` (see [env-variables.md](../architecture/env-variables.md#github-actions-secrets-cicd)).
 
-Order: (1) create the Neon branch `backup-pre-<tag>` (see [runbook-migration.md](runbook-migration.md) Step 1); (2) apply migrations with `python -m app.migrate` against the production-like database; (3) set Render variables, deploy the backend, wait for `/api/v1/health`; (4) set Vercel variables and deploy the frontend; (5) create staff accounts with `python -m app.cli create-staff`; (6) run `scripts/smoke.py` against the backend.
+Order: (1) create the Neon branch `backup-pre-<tag>` and a portable `db_backup.py` dump (see [Database backup and restore](#database-backup-and-restore)); (2) apply migrations with `python -m app.migrate` against the production-like database; (3) set Render variables, deploy the backend, wait for `/api/v1/health`; (4) set Vercel variables and deploy the frontend; (5) create staff accounts with `python -m app.cli create-staff`; (6) run `scripts/smoke.py` against the backend.
 
 Cold start: Render free instances sleep. `.github/workflows/ingest-cron.yml` targets staging, calls `/api/v1/health` every 15 minutes and retries up to 9 times before ingesting, which keeps the staging backend warm. It uses `STAGING_BACKEND_URL` and the staging GitHub environment's `INGEST_TOKEN`; production is not polled by this workflow. Before a demo, open `/api/v1/health` once manually.
 
@@ -74,12 +76,29 @@ Use a clean machine and dummy values. Write down every step that did not work as
 | 6. `scripts/smoke.py` passes | | | | |
 | **Total** (target: 30 minutes or less) | | | | |
 
-## 2. Rollback tags
+## 2. Backups and Rollback tags
+
+### Database backup and restore
+
+Before applying schema migrations or tagging a release on staging/production:
+
+1. Create an instantaneous branch in the [Neon Console](https://console.neon.tech) named `backup-pre-<release-tag>-<YYYY-MM-DD>`.
+2. Take a portable logical backup (passes the password via `PGPASSWORD`, never on the command line, and writes to the git-ignored `backups/` directory):
+
+   ```bash
+   python scripts/db_backup.py backup --out backups/pre-<release-tag>.dump
+   ```
+
+3. Verify the dump restores into an empty `_restore` database (`scripts/db_backup.py` refuses any database not ending in `_restore` or `_test` unless `--force` is given for a declared rollback) and run `python -m app.cli verify-audit` against it. Delete local dumps containing personal data once verified.
+
+### Rollback tags
 
 Every release candidate is tagged `vMAJOR.MINOR.PATCH-rcN` by hand (section 4); releases are named
-`vMAJOR.MINOR.PATCH`. Separately, [release.yml](../../.github/workflows/release.yml) gives every merge to `main` a new
-version, starting at `v0.0.1`; the pull request title decides whether it is a major, minor or patch step (README,
-"Versions and releases"). The team's one breaking change creates `v1.0.0` automatically, and `release.yml` then starts
+`vMAJOR.MINOR.PATCH`. Separately, [release.yml](../../.github/workflows/release.yml) gives merges to `main` that touch
+runtime, script, or deployment files a new version, starting at `v0.0.1`; docs-only merges (`docs/`, `*.md`,
+`.gitignore`) do not create a new release tag (for example, `v1.0.1`) since runtime code is unchanged. The pull
+request title decides whether a runtime release is a major, minor or patch step (README, "Versions and releases"). The
+team's one breaking change creates `v1.0.0` automatically, and `release.yml` then starts
 `cd.yml` on that tag, which publishes all three images as `v1.0.0` without deploying them (if that run is missing,
 start it from Actions, Continuous Deployment, Run workflow, choosing the tag). Minor and patch versions do not start
 `cd.yml`, so no image carries their name: to roll back to one, use the `sha-<short>` images, which exist only for the
@@ -111,20 +130,19 @@ Run it once on **staging** before the freeze, never on production. Part A needs 
 | Missing client tools are reported | `restore` into `drch_restore` on a machine without `pg_restore` | stops with "pg_restore was not found. Install the PostgreSQL 16 client tools" |
 | Backup without a database URL is refused | `DATABASE_URL= python scripts/db_backup.py backup` | argument error "set DATABASE_URL or pass --database-url" |
 | Unit tests of the guards | `python -m pytest backend/tests/test_ops_scripts.py` | 14 passed |
-| Image rollback target exists | `/api/v1/health` on both backends | both report build `54007f9`, so `.../drch_backend:sha-54007f9` is the known-good image to roll back to until a release tag exists |
+| Image rollback target exists (checked 14 Nov) | `/api/v1/health` on both backends | both reported build `54007f9` at the Part A check, so `.../drch_backend:sha-<short>` is the rollback pattern until a release tag exists |
 
-**Part B: live drill on staging (to do; fill in the times).**
+**Part B: live drill on staging (procedure).** The target is to be back on the known-good build in 15 minutes or less.
 
-| Step | Command or action | Start | End | Result |
-|---|---|---|---|---|
-| 1. Note the current build | `curl https://drch-backend-latest.onrender.com/api/v1/health` (write down `version`) | | | |
-| 2. Backup point | Neon branch `drill-<date>` from the staging branch, and `python scripts/db_backup.py backup --database-url "$STAGING_DATABASE_URL" --out backups/drill.dump` | | | |
-| 3. Restore test | restore `backups/drill.dump` into a new `drch_restore` database, then `python -m app.cli verify-audit` against it | | | |
-| 4. Image rollback | in Render set `drch-backend-latest` to `.../drch_backend:sha-54007f9` (or the previous `sha-` or `v` tag) and redeploy; health reports that commit | | | |
-| 5. Smoke on the old build | `SMOKE_BASE_URL=https://drch-backend-latest.onrender.com python scripts/smoke.py` | | | |
-| 6. Roll forward | set the image back to `latest` (or the release tag) and redeploy; health reports the newest commit; smoke again | | | |
-| 7. Clean up | delete `drch_restore`, the drill branch and `backups/drill.dump` (it contains personal data) | | | |
-| **Total** (target: back on the known-good build in 15 minutes or less) | | | | |
+| Step | Command or action |
+|---|---|
+| 1. Note the current build | `curl https://drch-backend-latest.onrender.com/api/v1/health` (write down `version`) |
+| 2. Backup point | Neon branch `drill-<date>` from the staging branch, and `python scripts/db_backup.py backup --database-url "$STAGING_DATABASE_URL" --out backups/drill.dump` |
+| 3. Restore test | restore `backups/drill.dump` into a new `drch_restore` database, then `python -m app.cli verify-audit` against it |
+| 4. Image rollback | in Render set `drch-backend-latest` to the previous `sha-` or `v` tag of `.../drch_backend` and redeploy; health reports that commit |
+| 5. Smoke on the old build | `SMOKE_BASE_URL=https://drch-backend-latest.onrender.com python scripts/smoke.py` |
+| 6. Roll forward | set the image back to `latest` (or the release tag) and redeploy; health reports the newest commit; smoke again |
+| 7. Clean up | delete `drch_restore`, the drill branch and `backups/drill.dump` (it contains personal data) |
 
 ## 3. Rehearsals
 

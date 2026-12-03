@@ -1,0 +1,63 @@
+@startuml object-payments
+!include _style.iuml
+title Class diagram — Payment Gateway Strategy & Donation Endings (§2.4)
+
+abstract class PaymentGateway <<control>> {
+  + name : str
+  + slug : str
+  + is_sandbox : bool
+  + checkout_key : str
+  + {abstract} create_order(amount, currency, reference) : Order
+  + {abstract} verify_payment(...) : Verification
+  + {abstract} parse_webhook(raw_body, headers) : WebhookEvent
+}
+class MockGateway <<control>> {
+  + is_sandbox : bool = true
+  + create_order(...) : Order
+  + verify_payment(...) : Verification
+  + parse_webhook(...) : WebhookEvent
+}
+class RazorpayGateway <<control>> {
+  + verify_payment(...) : Verification
+  + parse_webhook(...) : WebhookEvent
+}
+class Order <<entity>> {
+  + order_id : str
+  + amount : int
+  + currency : str
+  + gateway_name : str
+  + is_sandbox : bool
+  + status : str
+}
+class Verification <<entity>> {
+  + verified : bool
+  + order_id : str
+  + payment_id : str
+  + error_message : str
+}
+class WebhookEvent <<entity>> {
+  + event_id : str
+  + event_type : str
+  + order_id : str
+  + payment_id : str
+  + amount : int
+  + currency : str
+  + is_capture : bool
+  + is_failure : bool
+}
+class payments <<utility>> {
+  + get_gateway() : PaymentGateway
+  + payment_config_problems() : list[str]
+}
+class donation_endings <<utility>> {
+  + mark_failed(conn, row, reason)
+  + expire_stale_donations(conn)
+}
+
+PaymentGateway <|-- MockGateway
+PaymentGateway <|-- RazorpayGateway
+PaymentGateway ..> Order : <<create>>
+PaymentGateway ..> Verification : <<create>>
+PaymentGateway ..> WebhookEvent : <<create>>
+payments ..> PaymentGateway : <<use>>
+@enduml

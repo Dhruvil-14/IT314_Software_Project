@@ -1,7 +1,7 @@
 # AI evaluation report (S3-16 section, S3-05, S3-07)
 
-Owner: Neeti. State on 15 Nov 2026. Every number below comes from a report file in the repository, named in the
-table; nothing was measured on our own labelled data yet, because the S1-10 dataset is not frozen.
+Owner: Neeti. Checked against `main` on 25 Nov 2026. Every number below comes from a report file in the repository,
+named in the table. Nothing is measured on our own labelled data, because the S1-10 dataset was not frozen in v1.0.
 
 ## 1. What runs in the release
 
@@ -11,7 +11,7 @@ table; nothing was measured on our own labelled data yet, because the S1-10 data
 | Trained scenario model for `/triage` | loads through `TRIAGE_MODEL_DIR` when an artifact exists | Wiring built and tested with a stand-in model; no artifact trained (S2-05) |
 | LLM second opinion and English summary | `ai-workers/service/llm.py` | Built, **off** (`LLM_ENABLED`); decision pending (section 5) |
 | English relevance model, `POST /analyze-text` | `resq-english-crisis-text-v1` | Experimental, separate endpoint, not used by `/triage` |
-| Photo analysis | ConvNeXt-Tiny image classifier | Not deployed in this release; the dispatcher sees the labelled "unavailable" state |
+| Photo analysis | ConvNeXt-Tiny image classifier | Hosted as its own Render service (PR #186); not connected in this release (`AI_IMAGE_SERVICE_URL` unset), so the dispatcher sees the labelled "unavailable" state |
 
 ## 2. Guardrails (run in CI on every pull request; the Quality Gate must pass to merge)
 
@@ -35,27 +35,27 @@ read from the CI job **Backend / Migrations, Triggers & Test Suite**.
 | `resq-english-crisis-text-v1` (TF-IDF + logistic regression) | Appen disaster messages, event-held-out (train Haiti and news, validate Pakistan, test Sandy) | relevance accuracy 0.897; "not related" recall only 0.24; scenario, urgency and location heads `NOT_TRAINED` | `docs/ai/reports/text_model/evaluation.json` |
 | TF-IDF reference on HumAID | HumAID events, event-held-out | macro-F1 0.565, accuracy 0.669 | `docs/ai/reports/text_model/humaid_tfidf_evaluation.json` |
 | BERTweet on HumAID (research only) | same split | macro-F1 0.695, accuracy 0.815 | `docs/ai/reports/text_model/humaid_transformer_evaluation.json` |
-| ConvNeXt-Tiny image classifier | 3,195 test images, 7 classes | accuracy 0.839, macro-F1 0.815; weakest `other_disaster` and `hurricane` | `docs/ai/image-classifier-model-check.md` |
+| ConvNeXt-Tiny image classifier | 3,195 test images, 7 classes | checkpoint run: accuracy 0.839, macro-F1 0.815; through the deployed API: 0.840 and 0.816; weakest `other_disaster` and `hurricane` | [`docs/ai/models.md`](models.md) Part 2 |
 
 None of these predicts our three scenarios, none was scored on Gujarat text, and HumAID is licensed for
 non-commercial research (CC BY-NC-SA), so weights derived from it are not deployed without a rights review. They
 are therefore **not** used by `/triage`.
 
-## 4. Error analysis and threshold (S3-05): pending S1-10
+## 4. Error analysis and threshold (S3-05): not done in v1.0
 
-To do once the dataset is frozen, in this order: run `python ai-workers/eval/baselines.py` (rules and TF-IDF v0) on
+The error analysis needs the frozen S1-10 dataset, which v1.0 does not have. The planned procedure is: run `python ai-workers/eval/baselines.py` (rules and TF-IDF v0) on
 the validation split; train the S2-05 candidates; choose the threshold on validation; score once on the untouched
 test split; break errors down by class and by language (English, Hindi, Gujarati); list the most confused pairs with
 examples; fill part B of [model-card.md](model-card.md). Rehearsal decisions (accept or reject in the AI panel,
 `GET /api/v1/dm/analytics`) are reported beside it as a sanity check, not as test data.
 
-## 5. LLM versus model decision (S3-07): pending S2-05
+## 5. LLM versus model decision (S3-07)
 
 Rule from the plan: the LLM is enabled only if, on the low-confidence subset (results below
 `AI_LOW_CONFIDENCE_THRESHOLD`), it improves macro-F1 by **at least 5 points** within the provider's free quota, using
-only public or synthetic text. **Current decision: the LLM stays off** (`LLM_ENABLED` unset), because there is no
-labelled subset to measure it on. Record here: subset size, model macro-F1, LLM macro-F1, difference, quota used,
-decision and date.
+only public or synthetic text. **Decision for v1.0: the LLM stays off** (`LLM_ENABLED` unset), because there is no
+labelled subset to measure it on. A later decision needs the subset size, the model and LLM macro-F1, their
+difference and the quota used.
 
 ## 6. Limits to state in the demo
 

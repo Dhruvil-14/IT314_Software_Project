@@ -30,6 +30,7 @@ _ALTER_ADD = re.compile(
     r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w.]+)\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(.+?);",
     re.IGNORECASE | re.DOTALL,
 )
+_ALTER_CLAUSE_PREFIX = re.compile(r"^\s*ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?", re.IGNORECASE)
 _DROP_TABLE = re.compile(r"DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\w.]+)", re.IGNORECASE)
 _ALTER_DROP = re.compile(
     r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w.]+)\s+DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?\"?(\w+)\"?",
@@ -59,28 +60,54 @@ def _strip_schema(name: str) -> str:
 
 def _matching_paren(text: str, open_index: int) -> int:
     depth = 0
-    for i in range(open_index, len(text)):
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i
+    in_string = False
+    i = open_index
+    while i < len(text):
+        ch = text[i]
+        if ch == "'":
+            if in_string and i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+                continue
+            in_string = not in_string
+        elif not in_string:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
     raise ValueError("unbalanced parentheses in CREATE TABLE")
 
 
 def _split_top_level(body: str) -> list[str]:
     parts, depth, current = [], 0, []
-    for ch in body:
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-        if ch == "," and depth == 0:
-            parts.append("".join(current).strip())
-            current = []
+    in_string = False
+    i = 0
+    while i < len(body):
+        ch = body[i]
+        if ch == "'":
+            current.append(ch)
+            if in_string and i + 1 < len(body) and body[i + 1] == "'":
+                current.append(body[i + 1])
+                i += 2
+                continue
+            in_string = not in_string
+        elif not in_string:
+            if ch == "(":
+                depth += 1
+                current.append(ch)
+            elif ch == ")":
+                depth -= 1
+                current.append(ch)
+            elif ch == "," and depth == 0:
+                parts.append("".join(current).strip())
+                current = []
+            else:
+                current.append(ch)
         else:
             current.append(ch)
+        i += 1
     if "".join(current).strip():
         parts.append("".join(current).strip())
     return parts
@@ -88,7 +115,7 @@ def _split_top_level(body: str) -> list[str]:
 
 def _simple_type(raw: str) -> str:
     """Mermaid attribute types must be one word: VARCHAR(50) -> varchar, TIMESTAMPTZ -> timestamptz."""
-    base = re.split(r"[\s(\[]", raw.strip(), maxsplit=1)[0]
+    base = re.split(r"[\s(\[,]", raw.strip(), maxsplit=1)[0]
     return re.sub(r"\W", "_", base.lower()) or "unknown"
 
 
@@ -144,7 +171,11 @@ def parse(sql_texts: list[str]) -> dict[str, Table]:
         for match in _ALTER_ADD.finditer(sql):
             name = _strip_schema(match.group(1))
             if name in tables:
-                _apply_column(tables[name], match.group(2).strip())
+                for clause in _split_top_level(match.group(2)):
+                    cleaned = _ALTER_CLAUSE_PREFIX.sub("", clause).strip()
+                    if not cleaned or _TABLE_CONSTRAINT.match(cleaned):
+                        continue
+                    _apply_column(tables[name], cleaned)
         # Removals come last in a migration file: a later migration may drop what an earlier one created.
         for match in _ALTER_DROP.finditer(sql):
             name, column = _strip_schema(match.group(1)), match.group(2).lower()
@@ -169,11 +200,17 @@ def render(tables: dict[str, Table]) -> str:
         lines.append("    }")
     seen = set()
     for table in sorted(tables.values(), key=lambda t: t.name):
+        pk_columns = [c.name for c in table.columns.values() if "PK" in c.keys]
         for column, parent in table.references:
             if parent not in tables or (parent, table.name, column) in seen:
                 continue
             seen.add((parent, table.name, column))
-            lines.append(f'    {parent} ||--o{{ {table.name} : "{column}"')
+            col = table.columns.get(column)
+            is_one_to_one = col is not None and (
+                "UK" in col.keys or ("PK" in col.keys and len(pk_columns) == 1)
+            )
+            rel = "||--o|" if is_one_to_one else "||--o{"
+            lines.append(f'    {parent} {rel} {table.name} : "{column}"')
     return "\n".join(lines)
 
 

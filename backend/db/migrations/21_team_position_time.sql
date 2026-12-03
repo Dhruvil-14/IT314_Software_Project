@@ -1,5 +1,5 @@
 -- =====================================================================
--- DRCH - Migration 20: when a field team last reported its position
+-- DRCH - Migration 21: when a field team last reported its position
 --
 -- resources.current_geom was only ever set by a dispatcher editing the resource, so a team's marker on
 -- the live map never followed the team. Field responders can now share their position while their team
