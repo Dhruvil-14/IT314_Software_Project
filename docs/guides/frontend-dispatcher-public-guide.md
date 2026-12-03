@@ -68,34 +68,43 @@ sequenceDiagram
     participant AI as AI services (triage, image classifier)
 
     Dispatcher->>DM_UI: Select Incident from /dm/incidents
-    DM_UI->>Backend: GET /api/v1/dm/incidents/{id}
-    Backend-->>DM_UI: Incident Details + Allowed Actions
+    DM_UI->>BFF: GET /api/dm/incidents/{id}
+    BFF->>Backend: GET /api/v1/dm/incidents/{id} (Bearer token)
+    Backend-->>BFF: Incident Details + Allowed Actions
+    BFF-->>DM_UI: 200 OK (Incident Details)
     
     rect rgb(240, 248, 255)
         Note over Dispatcher,AI: Advisory AI Decision Support
         Dispatcher->>DM_UI: Request AI Triage / Upload Scene Photo
         DM_UI->>BFF: POST /api/dm/incidents/{id}/ai-triage or /photo-analyse
-        BFF->>Backend: Same request with the session token
-        Backend->>AI: Inference request (personal data removed; photo sent only for analysis)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/ai-triage or /photo-analyse (Bearer token)
+        Backend->>AI: Inference request (personal data removed, photo sent only for analysis)
         AI-->>Backend: Advisory prediction and confidence
-        Backend-->>DM_UI: Advisory result (audited; incident unchanged)
+        Backend-->>BFF: Advisory result (audited, incident unchanged)
+        BFF-->>DM_UI: Advisory result
         Note over DM_UI: Render "Advisory Only — Not Verified"
     end
 
     rect rgb(255, 250, 240)
         Note over Dispatcher,Backend: Human-in-the-Loop Verification
         Dispatcher->>DM_UI: Verify Incident (Assign Priority & Rationale)
-        DM_UI->>Backend: POST /incidents/{id}/verification (Idempotency-Key)
-        Backend-->>DM_UI: Status Updated to VERIFIED
+        DM_UI->>BFF: POST /api/dm/incidents/{id}/verification (version, decision, priority, rationale)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/verification (Bearer token)
+        Backend-->>BFF: 200 OK (status=VERIFIED, version)
+        BFF-->>DM_UI: Status Updated to VERIFIED
     end
 
     rect rgb(240, 255, 240)
         Note over Dispatcher,Backend: Team Allocation & Dispatch
-        DM_UI->>Backend: GET /incidents/{id}/team-recommendations
-        Backend-->>DM_UI: Ranked Teams (Capabilities, Distance, Secondary Tags)
+        DM_UI->>BFF: GET /api/dm/incidents/{id}/team-recommendations
+        BFF->>Backend: GET /api/v1/dm/incidents/{id}/team-recommendations (Bearer token)
+        Backend-->>BFF: Ranked Teams (Capabilities, Distance, Secondary Tags)
+        BFF-->>DM_UI: Ranked Teams
         Dispatcher->>DM_UI: Select Recommended Unit & Confirm Dispatch
-        DM_UI->>Backend: POST /incidents/{id}/dispatches
-        Backend-->>DM_UI: Dispatch Order Created (REQUESTED)
+        DM_UI->>BFF: POST /api/dm/incidents/{id}/dispatches (Idempotency-Key)
+        BFF->>Backend: POST /api/v1/dm/incidents/{id}/dispatches (Idempotency-Key, Bearer token)
+        Backend-->>BFF: 201 Created (Dispatch Order REQUESTED)
+        BFF-->>DM_UI: Dispatch Order Created (REQUESTED)
     end
 ```
 

@@ -87,15 +87,30 @@ Field teams operate in severe weather (rain, cyclone winds, low-visibility night
 stateDiagram-v2
     [*] --> REQUESTED: DM Dispatches Team
     REQUESTED --> ACKNOWLEDGED: Acknowledge (min-h-12)
+    ACKNOWLEDGED --> DISPATCHED: Report EN_ROUTE (GPS Live)
+
+    state DISPATCHED {
+        [*] --> ON_MISSION: Active Field Deployment
+        ON_MISSION --> ON_MISSION: Progress Event (ON_SCENE, DELAYED, UPDATE in dispatch_progress)
+        ON_MISSION --> ON_MISSION: Backup Request (team_requests: OPEN -> APPROVED / DECLINED)
+    }
+
+    DISPATCHED --> COMPLETED: Complete Mission (Summary Dialog)
+
     REQUESTED --> REJECTED: Reject (with Reason Dialog)
-    ACKNOWLEDGED --> EN_ROUTE: En Route (GPS Live)
-    EN_ROUTE --> ON_SCENE: On Scene
-    EN_ROUTE --> DELAYED: Report Delay (Dialog)
-    ON_SCENE --> COMPLETED: Complete Mission (Summary Dialog)
-    ON_SCENE --> BACKUP_REQUESTED: Request Backup (Capability Dialog)
-    BACKUP_REQUESTED --> ON_SCENE: Additional Team Assigned
+    ACKNOWLEDGED --> REJECTED: Reject (apply_rejection)
+    DISPATCHED --> REJECTED: Reject (apply_rejection)
+
+    REQUESTED --> FAILED: Fail (apply_failure)
+    ACKNOWLEDGED --> FAILED: Fail (apply_failure)
+    DISPATCHED --> FAILED: Fail (apply_failure)
+
     COMPLETED --> [*]
+    REJECTED --> [*]
+    FAILED --> [*]
 ```
+
+`dispatch_orders.status` moves through `REQUESTED`, `ACKNOWLEDGED`, `DISPATCHED`, and terminal states `COMPLETED`, `REJECTED`, or `FAILED` (`apply_rejection` and `apply_failure` permit refusal/failure from any non-terminal state). Operational milestones (`EN_ROUTE`, `ON_SCENE`, `DELAYED`, `UPDATE`) are recorded as `dispatch_progress` events—where `EN_ROUTE` also advances a `VERIFIED` parent incident to `DISPATCHED`—and reinforcement requests are stored separately in `team_requests`.
 
 ---
 
