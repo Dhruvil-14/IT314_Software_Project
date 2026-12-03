@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import { PriorityBadge, ScenarioText, StatusBadge } from "@/components/badges";
 import { Badge, Button, Card, ErrorState, KeyValue, LoadingRows, Notice } from "@/components/ui";
 import { useQuery } from "@/lib/api";
-import { formatDateTime, formatNumber, label, scenarioLabel } from "@/lib/format";
+import { formatDateTime, formatNumber, label } from "@/lib/format";
 
 import { AiPanel } from "./ai-panel";
 import { ClassificationPanel } from "./classification-panel";
@@ -52,8 +52,9 @@ export default function IncidentPage() {
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="font-mono text-sm text-muted">{i.incident_ref}</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
-            {scenarioLabel[i.scenario]} · {i.address_text ?? "Location by coordinates"}
+          <h1 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <ScenarioText scenario={i.scenario} isSos={i.is_sos} />
+            <span>· {i.address_text ?? "Location by coordinates"}</span>
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={i.status} />

@@ -4,11 +4,13 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter
 from psycopg import Error as PsycopgError
+from psycopg import sql
 
 from app import db
 from app.auth import DMUser
 from app.config import get_settings
 from app.errors import ApiError, database_unavailable
+from app.services.duplicate_similarity import sos_sql
 
 router = APIRouter()
 
@@ -81,9 +83,11 @@ def dashboard(principal: DMUser):
                     """
                 )
                 cur_recent = conn.execute(
-                    """
+                    sql.SQL(
+                        """
                     SELECT h.history_id, h.changed_at, h.from_status, h.to_status, h.reason,
                            i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
+                           {sos} AS is_sos,
                            u.full_name AS changed_by_name
                     FROM incident_status_history h
                     JOIN incidents i ON i.incident_id = h.incident_id
@@ -91,16 +95,20 @@ def dashboard(principal: DMUser):
                     ORDER BY h.changed_at DESC, h.history_id DESC
                     LIMIT 12
                     """
+                    ).format(sos=sql.SQL(sos_sql("i")))
                 )
                 cur_queue = conn.execute(
-                    """
-                    SELECT incident_id, incident_ref, lower(scenario::text) AS scenario, status,
-                           verified_priority, reported_urgency, people_affected, address_text, submitted_at
-                    FROM incidents
-                    WHERE status IN ('SUBMITTED','NEEDS_INFORMATION')
-                    ORDER BY reported_urgency NULLS LAST, submitted_at
+                    sql.SQL(
+                        """
+                    SELECT i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status,
+                           {sos} AS is_sos,
+                           i.verified_priority, i.reported_urgency, i.people_affected, i.address_text, i.submitted_at
+                    FROM incidents i
+                    WHERE i.status IN ('SUBMITTED','NEEDS_INFORMATION')
+                    ORDER BY i.reported_urgency NULLS LAST, i.submitted_at
                     LIMIT 8
                     """
+                    ).format(sos=sql.SQL(sos_sql("i")))
                 )
             counts = cur_counts.fetchone()
             by_scenario = cur_by_scenario.fetchall()

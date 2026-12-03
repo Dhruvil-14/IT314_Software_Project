@@ -222,6 +222,7 @@ export const CitizenDashboardView: React.FC<CitizenDashboardViewProps> = ({
     try {
       const payload: CitizenApi.IncidentReportPayload = {
         scenario: "urban_flooding",
+        reported_urgency: "CRITICAL",
         description: `CRITICAL SOS BROADCAST: Citizen ${currentUser.name} triggered one-tap emergency distress signal via ResQ citizen dashboard. Immediate response / rescue required.`,
         people_affected: 1,
         location_source: "GPS",

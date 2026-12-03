@@ -240,7 +240,13 @@ export default function MyReportsPage() {
                         <span className="font-mono font-bold text-sky-700 text-sm">
                           {report.incident_ref || report.id}
                         </span>
-                        <span className="text-xs uppercase tracking-wider font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                        <span
+                          className={`text-xs uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${
+                            report.is_sos
+                              ? "bg-red-600 text-white border-red-700"
+                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
+                        >
                           {report.category || "Incident"}
                         </span>
                       </div>

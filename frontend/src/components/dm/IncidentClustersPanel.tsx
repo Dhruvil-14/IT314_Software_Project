@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { StatusBadge } from "@/components/badges";
+import { SosBadge, StatusBadge } from "@/components/badges";
 import { Badge, Button, Card, Dialog, ErrorState, Field, LoadingRows, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { scenarioLabel, timeAgo } from "@/lib/format";
@@ -34,6 +34,7 @@ export interface IncidentCluster {
   top_score: number;
   total_people_affected: number;
   has_sos: boolean;
+  all_sos?: boolean;
   reasons: string[];
   incidents: ClusteredIncidentItem[];
 }
@@ -217,8 +218,14 @@ export function IncidentClustersPanel({
                       <span className="text-sm font-semibold text-foreground">
                         {cluster.group_id} · {cluster.size} related reports
                       </span>
-                      {cluster.scenario && <Badge tone="info">{scenarioLabel[cluster.scenario] ?? cluster.scenario}</Badge>}
-                      {cluster.has_sos && <Badge tone="high">Includes SOS</Badge>}
+                      {(cluster.all_sos ?? cluster.incidents.every((inc) => inc.is_sos)) ? (
+                        <SosBadge text="SOS Broadcasts" />
+                      ) : (
+                        <>
+                          {cluster.scenario && <Badge tone="info">{scenarioLabel[cluster.scenario] ?? cluster.scenario}</Badge>}
+                          {cluster.has_sos && <Badge tone="high">Includes SOS</Badge>}
+                        </>
+                      )}
                       <span className="text-xs text-muted">
                         {cluster.max_pairwise_distance_m !== null ? `${cluster.max_pairwise_distance_m} m spread · ` : ""}
                         {cluster.time_range.span_minutes} min span · Match {Math.round(cluster.top_score * 100)}%
@@ -279,7 +286,7 @@ export function IncidentClustersPanel({
                               {inc.incident_ref}
                             </Link>
                             <StatusBadge status={inc.status} />
-                            {inc.is_sos && <Badge tone="critical">SOS</Badge>}
+                            {inc.is_sos && <SosBadge />}
                             <span className="text-muted">{timeAgo(inc.submitted_at)}</span>
                           </label>
                           {isChecked && (

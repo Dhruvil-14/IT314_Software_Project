@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import { PriorityBadge, ScenarioText, StatusBadge } from "@/components/badges";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingRows, Notice, PageHeader, Pagination, cx } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import { downloadCsv, useQuery } from "@/lib/api";
-import { label, scenarioLabel, timeAgo } from "@/lib/format";
+import { label, timeAgo } from "@/lib/format";
 import type { Dispatch, Paged } from "@/lib/types";
 
 const VIEWS = [
@@ -112,7 +112,8 @@ function Dispatches() {
                         {d.escalated && <Badge tone="critical">Escalated</Badge>}
                       </div>
                       <p className="mt-1 truncate text-sm">
-                        {d.agency_name} · {d.incident_ref} ({d.scenario ? (scenarioLabel[d.scenario] ?? d.scenario) : "General"})
+                        {d.agency_name} · {d.incident_ref} (
+                        {d.is_sos || d.scenario ? <ScenarioText scenario={d.scenario} isSos={d.is_sos} /> : "General"})
                       </p>
                     </div>
                     <p className="text-xs text-muted">

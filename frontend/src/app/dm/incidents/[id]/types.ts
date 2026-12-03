@@ -2,6 +2,7 @@ export type IncidentDetail = {
   incident_id: string;
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   description: string;
   reported_urgency: string | null;
   people_affected: number | null;

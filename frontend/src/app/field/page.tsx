@@ -11,6 +11,7 @@ type Assignment = {
   status: "REQUESTED" | "ACKNOWLEDGED" | "DISPATCHED";
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   priority: string;
   address_text: string;
   landmark: string | null;
@@ -494,10 +495,16 @@ export default function FieldPage() {
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span aria-hidden className="text-lg">{SCENARIO_ICON[item.scenario] ?? "⚑"}</span>
+                      <span aria-hidden className="text-lg">{item.is_sos ? "🆘" : SCENARIO_ICON[item.scenario] ?? "⚑"}</span>
                       <h2 className="text-base font-bold text-foreground sm:text-lg">{item.dispatch_ref}</h2>
                       <Badge tone={priorityTone[item.priority] || "neutral"}>{item.priority}</Badge>
-                      <Badge tone="info">{words(item.scenario)}</Badge>
+                      {item.is_sos ? (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                          🚨 SOS · URGENT DISTRESS
+                        </span>
+                      ) : (
+                        <Badge tone="info">{words(item.scenario)}</Badge>
+                      )}
                       {item.overdue && <Badge tone="critical">Overdue: acknowledge now</Badge>}
                     </div>
                     <p className="mt-0.5 text-xs text-muted">

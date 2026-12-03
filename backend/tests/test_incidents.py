@@ -349,6 +349,27 @@ def test_incident_clusters_and_batch_merge_dismiss(client, make, sql):
     assert not any({str(x["incident_id"]), str(y["incident_id"])} <= set(cl["incident_ids"]) for cl in after["clusters"])
 
 
+def test_sos_only_cluster_and_dashboard_flag(client, make):
+    staff = make.staff()
+    s1 = make.incident(
+        latitude=22.7272,
+        longitude=71.6481,
+        address_text="Device location at SOS time",
+        description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
+    )
+    s2 = make.incident(
+        latitude=22.7273,
+        longitude=71.6482,
+        address_text="Device location at SOS time",
+        description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
+    )
+    clusters = client.get(f"{BASE}/incidents/clusters?radius_m=3000&window_hours=12&limit=200", headers=staff["headers"]).json()["clusters"]
+    matching = [cl for cl in clusters if {str(s1["incident_id"]), str(s2["incident_id"])} <= set(cl["incident_ids"])]
+    assert len(matching) == 1
+    assert matching[0]["all_sos"] is True
+    assert matching[0]["scenario"] is None
+
+
 def test_merged_duplicates_inherit_primary_tags_and_citizen_notifications(client, make, sql):
     staff = make.staff("CLOSURE")
     citizen_p, citizen_d = make.citizen(), make.citizen()
@@ -360,6 +381,14 @@ def test_merged_duplicates_inherit_primary_tags_and_citizen_notifications(client
         address_text="Device location at SOS time",
         description="CRITICAL SOS BROADCAST: Citizen distress signal",
     )
+    # make.incident inserts directly into incidents; mirror the initial SUBMITTED timeline row
+    # created by POST /api/v1/incidents so citizen timeline inheritance assertions match production.
+    for inc in (p, d):
+        sql.execute(
+            "INSERT INTO incident_status_history (incident_id, from_status, to_status, changed_by, reason) "
+            "VALUES (%s, NULL, 'SUBMITTED', %s, 'Report submitted')",
+            (inc["incident_id"], inc["reporter_id"]),
+        )
 
     merge_res = client.post(
         f"{BASE}/incidents/clusters/decide",

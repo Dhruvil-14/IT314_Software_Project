@@ -73,6 +73,7 @@ export interface ReportData {
   id: string;
   incident_ref: string;
   category: string;
+  is_sos?: boolean;
   description: string;
   location_name: string;
   lat: number;
@@ -93,6 +94,7 @@ interface MyIncident {
   incident_id: string;
   incident_ref: string;
   scenario: Scenario;
+  is_sos?: boolean;
   status: string;
   is_merged?: boolean;
   district: string | null;
@@ -120,10 +122,12 @@ export const CATEGORY_TO_SCENARIO: Record<string, Scenario> = {
 };
 
 function toReport(i: MyIncident): ReportData {
+  const isSos = Boolean(i.is_sos);
   return {
     id: i.incident_id,
     incident_ref: i.incident_ref,
-    category: SCENARIO_LABEL[i.scenario] ?? i.scenario,
+    category: isSos ? "🚨 SOS Emergency Broadcast" : (SCENARIO_LABEL[i.scenario] ?? i.scenario),
+    is_sos: isSos,
     description: i.description,
     location_name: i.address_text || i.landmark || i.district || "Gujarat",
     lat: i.latitude ?? 0,
@@ -329,6 +333,7 @@ export async function markAllNotificationsRead(): Promise<ApiResult<{ marked_rea
 interface PublicIncidentDto {
   reference: string;
   scenario: Scenario;
+  is_sos?: boolean;
   district: string | null;
   status: string;
   verified_priority: string | null;
@@ -342,6 +347,7 @@ interface PublicIncidentDto {
 export interface PublicIncident {
   id: string;
   category: string;
+  is_sos?: boolean;
   title: string;
   lat: number;
   lon: number;
@@ -358,19 +364,24 @@ export async function fetchPublicIncidents(): Promise<ApiResult<PublicIncident[]
   if (!res.data) return { ...res, data: null };
   return {
     ...res,
-    data: res.data.map((i) => ({
-      id: i.reference,
-      category: SCENARIO_LABEL[i.scenario] ?? i.scenario,
-      title: `${SCENARIO_LABEL[i.scenario] ?? i.scenario}${i.district ? ` — ${i.district}` : ""}`,
-      lat: i.latitude,
-      lon: i.longitude,
-      location_name: i.district ?? "Gujarat",
-      severity: i.verified_priority ?? "UNASSIGNED",
-      lifecycle_status: i.status,
-      detected_at: i.verified_at ?? "",
-      scenario: i.scenario,
-      district: i.district,
-    })),
+    data: res.data.map((i) => {
+      const isSos = Boolean(i.is_sos);
+      const baseLabel = isSos ? "SOS Emergency" : (SCENARIO_LABEL[i.scenario] ?? i.scenario);
+      return {
+        id: i.reference,
+        category: baseLabel,
+        is_sos: isSos,
+        title: `${baseLabel}${i.district ? ` — ${i.district}` : ""}`,
+        lat: i.latitude,
+        lon: i.longitude,
+        location_name: i.district ?? "Gujarat",
+        severity: i.verified_priority ?? "UNASSIGNED",
+        lifecycle_status: i.status,
+        detected_at: i.verified_at ?? "",
+        scenario: i.scenario,
+        district: i.district,
+      };
+    }),
   };
 }
 

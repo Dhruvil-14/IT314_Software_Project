@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import { PriorityBadge, ScenarioText, StatusBadge } from "@/components/badges";
 import {
   IncidentClustersPanel,
   type IncidentClusterFilters,
@@ -219,7 +219,12 @@ function Incidents() {
                 </thead>
                 <tbody className={loading ? "opacity-60" : undefined}>
                   {data.items.map((i) => (
-                    <tr key={i.incident_id} className="border-b border-border last:border-0 hover:bg-surface-muted">
+                    <tr
+                      key={i.incident_id}
+                      className={`border-b border-border last:border-0 hover:bg-surface-muted ${
+                        i.is_sos && !["REJECTED", "CLOSED", "RESOLVED"].includes(i.status) ? "bg-critical-soft/35" : ""
+                      }`}
+                    >
                       <td className="px-5 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Link href={`/dm/incidents/${i.incident_id}`} className="font-mono text-xs text-info hover:underline">
@@ -229,7 +234,9 @@ function Incidents() {
                             <Badge tone="ai">Cluster {clusterByIncident.get(i.incident_id)}</Badge>
                           )}
                         </div>
-                        <p className="mt-0.5">{scenarioLabel[i.scenario]}</p>
+                        <div className="mt-0.5">
+                          <ScenarioText scenario={i.scenario} isSos={i.is_sos} />
+                        </div>
                         <p className="text-xs text-muted">
                           {i.evidence_count} evidence · {i.active_dispatches} active dispatch{i.active_dispatches === 1 ? "" : "es"}
                           {i.canonical_incident_id && " · linked duplicate"}

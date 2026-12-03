@@ -17,6 +17,7 @@ type MapIncident = {
   incident_id: string;
   incident_ref: string;
   scenario: string;
+  is_sos?: boolean;
   status: string;
   verified_priority: string | null;
   latitude: string;
@@ -135,16 +136,19 @@ export function LiveOperationsLayer({ mapRef, visible }: { mapRef: RefObject<Lea
       let focusMarker: LeafletMap = null;
 
       for (const inc of data.incidents) {
-        const color = inc.verified_priority ? PRIORITY_COLOR[inc.verified_priority] : "#475569";
-        const html = markerHtml(SCENARIO_ICON[inc.scenario] ?? "⚠️", color, "round");
+        const color = inc.is_sos ? "#dc2626" : inc.verified_priority ? PRIORITY_COLOR[inc.verified_priority] : "#475569";
+        const html = markerHtml(inc.is_sos ? "🆘" : SCENARIO_ICON[inc.scenario] ?? "⚠️", color, "round");
+        const scenarioHtml = inc.is_sos
+          ? `<b style="color:#dc2626">🚨 SOS · urgent distress</b>`
+          : esc(words(inc.scenario));
         const marker = L.marker([Number(inc.latitude), Number(inc.longitude)], {
           icon: L.divIcon({ html, className: "dm-live-incident-marker", iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }),
-          zIndexOffset: 500,
+          zIndexOffset: inc.is_sos ? 650 : 500,
         }).bindPopup(`
           <div style="font:12px system-ui,sans-serif;padding:3px;min-width:180px">
             <div style="font-size:9px;font-weight:700;color:#0284c7;letter-spacing:.05em">LIVE · OPERATIONS DATABASE</div>
             <b style="color:#0f172a">${esc(inc.incident_ref)}</b><br/>
-            <span style="color:#475569">${esc(words(inc.scenario))} · ${esc(words(inc.status))}</span><br/>
+            <span style="color:#475569">${scenarioHtml} · ${esc(words(inc.status))}</span><br/>
             <span style="color:#475569">Priority: ${esc(inc.verified_priority ? words(inc.verified_priority) : "unassigned")}</span><br/>
             ${inc.address_text ? `<span style="font-size:11px;color:#64748b">${esc(inc.address_text)}</span><br/>` : ""}
             <a href="/dm/incidents/${encodeURIComponent(inc.incident_id)}" style="color:#0284c7;font-weight:600">Open incident →</a>
