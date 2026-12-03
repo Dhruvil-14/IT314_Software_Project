@@ -25,6 +25,8 @@ ResQ coordinates disaster response across Gujarat. Citizens report emergencies f
 
 The platform supports three disaster scenarios: **cyclone**, **industrial fire** and **urban flooding**.
 
+**Live:** https://it-314-software-project.vercel.app/ · Built by Group 30 for IT314 Software Engineering (Autumn 2026-27). The course submission documents are in [docs/submission/](docs/submission/README.md).
+
 ---
 
 ## Contents
@@ -51,8 +53,8 @@ The platform supports three disaster scenarios: **cyclone**, **industrial fire**
 |---|---|---|
 | **Public** (no sign-in) | `/` live map, `/safety`, `/how-to`, `/donate` | See verified incidents and official alerts on a map of Gujarat, read safety guidance, find shelters, donate to relief campaigns (sandbox). |
 | **Citizen** (`NORMAL_USER`) | `/citizen/dashboard`, `/report`, `/my-reports` | Report an incident with location and photos, track it from submission to closure, answer requests for more information, send a one-tap SOS. Sign-in with email and password or Google. |
-| **Disaster Management staff** (`DISASTER_MGMT`) | `/dm` | Triage and verify reports, set priority, review advisory AI suggestions and duplicates, dispatch agencies and teams, record agency responses, publish public updates, manage shelters, resources, agencies and staff. What each person may do is set by permissions: Supervisor, Dispatch, Closure, Moderator and Publisher. |
-| **Field team responders** (`FIELD_TEAM`) | `/field` | Acknowledge or reject orders, report en route, on scene, delays and situation updates, request backup and complete the mission. |
+| **Disaster Management staff** (`DISASTER_MGMT`) | `/dm` | Triage and verify reports, set priority, review advisory AI suggestions, the report classification and duplicates, dispatch agencies and teams, decide backup requests, record agency responses, review ingested alerts and signals, publish public updates, manage shelters, resources, agencies and staff. What each person may do is set by permissions: Supervisor, Dispatch, Closure, Moderator and Publisher. |
+| **Field team responders** (`FIELD_TEAM`) | `/field` | Acknowledge or reject orders, report en route, on scene and delays, request backup and see the dispatcher's decision, share the team's position on the live map (opt-in, during an active order) and complete the mission. |
 | **Administrators** (`APP_MGMT`) | `/admin` | Invite and manage platform accounts, review the audit log and system status. Administrators have no operational access. |
 
 Staff, field and administrator accounts always sign in with a password **and** an authenticator (TOTP) code.
@@ -63,8 +65,8 @@ Staff, field and administrator accounts always sign in with a password **and** a
 
 These rules are enforced in code and covered by tests in `backend/tests/`.
 
-- **People decide; AI advises.** Verification, dispatch, escalation and closure always need a human. AI triage, duplicate detection and team recommendations are stored separately (`triage_results`) and are never applied automatically. (`backend/app/services/ai_provider.py`, `backend/app/routers/dm/ai.py`)
-- **Every state change is audited.** Incident and dispatch transitions, sign-ins, access denials and administrative actions write to `audit_logs`. A PostgreSQL trigger chains each row to the previous one with SHA-256, and triggers block `UPDATE` and `DELETE` on the table. CI verifies the chain on every pull request (`python -m app.cli verify-audit`).
+- **People decide; AI advises.** Verification, dispatch, escalation and closure always need a human. AI triage results (`ai_recommendations`) and the multi-modal report classification (`incident_classifications`) are stored apart from the incident and never change it; help-need tags on signals, duplicate candidates and team recommendations are only shown as suggestions. A suggestion changes an incident only when a dispatcher applies it, and that decision is audited. (`backend/app/services/ai_provider.py`, `backend/app/services/classification/`, `backend/app/routers/dm/ai.py`)
+- **Every state change is audited.** Incident and dispatch transitions, sign-ins, access denials and administrative actions write to `audit_logs`. A PostgreSQL trigger chains each row to the previous one with SHA-256, and triggers block `UPDATE` and `DELETE` on the table. CI checks the hash trigger on every pull request, and `python -m app.cli verify-audit` re-computes the whole chain.
 - **Strict incident lifecycle.** `SUBMITTED → NEEDS_INFORMATION → VERIFIED → DISPATCHED → RESOLVED → CLOSED` (or `REJECTED`). Each transition is checked by a state machine and recorded in `incident_status_history`, and the reporting citizen is notified. Verifying needs a priority and a rationale. (`backend/app/routers/dm/incidents.py`)
 - **No over-allocation.** Resource rows are locked with `SELECT ... FOR UPDATE` before quantities change. A request that would over-allocate gets `409 RESOURCE_CONFLICT`, and nothing is written. Resources are released when an order is rejected or completed. (`backend/app/services/resources.py`, `backend/app/services/dispatch.py`)
 - **Secure authentication.** Argon2id password hashing, TOTP multi-factor sign-in for staff, short-lived MFA challenges, account lockout after repeated failures, and session and token revocation. (`backend/app/routers/auth.py`, `backend/app/security.py`)
@@ -92,7 +94,10 @@ flowchart LR
     subgraph Core["⚙️ Backend · FastAPI on Render"]
         API["REST API /api/v1<br/>auth · RBAC · audit log"]
         ING["Ingestion poller"]
+        CLS["Report classification<br/>fusion-v2 job queue"]
     end
+
+    CRON["⏱️ GitHub Actions<br/>ingest · classification sweep"]
 
     DB[("🗄️ PostgreSQL 16 + PostGIS<br/>Neon")]
 
@@ -114,6 +119,13 @@ flowchart LR
     API -. advisory .-> AIW
     API -. photos .-> IMG
     ING -. signals .-> TXT
+    ING -. help needs .-> AIW
+    API --> CLS
+    CLS -. text .-> TXT
+    CLS -. photos .-> IMG
+    CLS --> DB
+    CRON --> ING
+    CRON --> CLS
     ING --> FEEDS
     API --> GEO
     API --> MAIL
@@ -126,10 +138,10 @@ flowchart LR
     classDef ext fill:#F1F5F9,stroke:#64748B,color:#334155
     class CIT,DM,FT,ADM people
     class UI,PX web
-    class API,ING core
+    class API,ING,CLS core
     class DB data
     class AIW,TXT,IMG ai
-    class FEEDS,GEO,MAIL ext
+    class FEEDS,GEO,MAIL,CRON ext
     style People fill:#F8FAFC,stroke:#CBD5E1,color:#0F172A
     style Web fill:#EFF6FF,stroke:#0C4A75,color:#0C4A75
     style Core fill:#F0F9FF,stroke:#38BDF8,color:#0C4A75
@@ -147,7 +159,7 @@ flowchart LR
     V -- verified + priority --> D["🚒 Dispatched<br/>agencies and teams"]
     D --> F["📍 Field team<br/>en route · on scene"]
     F --> RS["✅ Resolved"] --> C["🔒 Closed"]
-    AI["🤖 AI triage<br/>advisory only"] -. suggests .-> V
+    AI["🤖 AI triage and report classification<br/>advisory only"] -. suggests .-> V
 
     classDef step fill:#E0F2FE,stroke:#0C4A75,color:#0C4A75
     classDef human fill:#0C4A75,stroke:#0C4A75,color:#FFFFFF
@@ -162,7 +174,6 @@ flowchart LR
 ```
 
 Every arrow above is a human decision or a field report, and each one is written to the audit log.
-
 
 - The browser never calls the backend directly. Next.js route handlers under `frontend/src/app/api/` forward requests and keep the session in httpOnly cookies.
 - The backend applies database migrations on startup and refuses to start in staging or production when a required secret is missing.
@@ -201,9 +212,9 @@ IT314_Software_Project/
 │   └── tests/                pytest suite (unit and PostGIS-backed)
 ├── ai-workers/               advisory AI triage service (rules + optional scenario model) and tests
 ├── models/                   text and image classifiers: train/, testing/, deployment/
-├── scripts/                  smoke, scenario, load test, backup, seed reset, docs checks
-├── docs/                     architecture/, ai/, guides/, operations/, quality/, project/
-├── .github/                  CI/CD and CodeQL workflows, issue forms, PR template, CODEOWNERS
+├── scripts/                  smoke, scenario, k6 load tests (load/), query plans, backup, seed reset, docs checks
+├── docs/                     architecture/, ai/, guides/, operations/, quality/, project/, submission/
+├── .github/                  CI, CD, release, CodeQL, ingestion and classification-sweep workflows; issue forms, PR template, CODEOWNERS
 ├── docker-compose.yml        local stack: PostGIS, backend, frontend, AI triage
 ├── docker-compose.prod.yml   self-hosted production stack from published images
 ├── render.yaml               Render service definitions
@@ -245,12 +256,17 @@ For day-to-day development, run each service on its own with hot reload. Step-by
 ## What is real and what is simulated
 
 **Real**
+
 - Citizen reporting, verification, dispatch, field execution and closure, end to end against PostgreSQL and PostGIS.
 - Official early warnings from the SACHET CAP feed when `SACHET_FEED_URL` is set.
 - Optional live news and Bluesky signal sources (off unless `NEWS_RSS_ENABLED` / `BLUESKY_SEARCH_ENABLED` is set).
 - AI triage and the model services, when their URLs are configured.
+- Multi-modal report classification (text, photos and the citizen's chosen scenario), when `CLASSIFIER_MODE` is `shadow` or `live`; it is `off` by default. Dispatchers see the result read-only on the incident page.
+- Help-need tags (water, food, shelter, medical help, search and rescue) on news and Bluesky signals, in English, Hindi, Gujarati and Romanised Hindi and Gujarati, when `AI_NEEDS_URL` is set.
+- Field team positions on the dispatchers' live map, shared only by the team during an active order and only inside Gujarat.
 
 **Simulated, and labelled as such**
+
 - **Demo data.** `backend/db/seeds/demo/` (sample incidents and signal clusters, flagged `is_simulated`) is applied only when `APP_ENV=development`. Staging and production receive only `backend/db/seeds/reference/` (roles, agencies, system accounts, safety content). Public endpoints hide simulated incidents outside development.
 - **Social replay.** The `REPLAY` signal source reads a team-authored, sanitised fixture. It is off unless `SOCIAL_REPLAY_ENABLED=true`, and its rows are always marked simulated.
 - **Sample alerts.** `python -m app.cli load-fallback-alerts` (development only) inserts three alerts flagged `is_fallback`. The UI marks them "Sample alert".
@@ -262,10 +278,24 @@ Ingested signals never become incidents or public alerts without a dispatcher's 
 
 ## Testing and CI/CD
 
+Measured on 30 November 2026:
+
+| Suite | Result |
+|---|---|
+| Backend (pytest, PostGIS) | 2,432 tests pass (987 need the database); 96.0% statement and 89.2% branch coverage |
+| AI triage service | 642 tests pass; 96.3% statement and 93.3% branch coverage |
+| Browser GUI (Playwright, Chromium) | 37 tests in 11 specs; the 34 browser UI tests pass |
+| Mutation testing (mutmut) | 84.7% of 3,787 mutants detected on 15 critical modules |
+| Load (k6, 50 virtual users) | 0% errors; public map p95 16.9 ms |
+| Audit chain | 1,312 records verified after the full test run |
+
+The reports behind these numbers (unit, system, GUI, mutation, static, load, non-functional and security) are indexed in [docs/quality/testing.md](docs/quality/testing.md); defects found are in [docs/quality/defect-list.md](docs/quality/defect-list.md).
+
 | Check | Command |
 |---|---|
 | Backend unit tests | `python -m pytest backend/tests/test_units.py -v` |
 | Full backend suite (needs PostGIS) | `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/drch_test python -m pytest backend/tests/ -v` |
+| Backend coverage (statements and branches; needs `TEST_DATABASE_URL`) | `cd backend && python -m pytest tests -q --cov=app --cov-branch --cov-report=term-missing` |
 | Backend lint | `python -m ruff check backend/` |
 | Audit hash-chain check | `cd backend && python -m app.cli verify-audit` |
 | AI triage tests | `cd ai-workers && python -m pytest tests/ -v` |
@@ -289,7 +319,7 @@ A single required check, **Pipeline Status / Quality Gate**, decides whether a p
 2. It deploys the backend to staging and runs the smoke test there.
 3. Only after that passes, it deploys production.
 
-The frontend and AI services deploy through their own hooks. Details: [docs/quality/testing.md](docs/quality/testing.md) and [docs/operations/release-runbook.md](docs/operations/release-runbook.md).
+The frontend and AI services deploy through their own hooks. Two scheduled workflows run every 15 minutes: [`ingest-cron.yml`](.github/workflows/ingest-cron.yml) triggers ingestion on staging, and [`classification-sweep.yml`](.github/workflows/classification-sweep.yml) retries stuck report classifications on staging and production. Details: [docs/quality/testing.md](docs/quality/testing.md) and [docs/operations/release-runbook.md](docs/operations/release-runbook.md).
 
 ---
 
@@ -297,8 +327,8 @@ The frontend and AI services deploy through their own hooks. Details: [docs/qual
 
 | Component | Host | Notes |
 |---|---|---|
-| Frontend | Vercel | Deployed by the CD workflow's deploy hook; pull requests get a preview. |
-| Backend API | Render | Staging `drch-backend-latest` and production `it314-software-project-backend1`, defined in `render.yaml`. Health check at `/health`. |
+| Frontend | Vercel | Live at https://it-314-software-project.vercel.app/. Deployed by the CD workflow's deploy hook; pull requests get a preview. |
+| Backend API | Render | Staging `drch-backend-latest` and production `it314-software-project-backend1`, defined in `render.yaml`. Health check at `/api/v1/health` (also checks the database). |
 | AI triage service | Render | `drch-ai-triage`, defined in `render.yaml`. |
 | Text and image classifiers | Render | Deployed from `models/*/deployment/`; see [docs/ai/models.md](docs/ai/models.md). |
 | Database | Neon | PostgreSQL 16 with PostGIS. |
@@ -325,7 +355,7 @@ ResQ follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). V
 | `feat: …` | Minor | `v0.0.1` → `v0.1.0` |
 | Anything else: `fix:`, `docs:`, `ci:`, … or an unrecognised title | Patch | `v0.1.0` → `v0.1.1` |
 
-The title is read from the merge message GitHub writes, so keep it when merging. When several merges are released together, the biggest step wins. **The team marks a breaking change only once**, on the pull request that finishes the project: merging it creates `v1.0.0`. Do not put `!` or `BREAKING CHANGE:` on any earlier pull request. Every merge to `main` is still deployed to staging, smoke-tested, then deployed to production.
+The title is read from the merge message GitHub writes, so keep it when merging. When several merges are released together, the biggest step wins. **Documentation-only updates do not trigger a new release tag** (for example, `v1.0.1` is skipped when runtime code, scripts, and deployment config are unchanged). **The team marks a breaking change only once**, on the pull request that finishes the project: merging it creates `v1.0.0`. Do not put `!` or `BREAKING CHANGE:` on any earlier pull request. Every merge to `main` (with runtime changes) is deployed to staging, smoke-tested, then deployed to production.
 
 Minor and patch versions mark history only: they build no version-tagged images. For the major release, `v1.0.0`, the Release workflow also starts the CD workflow on the new tag, which builds every image under that version without deploying it. How a release candidate (`vX.Y.Z-rcN`) is cut by hand:
 1. Freeze `main`. CI and the staging smoke test must be green.
@@ -349,7 +379,9 @@ Rollback means redeploying an earlier hand-tagged version or a `sha-` image. The
 | Using the dispatcher workspace and public portal | [docs/guides/frontend-dispatcher-public-guide.md](docs/guides/frontend-dispatcher-public-guide.md) |
 | AI triage and models | [docs/ai/](docs/ai/) |
 | Releases and migrations | [docs/operations/](docs/operations/) |
-| Testing, load and security reviews | [docs/quality/](docs/quality/) |
+| Testing reports (unit, system, GUI, mutation, static, load, non-functional), security review, defect list | [docs/quality/testing.md](docs/quality/testing.md) |
+| IT314 final submission (requirements, stories, sprints, design, UML, contribution, presentation) | [docs/submission/](docs/submission/README.md) |
+| Presentation content (slides S1–S10) & exported PDF bundle | [docs/submission/10-presentation-slides.md](docs/submission/10-presentation-slides.md), [docs/submission/pdf/](docs/submission/pdf/) |
 
 The full index is in [docs/README.md](docs/README.md).
 

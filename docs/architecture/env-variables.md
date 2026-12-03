@@ -29,7 +29,7 @@ When `APP_ENV` is `staging` or `production` the backend refuses to start unless 
 | `AI_TRIAGE_URL` | no | - | URL of the triage service (`.../triage`). Unset = triage returns `UNAVAILABLE`. |
 | `AI_TRIAGE_TOKEN` (S) | no | - | Bearer token sent to the triage service; set the same value on `ai-workers`. |
 | `DISASTER_CLASSIFIER_URL` | no | - | Optional multilingual classifier URL for newly ingested `GNEWS`/`BLUESKY` signals. Set the real URL only in the local `.env` and the deployed service's environment, never in committed files. The service exposes `POST /predict`, accepts `{"text":"..."}`, and requires no token. If unset, ingestion retains the existing `AI_TRIAGE_URL` prelabel path. |
-| `AI_NEEDS_URL` | no | - | URL of the ai-workers `/analyze-needs` endpoint (`https://<drch-ai-triage>/analyze-needs`). Needs `DISASTER_CLASSIFIER_URL` or `AI_TRIAGE_URL` too: need tags always follow classification, and `AI_NEEDS_URL` alone does nothing. When set, each new `GNEWS`/`BLUESKY` signal that the classifier does not confidently call Non-Disaster also gets advisory help-need tags in `ai_details.needs`. Sends `AI_TRIAGE_TOKEN`. Unset = no need tags. |
+| `AI_NEEDS_URL` | no | - | URL of the shared AI workers `/analyze-needs` endpoint (staging service: `https://it314-software-project-ai-workers.onrender.com/analyze-needs`). Needs `DISASTER_CLASSIFIER_URL` or `AI_TRIAGE_URL` too: need tags always follow classification, and `AI_NEEDS_URL` alone does nothing. When set, each newly ingested eligible `GNEWS`/`BLUESKY` signal also gets advisory help-need tags in `ai_details.needs`, which the dispatcher Signals page displays with evidence terms. Sends `AI_TRIAGE_TOKEN`. Unset = no need tags. |
 | `AI_LOW_CONFIDENCE_THRESHOLD` | no | `0.6` | Below this a suggestion is `LOW_CONFIDENCE`. |
 | `AI_IMAGE_SERVICE_URL` | no | - | Base URL of the disaster image classifier (`models/image_classifier/deployment`, `POST /predict`; the hosted copy is described in `docs/ai/models.md`), for example `http://localhost:8002` when started from that folder with `uvicorn app:app --port 8002` (it must not point at the backend's own port 8000). Unset = photo analysis returns `AI_PHOTO_UNAVAILABLE` (503). |
 | `CLASSIFIER_MODE` | no | `off` | Multi-modal report classification pipeline: `off`, `shadow` or `live`. `shadow` and `live` currently behave the same: reports are classified and the advisory result is stored in `incident_classifications`; neither changes an incident's scenario, priority or status. Any other value is treated as `off`. |
@@ -81,13 +81,13 @@ When `APP_ENV` is `staging` or `production` the backend refuses to start unless 
 | `NEXT_PUBLIC_API_URL` | build time | `http://localhost:8000` | Baked into the bundle; only used by `next.config.ts` rewrites. |
 | `NEXT_PUBLIC_PAYMENT_SANDBOX` | no | `false` | When `true`, enables sandbox payment test flow on `/donate`; never set in production. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | build time | - | Google OAuth web client id for the "Sign in with Google" button (same value as the backend `GOOGLE_CLIENT_ID`). |
-| `NEXT_PUBLIC_DEMO_MODE` | no | `false` | **Development only.** Enables local demo fallbacks; must be unset in staging/production. |
 
 ## AI triage service (`ai-workers/`)
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `AI_TRIAGE_TOKEN` (S) | recommended | If set, `POST /triage` requires `Authorization: Bearer <token>`. |
+| `AI_IMAGE_SERVICE_URL` | no | Base URL of the disaster image classifier (`POST /predict`) for optional `image_base64` input on `/triage`. Unset or unavailable = image input is dropped cleanly. |
 | `TRIAGE_MODEL_DIR` | no | Directory with a trained scenario model for `/triage` (`scenario_model.joblib` plus `metadata.json` holding its SHA-256; contract in `ai-workers/service/scenario_model.py`). Unset, missing or failing its checks = `/triage` uses the rules baseline; `GET /health` reports which (`triage_engine`). Never commit the artifact. |
 | `LLM_ENABLED` | no | `true` turns on the optional LLM adapter (`service/llm.py`). Off by default. |
 | `LLM_PROVIDER` | if enabled | `groq`, `gemini` or `ollama`. |
@@ -109,8 +109,8 @@ Both services read their configuration from the environment. Both model reposito
 | `HF_MODEL_REPO_ID` | image classifier | **yes** | - | Public Hugging Face repository with the checkpoint. The service refuses to start without it. |
 | `HF_MODEL_FILENAME` | image classifier | no | `best_model.pt` | Checkpoint file name in that repository. |
 | `HF_MODEL_REVISION` | image classifier | no | default branch | Repository revision to download. |
-| `HF_TOKEN` (S) | `models/text_classifier/train/export_onnx_int8.py --upload-repo` only | - | Write token for uploading an exported model. Set it locally for that command only, never on a deployed service. |
-| `DISASTER_DATA_ROOT` | image classifier training | `data_disaster_types` | Local dataset folder for `train/`. |
+| `HF_TOKEN` (S) | `models/text_classifier/train/export_onnx_int8.py --upload-repo` only | no | - | Write token for uploading an exported model. Set it locally for that command only, never on a deployed service. |
+| `DISASTER_DATA_ROOT` | image classifier training | no | `data_disaster_types` | Local dataset folder for `train/`. |
 
 ## Database container
 
@@ -132,13 +132,14 @@ Entered by Siddh under repository or GitHub environment settings as indicated be
 
 | Secret | Used by | Purpose |
 |---|---|---|
-| `PROD_BACKEND_URL` | `cd.yml` (production live-commit check) | Base URL of the production backend (`https://<backend>.onrender.com`). Unset = the production check is skipped. |
-| `STAGING_BACKEND_URL` | `cd.yml` (staging smoke), `ingest-cron.yml` | Base URL of the staging backend. Unset = staging deploy, smoke, or scheduled ingestion is skipped. |
+| `PROD_BACKEND_URL` | `cd.yml` (production live-commit check), `classification-sweep.yml` | Base URL of the production backend (`https://<backend>.onrender.com`). Unset = the production check is skipped. |
+| `STAGING_BACKEND_URL` | `cd.yml` (staging smoke), `ingest-cron.yml`, `classification-sweep.yml` | Base URL of the staging backend. Unset = staging deploy, smoke, or scheduled ingestion is skipped. |
 | `RENDER_STAGING_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of the staging backend service; unset = staging is skipped. |
 | `RENDER_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of the production backend `it314-software-project-backend1`; unset = no backend redeploy. |
 | `RENDER_AI_DEPLOY_HOOK` | `cd.yml` | Render deploy hook of `drch-ai-triage`; unset = the AI service is redeployed by hand. |
 | `VERCEL_DEPLOY_HOOK` | `cd.yml` | Vercel deploy hook for the frontend. |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `ci.yml` | Vercel preview build. |
+| `CLASSIFIER_SWEEP_TOKEN` | `classification-sweep.yml` | Environment secret in both `staging` and `production`; same value as that backend's `CLASSIFIER_SWEEP_TOKEN`. Unset = that environment's sweep is skipped with a warning. |
 | `INGEST_TOKEN` | `ingest-cron.yml` | Staging environment secret; same value as the staging backend's `INGEST_TOKEN`. |
 | `SMOKE_STAFF_EMAIL`, `SMOKE_STAFF_PASSWORD`, `SMOKE_STAFF_TOTP_SECRET` | `cd.yml` | Smoke account on the **staging** backend (a `DISASTER_MGMT` user created with `app.cli create-staff` against the staging database). |
 

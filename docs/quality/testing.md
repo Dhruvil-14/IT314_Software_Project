@@ -4,6 +4,22 @@ Comprehensive guide to executing backend unit and integration tests, configuring
 
 ---
 
+## Testing at a glance (measured 30 November 2026)
+
+| Level | Tool | Report | Result |
+|---|---|---|---|
+| Unit and white-box | pytest, coverage.py | [unit-testing.md](unit-testing.md) | Backend 2,432 tests pass (987 on PostGIS); 95.96% statements, 89.15% branches. AI service 642 tests pass; 96.3% statements, 93.3% branches |
+| System and black-box, acceptance | pytest, `scripts/smoke.py`, `scripts/scenario_run.py`, RBAC matrix | [system-testing.md](system-testing.md) | 50 black-box cases (equivalence partitions, boundaries, concurrency, RBAC) and 20 acceptance cases, each traced to requirements |
+| GUI | Playwright (Chromium) | [gui-testing.md](gui-testing.md) | 37 tests in 11 specs; the 34 browser UI tests pass |
+| Mutation | mutmut 3 | [mutation-testing.md](mutation-testing.md) | 84.7% of 3,787 mutants detected on 15 critical modules (from 64.2%) |
+| Static | Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint | [static-testing.md](static-testing.md) | One open defect (#208, model-service dependencies) |
+| Performance and load | k6 (Docker: smoke, load, stress, spike, soak), Apache JMeter 5.6.3 (live staging: smoke, load, stress, spike, 15-min endurance, volume) | [load-test.md](load-test.md) | **k6:** Load (50 VUs): 0% err, public p95 16.9 ms; 10-min soak: memory flat. **JMeter (9,371 reqs):** 0% err in Smoke/Load/Spike/15-min Endurance/Volume; 0.067% in 30-thread Stress |
+| Other non-functional | `EXPLAIN`, `verify-audit`, security review | [non-functional-testing.md](non-functional-testing.md), [security-review.md](security-review.md) | Public-map queries use indexes; audit chain of 1,312 records intact |
+
+Defects found by testing are tracked in [defect-list.md](defect-list.md).
+
+---
+
 ## 1. How to Run Tests
 
 The backend test suite is managed via `pytest` from the `backend/` directory.
@@ -19,8 +35,8 @@ python -m pytest tests/ -v --tb=short
 
 In that case `conftest.py` also clears `DATABASE_URL` for the test process, so a non-DB test that touches the app
 gets "database not configured" at once instead of waiting on connection retries, and the app's connection pool is
-closed when the session ends. The whole suite then finishes in well under a minute (14 Nov 2026: 277 passed,
-586 skipped in about 18 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
+closed when the session ends. The whole suite then finishes in well under a minute (30 Nov 2026: 2,432 collected,
+1,445 passed and 987 skipped in 35 s); before this it could hang for minutes on a machine whose `.env` pointed at a database
 it could not log in to.
 
 ### Full Test Suite (With Database)
@@ -28,6 +44,7 @@ it could not log in to.
 To run both unit tests and PostGIS-backed integration tests, configure `TEST_DATABASE_URL`:
 
 **Linux / macOS / Git Bash:**
+
 ```bash
 cd backend
 export TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/drch_test"
@@ -35,6 +52,7 @@ python -m pytest tests/ -v --tb=short
 ```
 
 **Windows PowerShell:**
+
 ```powershell
 cd backend
 $env:TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/drch_test"
@@ -112,27 +130,32 @@ The seed reset utility safely cleans dynamic operational data and reapplies the 
 ### Running Seed Reset
 
 **Using Make (Linux / macOS / Git Bash):**
+
 ```bash
 make seed-reset
 ```
 
 **Using PowerShell (Windows without Make):**
+
 ```powershell
 python scripts/seed_reset.py
 ```
 
 **Custom Seed Files:**
 By default the reference and demo seeds are used. To override, set `SEED_FILES` (the root `Makefile` passes it through when set) or use `--seed-files`. In PowerShell:
+
 ```powershell
 $env:SEED_FILES="backend/db/seeds/reference/10_reference_data.sql"; python scripts/seed_reset.py
 ```
 
 ### Safety Guard
+
 To prevent accidental data loss on external cloud environments (e.g. Neon, Render, AWS RDS), `seed_reset.py` refuses execution unless:
 1. The host is `localhost`, `127.0.0.1`, `::1`, or a docker-compose service name (`postgres-postgis`, `postgres`, `db`), OR
 2. The database name ends with `_test` or contains `dev`.
 
 To override the guard on cloud staging databases, supply `FORCE=1`:
+
 ```bash
 FORCE=1 make seed-reset
 # Windows PowerShell:
@@ -140,6 +163,7 @@ $env:FORCE="1"; python scripts/seed_reset.py
 ```
 
 ### Post-Reset Verification Row Counts
+
 After applying seeds, the script prints verified row counts:
 - `users`: 3 (System Administrator, Automated Ingestion System, Dispatch Supervisor)
 - `incidents`: 4 (Ahmedabad, Surat, Anjar, Veraval)
@@ -248,9 +272,5 @@ Detailed configuration, parallel database cloning controls, baseline versus fina
 - [Static Testing Report](static-testing.md) — Ruff, mypy, Bandit, Semgrep, pip-audit, npm audit, Trivy, Gitleaks, Hadolint, Radon, Vulture
 - [Unit & White-Box Testing Report](unit-testing.md) — Branch/path coverage improvements and white-box test strategy
 - [System & Black-Box Testing Report](system-testing.md) — Equivalence partitioning, boundary value analysis, and acceptance test cases
-- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (34 UI specs + 3 full-stack scenario specs)
+- [GUI & End-to-End Browser Testing Report](gui-testing.md) — Playwright Chromium browser suite (34 UI tests in 8 specs + 3 full-stack scenario specs)
 - [Non-Functional Testing Report](non-functional-testing.md) — Performance, security, reliability, accessibility, responsiveness, and maintainability
-
-
-
-

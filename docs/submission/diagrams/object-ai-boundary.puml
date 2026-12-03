@@ -1,0 +1,42 @@
+@startuml object-ai-boundary
+!include _style.iuml
+title Class diagram — Advisory AI Triage Boundary (§2.3)
+
+abstract class TriageProvider <<control>> {
+  + {abstract} triage(payload : dict) : TriageOutcome
+}
+class UnavailableProvider <<control>> {
+  + triage(payload : dict) : TriageOutcome
+}
+class HttpTriageProvider <<control>> {
+  + triage(payload : dict) : TriageOutcome
+}
+class TriageOutcome <<entity>> {
+  + status : str
+  + model_name : str
+  + suggested_scenario : str
+  + suggested_priority : str
+  + confidence : float
+  + uncertainty_note : str
+  + factors : list
+}
+class ai_provider <<utility>> {
+  + get_provider() : TriageProvider
+  + scrub_pii(v : dict) : dict
+  + apply_guardrails(raw : dict) : TriageOutcome
+}
+
+TriageProvider <|-- UnavailableProvider
+TriageProvider <|-- HttpTriageProvider
+TriageProvider ..> TriageOutcome : <<create>>
+ai_provider ..> TriageProvider : <<use>>
+ai_provider ..> TriageOutcome : <<create>>
+
+note right of ai_provider
+  scrub_pii removes emails, phone numbers & 12-digit IDs.
+  apply_guardrails maps invalid JSON -> UNSAFE_OUTPUT,
+  unsupported scenario -> out of scope,
+  confidence < threshold -> LOW_CONFIDENCE.
+  Output persists only in ai_recommendations.
+end note
+@enduml

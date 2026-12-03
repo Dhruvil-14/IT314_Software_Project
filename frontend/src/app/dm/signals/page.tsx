@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { RelatedSignalsPanel, type RelatedSignalsResponse } from "@/components/dm/RelatedSignalsPanel";
+import {
+  RelatedSignalsPanel,
+  type ClusterFilterState,
+  type RelatedSignalsResponse,
+} from "@/components/dm/RelatedSignalsPanel";
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Field, LoadingRows, PageHeader, Select, Textarea } from "@/components/ui";
 import { api, useQuery } from "@/lib/api";
 import { useStaff } from "../shell";
@@ -18,8 +22,18 @@ interface SignalItem {
     priority?: string | null;
     uncertainty?: string | null;
     factors?: Array<{ name?: string; detail?: string; weight?: number }>;
+    needs?: {
+      tags?: string[];
+      aid_types?: string[];
+      team_capabilities?: string[];
+      evidence_terms?: Record<string, string[]>;
+      sources?: Record<string, string>;
+      language?: string;
+      advisory?: boolean;
+    };
   } | null;
-  status: "PENDING" | "PROMOTED" | "DISMISSED";
+  status: "PENDING" | "PROMOTED" | "MERGED" | "DISMISSED";
+  promoted_incident_id?: string | null;
   latitude: number | null;
   longitude: number | null;
   location_text: string | null;
@@ -36,19 +50,44 @@ const SCENARIO_OPTIONS = [
   { value: "industrial_fire", label: "Industrial / Building Fire" },
 ];
 
+const HELP_NEED_LABELS: Record<string, string> = {
+  water: "Water",
+  food: "Food",
+  shelter: "Shelter",
+  medical_help: "Medical help",
+  search_and_rescue: "Search & rescue",
+};
+
+const NEED_SOURCE_LABELS: Record<string, string> = {
+  english_model: "English model",
+  word_list: "multilingual rules",
+};
+
 export default function SignalsPage() {
   const { can } = useStaff();
   const canPromote = can("PUBLISHER") || can("SUPERVISOR");
   const canDelete = can("SUPERVISOR");
 
-  const [filterStatus, setFilterStatus] = useState<"PENDING" | "PROMOTED" | "DISMISSED">("PENDING");
+  const [filterStatus, setFilterStatus] = useState<"PENDING" | "PROMOTED" | "MERGED" | "DISMISSED">("PENDING");
+  const [clusterFilters, setClusterFilters] = useState<ClusterFilterState>({
+    radius_m: 3000,
+    window_hours: 12,
+  });
+
   const { data: signals, error, reload, loading } = useQuery<SignalItem[]>("signals", {
     status: filterStatus,
-    limit: 100,
+    limit: 200,
   });
 
   // Advisory suggestions are searched server-side across ALL pending signals, not just the rows shown here.
-  const related = useQuery<RelatedSignalsResponse>(filterStatus === "PENDING" ? "signals/related" : null, { limit: 50 });
+  const related = useQuery<RelatedSignalsResponse>(
+    filterStatus === "PENDING" ? "signals/related" : null,
+    {
+      limit: 200,
+      radius_m: clusterFilters.radius_m,
+      window_hours: clusterFilters.window_hours,
+    },
+  );
   const relatedCount = new Map<string, number>();
   for (const pair of related.data?.pairs ?? []) {
     for (const id of [pair.signal_a.signal_id, pair.signal_b.signal_id]) relatedCount.set(id, (relatedCount.get(id) ?? 0) + 1);
@@ -163,7 +202,7 @@ export default function SignalsPage() {
         actions={
           <div className="flex items-center gap-2">
             <div className="flex rounded-lg border border-border bg-surface p-1">
-              {(["PENDING", "PROMOTED", "DISMISSED"] as const).map((st) => (
+              {(["PENDING", "PROMOTED", "MERGED", "DISMISSED"] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
@@ -186,7 +225,16 @@ export default function SignalsPage() {
       />
 
       {filterStatus === "PENDING" && (
-        <RelatedSignalsPanel data={related.data} error={related.error} loading={related.loading} onRetry={related.reload} />
+        <RelatedSignalsPanel
+          data={related.data}
+          error={related.error}
+          loading={related.loading}
+          canPromote={canPromote}
+          filters={clusterFilters}
+          onFiltersChange={setClusterFilters}
+          onRetry={related.reload}
+          onActionComplete={reloadAll}
+        />
       )}
 
       {error && !signals && <ErrorState message={error} onRetry={reload} />}
@@ -249,8 +297,8 @@ export default function SignalsPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 align-top whitespace-nowrap">
-                    {sig.ai_label ? (
+                  <td className="px-4 py-3 align-top max-w-64 whitespace-normal">
+                    {sig.ai_label && ["CYCLONE", "URBAN_FLOODING", "INDUSTRIAL_FIRE"].includes(sig.ai_label.toUpperCase()) ? (
                       <div>
                         <Badge tone="info">{sig.ai_label}</Badge>
                         {sig.ai_confidence !== null && (
@@ -268,6 +316,47 @@ export default function SignalsPage() {
                     {sig.ai_details?.uncertainty && (
                       <p className="mt-1 max-w-48 whitespace-normal text-[11px] text-muted">{sig.ai_details.uncertainty}</p>
                     )}
+                    {sig.ai_details?.needs && (
+                      <div className="mt-2 max-w-56 border-t border-border pt-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">Help needs</span>
+                          {sig.ai_details.needs.advisory !== false && <Badge tone="ai">Advisory</Badge>}
+                          {sig.ai_details.needs.language && (
+                            <span className="text-[10px] font-mono uppercase text-muted">{sig.ai_details.needs.language}</span>
+                          )}
+                        </div>
+                        {sig.ai_details.needs.tags?.length ? (
+                          <>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {sig.ai_details.needs.tags.map((tag) => (
+                                <Badge key={tag} tone="medium">{HELP_NEED_LABELS[tag] ?? tag.replaceAll("_", " ")}</Badge>
+                              ))}
+                            </div>
+                            {sig.ai_details.needs.tags.map((tag) => {
+                              const terms = sig.ai_details?.needs?.evidence_terms?.[tag] ?? [];
+                              if (terms.length === 0) return null;
+                              const source = NEED_SOURCE_LABELS[sig.ai_details?.needs?.sources?.[tag] ?? ""];
+                              return (
+                                <p key={`${tag}-evidence`} className="mt-1 text-[10px] text-muted">
+                                  <span className="font-semibold text-foreground">{HELP_NEED_LABELS[tag] ?? tag}: </span>
+                                  {terms.join(", ")}
+                                  {source && <span> · {source}</span>}
+                                </p>
+                              );
+                            })}
+                            {sig.ai_details.needs.aid_types?.length ? (
+                              <p className="mt-1 text-[10px] text-muted">Aid types: {sig.ai_details.needs.aid_types.join(", ")}</p>
+                            ) : null}
+                            {sig.ai_details.needs.team_capabilities?.length ? (
+                              <p className="mt-1 text-[10px] text-muted">Team capabilities: {sig.ai_details.needs.team_capabilities.join(", ")}</p>
+                            ) : null}
+                          </>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-muted">No help needs suggested.</p>
+                        )}
+                        <p className="mt-1 text-[10px] text-muted">Review evidence before recording aid or dispatch needs.</p>
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 align-top whitespace-nowrap">
                     {sig.location_text && <div className="mb-1 max-w-48 whitespace-normal text-xs text-foreground">{sig.location_text}</div>}
@@ -277,9 +366,6 @@ export default function SignalsPage() {
                       </div>
                     ) : (
                       <span className="text-xs text-critical">Missing GPS</span>
-                    )}
-                    {sig.location_precision === "DISTRICT_CENTROID" && (
-                      <div className="mt-1"><Badge tone="medium">Approximate · excluded from grouping</Badge></div>
                     )}
                   </td>
                   <td className="px-4 py-3 align-top text-right whitespace-nowrap">
@@ -308,6 +394,9 @@ export default function SignalsPage() {
                     )}
                     {sig.status === "PROMOTED" && (
                       <Badge tone="medium">PROMOTED</Badge>
+                    )}
+                    {sig.status === "MERGED" && (
+                      <Badge tone="ai">MERGED</Badge>
                     )}
                     {sig.status === "DISMISSED" && (
                       <Badge tone="neutral">DISMISSED</Badge>

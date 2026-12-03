@@ -1,0 +1,50 @@
+@startuml object-classification
+!include _style.iuml
+title Class diagram & Pipeline — Multimodal Classification (fusion-v2, §2.6)
+
+package "app.services.classification" {
+  class worker <<control>> {
+    + queue_classification(conn, incident_id, trigger_event, user_label)
+    + run_classification(classification_id)
+    + sweep_stale_classifications(timeout_minutes : int = 10)
+    + run_pending(limit : int)
+  }
+  class clients <<utility>> {
+    + classify_text(text : str) : dict
+    + classify_image(blob : bytes) : dict
+  }
+  class labels <<utility>> {
+    + collapse_text_probabilities(raw : dict) : dict
+    + collapse_image_probabilities(raw : dict) : dict
+  }
+  class fusion <<utility>> {
+    + IMAGE_WEIGHT : float = 0.45
+    + TEXT_WEIGHT : float = 0.35
+    + CITIZEN_WEIGHT : float = 0.20
+    + fuse_sources(citizen, text, image) : FusionResult
+  }
+  class review <<utility>> {
+    + LOW_CONFIDENCE_THRESHOLD : float = 0.70
+    + LOW_MARGIN_THRESHOLD : float = 0.20
+    + evaluate_review_rules(...) : list[str]
+  }
+  class FusionResult <<entity>> {
+    + final_label : str
+    + label_source : str
+    + confidence : float
+    + confidence_band : str
+    + margin : float
+  }
+  worker ..> clients : <<use>>
+  worker ..> labels : <<use>>
+  worker ..> fusion : <<use>>
+  worker ..> review : <<use>>
+  fusion ..> FusionResult : <<create>>
+}
+
+note bottom of worker
+  Respects CLASSIFIER_MODE (off/shadow/live); claims via
+  FOR UPDATE SKIP LOCKED; deduplicates via input SHA-256 hash;
+  stores versioned advice in incident_classifications only.
+end note
+@enduml

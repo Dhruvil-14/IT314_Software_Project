@@ -2,18 +2,19 @@
 
 ## 1. System Overview
 
-The **ResQ** platform is an operational incident coordination platform built specifically for the State of Gujarat. The system coordinates three distinct user groups:
+The **ResQ** platform is an operational incident coordination platform built specifically for the State of Gujarat. The system coordinates three operational user groups; a fourth role, Application Management (`APP_MGMT`), administers accounts, permissions and the audit log from `/admin` and has no operational access:
 1. **Citizens:** Submit geolocated disaster reports with media attachments, receive safety bulletins, track report status, and locate relief shelters.
 2. **Disaster Management (DM) Staff & Dispatchers:** Triage and verify incoming citizen reports, inspect AI suggestions, monitor district operational heatmaps, and dispatch response teams and equipment with concurrency-safe resource locking.
 3. **Field Teams & Responders:** Receive assignments, acknowledge dispatches, log progress timestamps (`EN_ROUTE`, `ON_SCENE`, `COMPLETED`), and provide ground situation updates.
 
 ### Scope & Supported Scenarios
+
 The platform enforces a strict three-scenario operational scope:
 - `cyclone` (Coastal inundation, severe windstorm damage)
 - `industrial_fire` (Chemical, petrochemical, or urban major factory fires)
 - `urban_flooding` (Monsoon waterlogging and urban gridlock across Gujarat municipal zones)
 
-Any unsupported or out-of-scope events (e.g., earthquakes) are strictly categorized as `other_disaster` without automated triage escalation.
+The report form offers only these three values and the API accepts nothing else: any other scenario (for example an earthquake) is rejected with `422 UNSUPPORTED_SCENARIO`. Reports must also lie inside Gujarat (`422 OUTSIDE_GUJARAT`). Where an AI classifier sees an out-of-scope event it is labelled `OTHER` and triaged by a person.
 
 ---
 
@@ -22,22 +23,27 @@ Any unsupported or out-of-scope events (e.g., earthquakes) are strictly categori
 ```mermaid
 flowchart TD
     subgraph Clients["Client Layer"]
-        CitizenUI["Citizen Portal & Mobile PWA<br/>Next.js 16 App Router"]
+        CitizenUI["Citizen & Donor Portal<br/>Next.js 16 App Router"]
         DispatcherUI["DM Command Center Console<br/>Next.js 16 / Tailwind / Leaflet"]
         FieldUI["Field Team Operations View<br/>Mobile-responsive Web"]
+        AdminUI["Admin Console (/admin)<br/>Staff Accounts & Audit Verifier"]
     end
 
-    subgraph Edge["Ingestion & Schedulers"]
-        CronIngest["Ingestion Cron Scheduler<br/>GitHub Actions / cron-job.org"]
-        VercelProxy["Vercel Next.js API Routes<br/>/api/dm/* & /api/citizen/*"]
+    subgraph Edge["Schedulers & BFF Proxies"]
+        CronIngest["GitHub Actions Cron<br/>ingest-cron.yml (staging) &<br/>classification-sweep.yml (staging/prod)"]
+        VercelProxy["Next.js BFF API Routes<br/>/api/dm/*, /api/citizen/*, /api/field/*,<br/>/api/admin/*, /api/invitations/*, /api/session"]
     end
 
     subgraph BackendGateway["FastAPI Gateway & Core Application"]
         MainApp["FastAPI Core (backend/main.py)<br/>Uvicorn / Python 3.12"]
         AuthRouter["Auth & MFA Router<br/>Argon2id + TOTP RFC 6238"]
-        DMRouters["DM Portals & Workspaces<br/>Incidents, Dispatches, Resources"]
-        PublicRouter["Public Privacy-Preserving API<br/>Sanitized Verified Incidents"]
-        InternalRouter["Internal Maintenance Router<br/>Advisory-Locked Ingest Runner"]
+        CitizenRouter["Citizen & Donations Routers<br/>/api/v1/incidents, /me, /donations"]
+        FieldRouter["Field Router<br/>/api/v1/field/*"]
+        DMRouters["DM Routers (/api/v1/dm/*)<br/>Incidents, Dispatches, Resources, Signals"]
+        AdminRouter["Admin Router (/api/v1/admin/*)<br/>Accounts & Audit Chain"]
+        PublicRouter["Public API (/api/v1/public/*)<br/>Sanitized Verified Incidents & Campaigns"]
+        InternalRouter["Internal Router (/api/v1/internal/*)<br/>Ingestion Runner & Classification Sweep"]
+        ClassWorker["Classification Worker<br/>services/classification/worker.py"]
         GeoService["PostGIS Spatial Engine<br/>Gujarat Boundary Geofence & Fallback"]
         AuditService["Append-Only Audit Log<br/>Trigger SHA-256 Hash Chaining"]
         DispatchService["Dispatch & Resource Locking<br/>SELECT ... FOR UPDATE"]
@@ -49,37 +55,50 @@ flowchart TD
         InMemCache[("In-Memory Spatial RAM Cache<br/>Gujarat Boundaries & Districts")]
     end
 
-    subgraph AIService["AI & Triage Services"]
-        InProcessAI["Backend AI boundary<br/>ai_provider.py guardrails"]
-        TriageAI["drch-ai-triage /triage<br/>rules baseline, optional trained model"]
-        DisasterClassifier["IndicBERT /predict<br/>multilingual disaster class"]
-        TextAI["Optional English Text Classifier<br/>/analyze-text (advisory; event-held-out baseline)"]
-        VisionAI["PyTorch Vision Microservice<br/>models/image_classifier (timm backbone)"]
+    subgraph AIService["AI & Classifier Microservices"]
+        InProcessAI["Backend AI Boundary<br/>ai_provider.py guardrails"]
+        TriageAI["drch-ai-triage (/triage, /analyze-needs,<br/>/analyze-text)<br/>ai-workers service"]
+        DisasterClassifier["IndicBERT Text Classifier (/predict)<br/>models/text_classifier"]
+        VisionAI["ConvNeXt Image Classifier (/predict)<br/>models/image_classifier"]
     end
 
     CitizenUI --> VercelProxy
     DispatcherUI --> VercelProxy
     FieldUI --> VercelProxy
+    AdminUI --> VercelProxy
     VercelProxy --> MainApp
     CronIngest --> InternalRouter
 
     MainApp --> AuthRouter
+    MainApp --> CitizenRouter
+    MainApp --> FieldRouter
     MainApp --> DMRouters
+    MainApp --> AdminRouter
     MainApp --> PublicRouter
     MainApp --> InternalRouter
 
+    CitizenRouter --> GeoService
+    CitizenRouter --> ClassWorker
     DMRouters --> DispatchService
     DMRouters --> GeoService
     DMRouters --> AuditService
     DMRouters --> InProcessAI
     InProcessAI -->|HTTP, AI_TRIAGE_URL| TriageAI
     InternalRouter -->|HTTP, DISASTER_CLASSIFIER_URL| DisasterClassifier
+    InternalRouter -->|HTTP, AI_NEEDS_URL| TriageAI
+    InternalRouter --> ClassWorker
+    ClassWorker -->|HTTP, DISASTER_CLASSIFIER_URL| DisasterClassifier
+    ClassWorker -->|HTTP, AI_IMAGE_SERVICE_URL| VisionAI
+    DMRouters -.->|HTTP, AI_IMAGE_SERVICE_URL| VisionAI
 
     DispatchService --> NeonDB
+    CitizenRouter --> NeonDB
+    FieldRouter --> NeonDB
+    AdminRouter --> NeonDB
+    ClassWorker --> NeonDB
     GeoService --> NeonDB
     GeoService --> InMemCache
     AuditService --> AuditTable
-    DMRouters -.-> VisionAI
 ```
 
 ---
@@ -95,11 +114,12 @@ IT314_Software_Project/
 │   │   ├── ci.yml              # PR validation (Lint, SAST, PostGIS DB tests, Quality Gate)
 │   │   ├── cd.yml              # CD pipeline (GHCR container publish, Vercel/Render deploy, smoke gate)
 │   │   ├── classification-sweep.yml # 15-minute staging report-classification sweep
+│   │   ├── codeql.yml          # CodeQL code scanning
 │   │   └── ingest-cron.yml     # 15-minute staging ingestion trigger
 │   ├── CODEOWNERS              # Pull request review assignment rules
 │   └── PULL_REQUEST_TEMPLATE.md# Team PR template with verification checklist
 ├── ai-workers/                 # Advisory AI triage service; folder scope: docs/ai/folder-scope.md
-│   ├── triage_service.py       # FastAPI entry point: /triage, /analyze-text, /health
+│   ├── triage_service.py       # FastAPI entry point: /triage, /analyze-text, /analyze-needs, /health
 │   ├── rules.py                # Keyword and points triage rules (drch-triage-v1-rules)
 │   ├── service/                # Runtime helpers: scenario model, English text analysis, optional LLM
 │   ├── artifacts/              # Local trained artifacts the service loads (ignored by Git)
@@ -126,8 +146,9 @@ IT314_Software_Project/
 │   │   │       ├── incidents.py    # Incident lifecycle transitions (VERIFY, RESOLVE, etc.)
 │   │   │       ├── resources.py    # Resource inventory & warehouse supplies
 │   │   │       └── staff.py        # Staff user and role administration
-│   │   ├── schemas/            # Pydantic data transfer models
-│   │   │   └── citizen.py      # Citizen report, incident, and alert schemas
+│   │   ├── schemas/            # Shared Pydantic data transfer models (others live next to their router)
+│   │   │   ├── field.py        # Field assignment and progress schemas
+│   │   │   └── recommendations.py # Ranked team and team-request schemas
 │   │   ├── services/           # Reusable domain business logic
 │   │   │   ├── ai_provider.py      # Triage provider boundary: HTTP call, PII scrub, guardrails
 │   │   │   ├── classification/     # Advisory report classification (text + photo + citizen label fusion, review rules, queue worker)
@@ -146,14 +167,17 @@ IT314_Software_Project/
 │   │   ├── errors.py           # Standardized API error handlers (SRS s.15.7)
 │   │   ├── geo.py              # PostGIS boundary validation & OSM/Google fallback geocoder
 │   │   ├── migrate.py          # Sequential SQL schema migration runner
-│   │   └── security.py         # AES-GCM encryption & constant-time comparison helpers
+│   │   └── security.py         # Fernet MFA secret encryption & constant-time comparison helpers
 │   ├── db/
-│   │   ├── migrations/         # Version-controlled idempotent schema migrations
-│   │   │   ├── 01_schema.sql             # Base tables, triggers, hash-chain audit log
-│   │   │   ├── 02_dm_module.sql          # DM extensions, status history, triage results
-│   │   │   ├── 03_core_extensions.sql    # Ingest runs, alerts, fallback flags, campaigns
-│   │   │   ├── 04_spatial_boundaries.sql # PostGIS administrative boundary tables
-│   │   │   └── 10_signal_matching.sql    # Signal geom sync trigger + pending-signal indexes
+│   │   ├── migrations/         # Forward-only SQL migrations (01–22)
+│   │   │   ├── 01_schema.sql                  # Base tables, triggers, hash-chain audit log
+│   │   │   ├── 02_dm_module.sql               # DM extensions, status history, triage results
+│   │   │   ├── 03_core_extensions.sql         # Ingest runs, alerts, fallback flags, campaigns
+│   │   │   ├── 04_spatial_boundaries.sql      # PostGIS administrative boundary tables
+│   │   │   ├── 10_signal_matching.sql         # Signal geom sync trigger + pending-signal indexes
+│   │   │   ├── 20_incident_classifications.sql # fusion-v2 classification queue & history
+│   │   │   ├── 21_team_position_time.sql      # Field team position sharing timestamp
+│   │   │   └── 22_remove_earthquake_data.sql  # Remove legacy earthquake data and scenarios
 │   │   └── seeds/              # Seed data (applied by app.migrate and scripts/seed_reset.py)
 │   │       ├── reference/      # 10_reference_data.sql: reference data, always applied
 │   │       ├── demo/           # Demo incidents and signal clusters (development only)
@@ -178,7 +202,7 @@ IT314_Software_Project/
 ├── frontend/                   # Next.js 16 / React 19 / Tailwind CSS Web Application
 │   ├── src/
 │   │   ├── app/                # Next.js App Router pages and proxy endpoints
-│   │   │   ├── api/            # Server-side API proxy routes (dm, citizen, session)
+│   │   │   ├── api/            # Server-side BFF proxy routes (dm, citizen, field, admin, invitations, session)
 │   │   │   ├── citizen/        # Citizen dashboard
 │   │   │   ├── dm/             # Dispatcher command center workspace
 │   │   │   │   ├── incidents/  # Incident queue, triage, decision & dispatch panels
@@ -212,29 +236,29 @@ IT314_Software_Project/
 
 ### 4.1 Backend Architecture
 
-- **Application Lifespan & Startup ([`backend/main.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/main.py)):**
+- **Application Lifespan & Startup ([`backend/main.py`](../../backend/main.py)):**
   - Instantiates the FastAPI application, mounts error handlers, and configures CORS.
-  - Controls lifecycle initialization via `lifespan(app)`: executes schema migrations ([`backend/app/migrate.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/migrate.py)), preloads Gujarat PostGIS boundary polygons into RAM cache, and starts background workers.
-  - Mounts routes under `/api/v1` namespaces (`/api/v1/auth`, `/api/v1/dm`, `/api/v1/public`, `/api/v1/internal`) alongside `/health` and `/api/v1/health`.
+  - Controls lifecycle initialization via `lifespan(app)`: executes schema migrations ([`backend/app/migrate.py`](../../backend/app/migrate.py)), preloads Gujarat PostGIS boundary polygons into RAM cache, and starts background workers.
+  - Mounts routes under `/api/v1` namespaces (`/api/v1/auth`, `/api/v1/admin`, `/api/v1/incidents`, `/api/v1/me`, `/api/v1/field`, `/api/v1/donations`, `/api/v1/payments/webhook/{gateway}`, `/api/v1/dm`, `/api/v1/public`, `/api/v1/internal`) alongside `/health` and `/api/v1/health`.
 
-- **Authentication & Security ([`backend/app/auth.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/auth.py), [`backend/app/security.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/security.py)):**
+- **Authentication & Security ([`backend/app/auth.py`](../../backend/app/auth.py), [`backend/app/security.py`](../../backend/app/security.py)):**
   - **Zero Supabase:** Strictly application-managed authentication.
-  - Staff authentication enforces a two-step handshake: Argon2id password verification followed by RFC 6238 TOTP validation using encrypted secrets (AES-GCM / Fernet).
+  - Staff authentication enforces a two-step handshake: Argon2id password verification followed by RFC 6238 TOTP validation using Fernet-encrypted secrets.
   - Failed logins are tracked; five consecutive failed attempts lock the account for 15 minutes and invalidate active sessions by bumping `token_version`.
 
-- **Database & Concurrency Management ([`backend/app/db.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/db.py)):**
+- **Database & Concurrency Management ([`backend/app/db.py`](../../backend/app/db.py)):**
   - Manages PostgreSQL connection pools using `psycopg_pool.ConnectionPool`.
   - Exposes atomic context-managed transactions (`with db.transaction() as conn:`) and `db.read_only()`, an autocommit connection for read-only handlers (a single query is one network round trip instead of three; each statement is its own transaction, so never use it for writes or locking reads).
   - Pings a pooled connection before reuse only when it sat idle for 30 seconds (Neon closes idle connections); a connection used a moment ago is not pinged, because every ping is a full round trip.
   - Round trips, not CPU, dominate request time against a remote database (measured about 0.5 s each from a laptop to Neon). The authenticated principal (user, role, status, lock, `token_version` and staff permissions) is loaded in one statement on every request and is deliberately never cached, so a role change, disable, lock or logout takes effect on the next request. Independent statements are pipelined (`conn.pipeline()`) in the dashboard, analytics and sign-in. Redis is not used: after removing the extra round trips every hot path is 1 to 3 round trips, and an external cache would add a network hop plus an invalidation problem for authorisation data.
   - Handles row-level resource allocation locks (`SELECT ... FOR UPDATE`) and PostgreSQL advisory session locks (`pg_try_advisory_xact_lock`).
 
-- **Geospatial & Boundary Engine ([`backend/app/geo.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/geo.py)):**
+- **Geospatial & Boundary Engine ([`backend/app/geo.py`](../../backend/app/geo.py)):**
   - Enforces Gujarat jurisdiction for incoming incident coordinates via PostGIS `ST_Contains` spatial queries against `administrative_boundaries`.
   - Provides a 2-tier geocoding fallback when coordinates are missing: Google Maps Geocoding API (if key configured) falling back to OpenStreetMap Nominatim.
   - Preloads boundary polygons into RAM for sub-millisecond in-process containment checks.
 
-- **Hash-Chained Audit Trail ([`backend/app/audit.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/audit.py)):**
+- **Hash-Chained Audit Trail ([`backend/app/audit.py`](../../backend/app/audit.py)):**
   - Implements an immutable audit log table (`audit_logs`) governed by a database trigger (`fn_audit_log_hash_chain`).
   - Each entry stores a SHA-256 hash chaining the current row contents with the preceding row's `row_hash`.
   - Table triggers explicitly block `UPDATE` and `DELETE` operations.
@@ -242,11 +266,11 @@ IT314_Software_Project/
 
 ### 4.2 Frontend Architecture
 
-- **Next.js App Router Structure ([`frontend/src/app/`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/app/)):**
+- **Next.js App Router Structure ([`frontend/src/app/`](../../frontend/src/app/)):**
   - Unified codebase serving Citizen, Dispatcher, Administrator, and Responder views through role-guarded routes and views.
   - Each role has its own area: Disaster Management (`DISASTER_MGMT`) works in `/dm`, with navigation filtered by permission; Application Management (`APP_MGMT`) uses the administration console at `/admin` (account directory, invitations, audit log and system status); field responders use `/field`; citizens use `/citizen/dashboard`. A signed-in visitor of another role is redirected to their own area (`homeFor(role)` in `lib/session.ts`), and `/dashboard` sends each role there too. Administrators still have no operational access: the backend answers 403 on every `/api/v1/dm`, `/api/v1/field`, `/api/v1/me` and `/api/v1/incidents` route (`test_admin_has_no_operational_access`).
-  - Route protection has three layers. `proxy.ts` sends visitors with no session cookie to `/login` before anything is rendered; each workspace layout (`/dm`, `/field`) asks the backend who the user is (`currentUser()`), redirects to `/login` when nobody is signed in and to the user's own home (`homeFor(role)`) when the role is wrong; the backend re-checks role, MFA and permission on every API call. The BFF proxies (`/api/dm`, `/api/field`, `/api/invitations`, `/api/citizen`) answer 401 JSON without a session and forward nothing else. Static JavaScript bundles of staff pages are public like any Next.js asset but contain no data; all data comes from guarded API calls.
-  - Uses server-side API proxy routes (`/api/dm/[...path]` and `/api/citizen/[...path]`) to securely forward requests to the FastAPI backend while managing session cookies.
+  - Route protection has three layers. `proxy.ts` sends visitors with no session cookie to `/login` before anything is rendered; each workspace layout (`/dm`, `/field`, `/admin`) asks the backend who the user is (`currentUser()`), redirects to `/login` when nobody is signed in and to the user's own home (`homeFor(role)`) when the role is wrong; the backend re-checks role, MFA and permission on every API call. The BFF proxies (`/api/dm`, `/api/field`, `/api/admin`, `/api/invitations`, `/api/citizen`) answer 401 JSON without a session and forward nothing else. Static JavaScript bundles of staff pages are public like any Next.js asset but contain no data; all data comes from guarded API calls.
+  - Uses server-side BFF API proxy routes (`/api/dm/[...path]`, `/api/citizen/[...path]`, `/api/field/[...path]`, `/api/admin/[[...path]]`, `/api/invitations/[[...path]]`, and `/api/session`) to securely forward requests to the FastAPI backend while managing session cookies.
 - **Session state ([`frontend/src/components/auth/SessionProvider.tsx`](../../frontend/src/components/auth/SessionProvider.tsx)):**
   - The root layout mounts one `SessionProvider`. `useSession()` gives any component the signed-in state (`authenticated`, `role`, `name`) from `GET /api/session` without its own request; the provider stays mounted across client navigation, re-checks quietly after each route change and shows a placeholder only before the first answer, so the header does not flicker between pages.
 
@@ -261,6 +285,13 @@ IT314_Software_Project/
   - The optional LLM second opinion (`service/llm.py`) is off by default. Model card and evaluation: [docs/ai/model-card.md](../ai/model-card.md), [docs/ai/evaluation-report.md](../ai/evaluation-report.md).
 - **Ingested-text disaster classifier:** The ingestion worker sends PII-scrubbed text from new GNEWS/BLUESKY signals to `DISASTER_CLASSIFIER_URL` (`POST /predict`). It stores the raw class, disaster flag, confidence, and probabilities in the signal's `ai_details`; `Non-Disaster` is marked false. This stage does not assign priority or make incident/dispatch decisions. The configured endpoint is staging-only in `render.yaml`; live signal sources remain disabled unless explicitly enabled.
   - Its code is [`models/text_classifier/`](../../models/text_classifier/) (IndicBERT training, ONNX export, deployment app and API test); data, results and the MuRIL comparison are in [docs/ai/models.md](../ai/models.md).
+- **Help-need tags (`POST /analyze-needs`, [`ai-workers/service/multilingual_text.py`](../../ai-workers/service/multilingual_text.py)):**
+  - Tags water, food, shelter, medical help and search and rescue, with evidence words, in English, Hindi, Gujarati and Romanised Hindi and Gujarati; a reviewed word list in every language, plus the English model's need heads when `TEXT_MODEL_DIR` is set.
+  - With `AI_NEEDS_URL` set next to a classifier, ingestion stores the tags on GNEWS and BLUESKY signals in `ai_details.needs`, mapped to aid types and team capabilities. Advisory only; not yet shown in the signal queue. Evaluation: [docs/ai/text-model.md](../ai/text-model.md).
+- **Report classification (fusion-v2, [`backend/app/services/classification/`](../../backend/app/services/classification/)):**
+  - Each report event (submitted, photo added, information reply, manual re-run) queues a versioned job when `CLASSIFIER_MODE` is `shadow` or `live` (default `off`). The worker calls the text classifier (`DISASTER_CLASSIFIER_URL`) and the image classifier (`AI_IMAGE_SERVICE_URL`) on each photo, fuses them with the citizen's scenario (weights 0.45 image, 0.35 text, 0.20 citizen) and evaluates the human-review rules.
+  - Jobs are claimed with `FOR UPDATE SKIP LOCKED` and retried after 30 s, 2 min and 10 min; `classification-sweep.yml` calls `POST /api/v1/internal/classification/sweep` every 15 minutes for staging and production.
+  - Results live in `incident_classifications` (migration 20) and are shown read-only on the DM incident page (`GET /api/v1/dm/incidents/{id}/classification`). They never change the incident.
 - **English Text Analysis (trained in [`models/text_model/`](../../models/text_model/), served by [`ai-workers/service/text_analysis.py`](../../ai-workers/service/text_analysis.py)):**
   - Optional `/analyze-text` endpoint trained on an openly licensed, event-held-out English crisis-message corpus.
   - Predicts disaster relevance, help request/offer, direct reports, and available humanitarian information categories.
@@ -279,41 +310,43 @@ IT314_Software_Project/
 Before introducing new components or functions, developers must inspect and reuse the following established modules:
 
 ### Reusable Backend Services & Utilities
+
 | Module / Symbol | Location | Reusable Capabilities |
 | :--- | :--- | :--- |
-| `dispatch` service | [`backend/app/services/dispatch.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/services/dispatch.py) | `transition_dispatch()`, `escalate_overdue()`, shared state machine validation |
-| `resources` service | [`backend/app/services/resources.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/services/resources.py) | Atomic row-locked resource allocation, `release_all_for_dispatch()` |
-| `recommendations` engine | [`backend/app/services/recommendations.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/services/recommendations.py) | PostGIS distance calculation, team suitability ranking, workload scoring |
-| `geo` module | [`backend/app/geo.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/geo.py) | `validate_coordinates_in_gujarat()`, `reverse_geocode_district()`, boundary cache |
-| `audit` logger & verifier | [`backend/app/audit.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/audit.py) | `log_audit_event()`, `verify_audit_log_hash_chain()` |
-| `db` transaction context | [`backend/app/db.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/db.py) | `with db.transaction() as conn:`, connection pool access |
-| `errors` framework | [`backend/app/errors.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/errors.py) | `AppError`, standardized error response formatting conforming to SRS s.15.7 |
-| `common` enums | [`backend/app/common.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/common.py) | `IncidentStatus`, `DispatchStatus`, `PriorityLevel`, `ScenarioType`, `Role` |
+| `dispatch` service | [`backend/app/services/dispatch.py`](../../backend/app/services/dispatch.py) | `DISPATCH_TRANSITIONS`, `run_dispatch_transition()` with the `apply_acknowledgement()` … `apply_failure()` handlers, `escalate_overdue()` |
+| `resources` service | [`backend/app/services/resources.py`](../../backend/app/services/resources.py) | `reserve()` (row lock with `SELECT … FOR UPDATE`), `release()`, `release_all_for_dispatch()` |
+| `recommendations` engine | [`backend/app/services/recommendations.py`](../../backend/app/services/recommendations.py) | `get_recommended_teams()`, `score_and_rank_teams()`: capability match and PostGIS distance |
+| `geo` module | [`backend/app/geo.py`](../../backend/app/geo.py) | `is_in_gujarat()`, `district_for()`, `load_boundaries_from_db()` (RAM boundary cache) |
+| `audit` logger & verifier | [`backend/app/audit.py`](../../backend/app/audit.py) | `record()` (in the caller's transaction), `record_standalone()`, `verify_audit_chain()` |
+| `db` transaction context | [`backend/app/db.py`](../../backend/app/db.py) | `with db.transaction() as conn:`, `db.read_only()`, `db.after_commit()` |
+| `errors` framework | [`backend/app/errors.py`](../../backend/app/errors.py) | `ApiError`, `not_found()`, `conflict()`, `database_unavailable()`; the `{error:{code,message,details}}` envelope |
+| `common` enums | [`backend/app/common.py`](../../backend/app/common.py) | `Scenario`, `Priority`, `IncidentStatus`, `Version`, `Page`, `Filters`, `notify()`, `next_incident_ref()` |
 
 ### Reusable Frontend Components & Libraries
+
 | Component / Module | Location | Reusable Capabilities |
 | :--- | :--- | :--- |
-| `Brand.tsx` (Logo, LogoMark, Brand, SiteHeader, NavLink) | [`frontend/src/components/Brand.tsx`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/components/Brand.tsx) | Final Q-Radar logo (light/dark lockup, symbol) and the single shared top bar (56px, navy) used by every page; assets in `frontend/public/logo*.svg` and `frontend/src/app/icon.svg` |
-| `ui.tsx` Primitives | [`frontend/src/components/ui.tsx`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/components/ui.tsx) | Base buttons, cards, modals, dialogs, form inputs, badges |
-| `badges.tsx` | [`frontend/src/components/badges.tsx`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/components/badges.tsx) | Color-coded status badges for incidents, dispatches, and priority levels |
-| `LiveOperationsLayer` | [`frontend/src/components/dm/LiveOperationsLayer.tsx`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/components/dm/LiveOperationsLayer.tsx) | Interactive Leaflet tactical map with incidents, teams, and shelter markers |
-| `AlertsDrawer` | [`frontend/src/components/AlertsDrawer.tsx`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/components/AlertsDrawer.tsx) | Sliding tray displaying official emergency bulletins and warning alerts |
-| `api.ts` Client Wrapper | [`frontend/src/lib/api.ts`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/lib/api.ts) | Unified HTTP client handling JWT headers, base URL resolution, and error parsing |
-| `geo.ts` Helpers | [`frontend/src/lib/geo.ts`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/frontend/src/lib/geo.ts) | Haversine distance, Gujarat coordinate bounding box verification |
+| `Brand.tsx` (Logo, LogoMark, Brand, SiteHeader, NavLink) | [`frontend/src/components/Brand.tsx`](../../frontend/src/components/Brand.tsx) | Final Q-Radar logo (light/dark lockup, symbol) and the single shared top bar (56px, navy) used by every page; assets in `frontend/public/logo*.svg` and `frontend/src/app/icon.svg` |
+| `ui.tsx` Primitives | [`frontend/src/components/ui.tsx`](../../frontend/src/components/ui.tsx) | Base buttons, cards, modals, dialogs, form inputs, badges |
+| `badges.tsx` | [`frontend/src/components/badges.tsx`](../../frontend/src/components/badges.tsx) | Color-coded status badges for incidents, dispatches, and priority levels |
+| `LiveOperationsLayer` | [`frontend/src/components/dm/LiveOperationsLayer.tsx`](../../frontend/src/components/dm/LiveOperationsLayer.tsx) | Interactive Leaflet tactical map with incidents, teams, and shelter markers |
+| `AlertsDrawer` | [`frontend/src/components/dm/AlertsDrawer.tsx`](../../frontend/src/components/dm/AlertsDrawer.tsx) | Sliding tray displaying official emergency bulletins and warning alerts |
+| `api.ts` Client Wrapper | [`frontend/src/lib/api.ts`](../../frontend/src/lib/api.ts) | `api()` fetch wrapper through the BFF (the session token stays in an httpOnly cookie), `ApiError`, `useQuery()`, `downloadCsv()` |
+| `geo.ts` Helpers | [`frontend/src/lib/geo.ts`](../../frontend/src/lib/geo.ts) | `GUJARAT_BOUNDS`, `GUJARAT_CENTER`, `isInGujarat()`, `clampToGujarat()`, `GUJARAT_DISTRICTS` |
 
 ---
 
 ## 6. Architectural Principles & Operational Conventions
 
 1. **Human-in-the-Loop Dispatcher Decisions:**
-   - AI recommendations must never automatically verify incidents, modify incident priorities, or execute dispatch orders. All algorithmic outputs are purely advisory and stored in dedicated `triage_results` records. Human dispatcher action is strictly required.
+   - AI recommendations must never automatically verify incidents, modify incident priorities, or execute dispatch orders. All algorithmic outputs are purely advisory and stored in dedicated `ai_recommendations` records. Human dispatcher action is strictly required.
 
 2. **Strict Concurrency & Allocation Safety:**
    - Resource quantities must be allocated atomically using PostgreSQL `SELECT ... FOR UPDATE` row locks within a single transaction to prevent race conditions or over-allocation.
    - External ingestion loops use PostgreSQL transactional advisory locks (`pg_try_advisory_xact_lock`) to eliminate duplicate runs between webhooks and cron triggers.
 
 3. **Public Privacy Protection (PII Scrubbing):**
-   - The public incident feed ([`backend/app/routers/public.py`](file:///c:/Users/shahs/OneDrive/Desktop/My%20Folder/DAIICT/Sem5/Software/IT314_Software_Project/backend/app/routers/public.py)) strictly excludes reporter names, phone numbers, and citizen identifiers.
+   - The public incident feed ([`backend/app/routers/public.py`](../../backend/app/routers/public.py)) strictly excludes reporter names, phone numbers, and citizen identifiers.
    - Coordinates on public feeds are truncated to 4 decimal places (~11m precision) to obscure exact private residential addresses.
 
 4. **Cryptographic Auditability:**
@@ -321,6 +354,7 @@ Before introducing new components or functions, developers must inspect and reus
 
 5. **Standardized API Error Envelope:**
    - Every non-2xx API error conforms strictly to the schema:
+
      ```json
      {
        "error": {
@@ -348,9 +382,12 @@ To maintain factual engineering clarity, capabilities in the repository are cata
 | **Internal Ingestion Runner** | **Implemented (Real)** | Advisory lock protected `/api/v1/internal/ingest/run` & cron workflow |
 | **Advisory Text AI Triage** | **Implemented (Real), rules baseline** | `drch-ai-triage` `/triage` keyword rules behind backend guardrails (`app.services.ai_provider`); a trained scenario model plugs in through `TRIAGE_MODEL_DIR` once S2-05 delivers one |
 | **English Crisis Text Model** | **Experimental / Optional** | Real-data event-held-out baseline trained in `models/text_model`, served by `ai-workers/service/text_analysis.py`; separate `/analyze-text` endpoint, not connected to ingestion |
-| **Image Disaster Classifier** | **Prototype / Isolated** | PyTorch service in `models/image_classifier/deployment/app.py`, evaluated offline on split data; not deployed for this release, so photo analysis answers `503 AI_PHOTO_UNAVAILABLE` |
+| **Image Disaster Classifier** | **Implemented (Real), hosted separately** | ConvNeXt-Tiny service from `models/image_classifier/deployment/app.py`, hosted as its own Render service (PR #186). The backend calls it only when `AI_IMAGE_SERVICE_URL` is set; that variable is not defined in `render.yaml`, and without it photo analysis answers `503 AI_PHOTO_UNAVAILABLE` |
+| **Report Classification (fusion-v2)** | **Implemented (Real), off by default** | `app/services/classification/`, migration 20, sweep workflow and read-only DM card; runs only when `CLASSIFIER_MODE` is `shadow` or `live` and the classifier URLs are set; tested in `test_classification*.py` and `test_ai.py` |
+| **Help-Need Tags on Signals** | **Implemented (Real), advisory** | `/analyze-needs` in `ai-workers`; stored on GNEWS and BLUESKY signals when `AI_NEEDS_URL` is set; not yet shown in the signal queue; tested in `ai-workers/tests/test_analyze_needs.py` and `test_ingestion_needs.py` |
+| **Field Team Position Sharing** | **Implemented (Real), opt-in** | `POST /api/v1/field/location` (active dispatch, inside Gujarat only), migration 21 `resources.position_updated_at`; tested in `test_field_location.py` |
 | **Citizen Photo Storage** | **Implemented (Real), database** | Bytes in PostgreSQL `evidence_blobs` (migration 11), metadata and moderation in `evidence_files`; Cloudinary is planned later (see "Photo storage" in section 8) |
-| **Payment Gateway Integration** | **Simulated (Sandbox)** | Sandbox `MockGateway` only; live Razorpay/Stripe integration is planned |
+| **Payment Gateway Integration** | **Simulated (Sandbox / test mode)** | `PaymentGateway` interface with the sandbox `MockGateway` (default) and a Razorpay test-mode adapter (`razorpay_gateway.py`); signed webhook, receipts and server-side endings. No real money moves; a live gateway is not planned for this release |
 | **External Alert & Signal Ingestion** | **Implemented (Real feeds) + Replay** | SACHET CAP adapters (`app/services/ingest/`) run on the scheduler and the `ingest-cron.yml` workflow; the Bluesky and GNEWS text sources remain opt-in (`BLUESKY_SEARCH_ENABLED`, `NEWS_RSS_ENABLED`); new social/news text is sent to the configured multilingual disaster classifier, bounded to 50 signals per run; fallback alerts stay labelled `is_fallback = TRUE` |
 | **Simulated Demo Incidents** | **Simulated** | 4 seeded Gujarat demo incidents flagged with `is_simulated = TRUE` |
 
@@ -368,20 +405,29 @@ flowchart LR
     Smoke -->|2. passes| Render["Render production<br/>it314-software-project-backend1 (FastAPI)"]
     CD -->|hook, sha image| AI["Render<br/>drch-ai-triage (advisory)"]
     CD -->|deploy hook| Vercel["Vercel<br/>Next.js frontend + BFF"]
-    Render --> Neon[("Neon PostgreSQL 16 + PostGIS")]
-    Cron["ingest-cron.yml<br/>every 15 min: wake + ingest"] --> Render
+    Staging --> Neon[("Neon PostgreSQL 16 + PostGIS")]
+    Render --> Neon
+    IndicBERT["Separate Render/HF Service<br/>IndicBERT Text Classifier"]
+    ConvNeXt["Separate Render Service<br/>ConvNeXt Image Classifier"]
+    Render -.-> IndicBERT
+    Render -.-> ConvNeXt
+    Staging -.-> IndicBERT
+    Staging -.-> ConvNeXt
+    IngestCron["ingest-cron.yml<br/>every 15 min (staging only)"] --> Staging
+    SweepCron["classification-sweep.yml<br/>every 15 min (staging & prod)"] --> Staging
+    SweepCron --> Render
     Tag["git tag vX.Y.Z[-rcN]"] --> CDTag["cd.yml (tag build)"] --> GHCRv[("GHCR images tagged vX.Y.Z")]
 ```
 
 | Concern | How it is handled | Reference |
 |---|---|---|
-| Hosting | Neon (database), Render free web services for the backend and the AI triage service (`render.yaml`), a separate Render staging backend `drch-backend-latest` (`https://drch-backend-latest.onrender.com`) next to the production backend `it314-software-project-backend1`, both defined in `render.yaml`, Vercel (frontend and the BFF proxies) | `render.yaml`, [release-runbook.md](../operations/release-runbook.md) §1 |
+| Hosting | Neon (database), Render free web services for the backend and the AI triage service (`render.yaml`), a separate Render staging backend `drch-backend-latest` (`https://drch-backend-latest.onrender.com`) next to the production backend `it314-software-project-backend1`, separate hosted IndicBERT (`DISASTER_CLASSIFIER_URL`) and ConvNeXt (`AI_IMAGE_SERVICE_URL`) model services, and Vercel (frontend and BFF proxies) | `render.yaml`, [release-runbook.md](../operations/release-runbook.md) §1 |
 | Configuration and secrets | Every secret is entered by Siddh in the Render, Vercel and GitHub consoles; the repository lists names only | [env-variables.md](env-variables.md) |
-| Migrations | Forward-only SQL files applied by `python -m app.migrate` (also at backend start-up) under an advisory lock; a Neon branch is taken before each release | [runbook-migration.md](../operations/runbook-migration.md) |
+| Migrations | Forward-only SQL files applied by `python -m app.migrate` (also at backend start-up) under an advisory lock; a Neon branch is taken before each release | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
 | Continuous deployment | `cd.yml` runs only on `main` or a release tag (a release tag must point at a commit on `main`); the `main` branch ruleset already requires a pull request with the `Pipeline Status / Quality Gate` check green and the branch up to date, so CD does not re-run CI. CD compares each commit with the last CD run that succeeded (not just its parent), so a run cancelled by a newer merge, or one that failed, does not lose its changes. Vercel starts without waiting for any image build, and each Render job waits only for its own image. A merge to `main` publishes the changed images: when the merged tree equals the pull request head, CD retags the image CI already built and scanned (`ci-<head sha>` to `latest` and `sha-<short>`) instead of rebuilding it, and falls back to a normal build otherwise. It then deploys the backend image for that commit to staging, waits for its `GIT_SHA` on `/api/v1/health` and runs the smoke test there. Production (Render) deploys only if that passes, then waits for the same `GIT_SHA`. Vercel and the AI triage service deploy by their own hooks. A deploy whose hook secret is missing is shown as skipped, not successful. A newer push cancels an older CD run | `.github/workflows/cd.yml` |
 | Releases and rollback | A `vX.Y.Z` / `vX.Y.Z-rcN` tag builds all images from that commit with the version as the image tag; releases are deployed and rolled back by pointing Render at a version (or `sha-`) tag | [release-runbook.md](../operations/release-runbook.md) §2, §4 |
-| Cold start | Render free instances sleep; `ingest-cron.yml` wakes the backend every 15 minutes; open `/api/v1/health` before a demo | [release-runbook.md](../operations/release-runbook.md) §1 |
+| Cold start | Render free instances sleep; `ingest-cron.yml` targets `staging` every 15 minutes and `classification-sweep.yml` runs on both `staging` and `production` every 15 minutes; open `/api/v1/health` before a demo | [release-runbook.md](../operations/release-runbook.md) §1 |
 | Fallback hosting | `docker-compose.prod.yml` runs the same images (PostGIS, backend, frontend, AI workers) on any Docker host; it needs an explicit `IMAGE_TAG` (a release or `sha-` tag, never `latest`), binds the app ports to localhost behind a TLS reverse proxy, and refuses to start when a required secret is missing | `docker-compose.prod.yml` |
 | Photo storage | **Decision (14 Nov 2026): keep citizen photos in the database for this release.** Bytes live in `evidence_blobs` (at most 5 photos of 5 MB per report), so they are covered by the same Neon branch and `scripts/db_backup.py` backup as the rest of the data, deleted with the report or account, and served only through the authenticated citizen and moderator endpoints. No storage service, bucket or extra secret is needed on Render. **Later: Cloudinary.** When storage size or load makes it worth it, upload new photos to a private (authenticated) Cloudinary folder, record it in `evidence_files.storage_key` as `cloudinary:<public id>` (today every row is `db:<evidence id>`, so the prefix tells the two apart and both can be served during the move), serve them through short-lived signed URLs from the same endpoints, copy the existing `evidence_blobs` rows once, and only then drop the bytes. That change needs `CLOUDINARY_URL` on Render and an update to `docs/architecture/env-variables.md`; it is not started | `backend/app/routers/citizen.py`, `backend/app/routers/dm/moderation.py`, migration 11 |
-| Backups | Neon branches before releases; `pg_dump` / `pg_restore` for a portable copy | [runbook-migration.md](../operations/runbook-migration.md) |
+| Backups | Neon branches before releases; `pg_dump` / `pg_restore` for a portable copy | [release-runbook.md](../operations/release-runbook.md#database-backup-and-restore) |
 | Demo and rehearsal | Roles, script, on-stage fallbacks and rehearsal log | [demo-script.md](../project/demo-script.md) |

@@ -1,0 +1,148 @@
+# ResQ: Design Document (UML 2.5.1 Diagrams)
+
+This document compiles every structural and behavioural UML diagram of ResQ, defines the applied UML 2.5.1 notation standards, and provides a reading guide per diagram.
+
+## 1. Diagram index
+
+| Type | Diagram Scope | Reference |
+|---|---|---|
+| Use case | Actor–system interactions across 4 roles & external systems | Section 3.1 |
+| Component & deployment | Logical service interfaces and cloud runtime topology | Section 3.2 |
+| Package architecture | Layered dependency boundaries (`app.*` & Next.js BFF) | Section 3.3 |
+| Class diagrams (per sprint) | Incremental domain/service evolution across Sprints 0–3 | Section 3.3 |
+| Sequence diagrams (per sprint) | Key end-to-end protocols across Sprints 0–3 | Section 3.4 |
+| Activity diagrams | Incident response swimlanes & external ingestion workflow | Section 3.5 |
+| State machines | Incident, dispatch, donation, signal/content & classification lifecycles | Section 3.6 |
+| Supplemental architecture views | Entity-relationship (`36` tables, `58` foreign keys) and module-level behavioral views | Architecture Specification |
+
+## 2. Notation and conventions
+
+All diagrams follow **UML 2.5.1** (OMG). PlantUML's `strictuml` style is turned on, so arrowheads and lifelines use UML shapes.
+
+| Convention | How it is applied |
+|---|---|
+| **Stereotypes (Entity–Control–Boundary)** | `«boundary»` marks HTTP routers and pages. `«control»` marks domain services. `«entity»` marks persistent domain classes (one class per table). `«utility»` marks a module of functions; this is the UML standard-profile stereotype for a class with only static members. `«enumeration»` marks value sets. |
+| Attributes and operations | One per line, written `visibility name : Type [multiplicity]`. Visibility is shown as text (`+`, `-`). Abstract classes and abstract operations are in italics. |
+| Relationships | Associations carry multiplicities. Composition (filled diamond) is used where the part cannot exist without the whole (for example, status history in an incident). Dependencies are labelled `«use»`, `«create»` or `«import»`. |
+| Use cases | Actors are linked to use cases by plain associations, without arrowheads. Shared behaviour is modelled through actor generalization (*Staff member*, *Public visitor*). `«extend»` names the extension point it uses. Authentication is a **precondition**, not an `«include»`. |
+| Sequence diagrams | Lifelines are drawn as actor, boundary, control or database. Messages are numbered. Solid arrows are synchronous calls; the open arrowhead marks the asynchronous payment webhook; dashed arrows are replies. Activation bars are shown. Combined fragments are `alt` and `par`, with guards. `==` dividers separate the phases. |
+| Activity diagrams | Swimlanes are partitions by actor. Every decision has a guard on each outgoing edge, written `[condition]`. Merges are explicit. Loops use a decision with a back edge. |
+| State machines | Transitions are written `trigger [guard] / effect`. Time events use `after(…)`. Internal transitions are listed inside the state. A composite state with a **shallow history** pseudostate (H) models close and reopen. A final state is drawn only where no transition leaves it. |
+| Component and deployment | Components expose provided interfaces (lollipop) and required interfaces (socket), plus ports. Nodes are stereotyped `«device»`, `«executionEnvironment»` or `«container»`. Artifacts are deployed inside nodes. Each communication path is labelled with its protocol. |
+
+## 3. Diagrams and reading guide
+
+### 3.1 Use-case diagram
+
+![Use-case diagram](diagrams/png/use-case.png)
+
+Five human actors, two of them generalised (*Staff member*, *Public visitor*), and four external systems. Sign-in is a precondition, not an «include».
+
+### 3.2 Component and deployment diagrams
+
+![Component diagram](diagrams/png/component.png)
+
+The logical components of the backend, with the interfaces they provide and require.
+
+![Deployment diagram](diagrams/png/deployment.png)
+
+Where each artifact runs: Vercel, Render (production, staging, AI), Neon and GitHub, with the protocol on every path.
+
+### 3.3 Class diagrams
+
+The per-sprint class diagrams show only the classes that sprint introduced or changed. Read them in order:
+
+- **Sprint 0:** identity, audit and the incident core.
+- **Sprint 1:** citizen reporting, public map, AI skeleton and the payment interface.
+- **Sprint 2:** dispatch, field teams, recommendations, AI integration and ingestion.
+- **Sprint 3:** hardened payments, sessions, administration, shelters and notes.
+
+Operation names are written in UML camelCase. They map one-to-one to the Python functions detailed in **Document 06: Object Design Specification**; for example, `lockIncident` corresponds to `lock_incident`.
+
+![Backend layering](diagrams/png/object-packages.png)
+
+#### Sprint 0
+
+![Sprint 0 class diagram](diagrams/png/sprint0-class.png)
+
+#### Sprint 1
+
+![Sprint 1 class diagram](diagrams/png/sprint1-class.png)
+
+#### Sprint 2
+
+![Sprint 2 class diagram](diagrams/png/sprint2-class.png)
+
+#### Sprint 3
+
+![Sprint 3 class diagram](diagrams/png/sprint3-class.png)
+
+### 3.4 Sequence diagrams
+
+| Sprint | Scenario shown |
+|---|---|
+| 0 | Staff password and TOTP sign-in, then verifying an incident under a row lock and version check |
+| 1 | Citizen report with idempotency key and Gujarat geofence, then verification, then the public map with rounded coordinates |
+| 2 | Team recommendation, then a dispatch with `SELECT … FOR UPDATE`, then field acknowledgement, progress and completion with resource release |
+| 3 | Donation: order, browser verification and the signed webhook in parallel, replay protection, and server-side endings |
+
+#### Sprint 0
+
+![Sprint 0 sequence diagram](diagrams/png/sprint0-sequence.png)
+
+#### Sprint 1
+
+![Sprint 1 sequence diagram](diagrams/png/sprint1-sequence.png)
+
+#### Sprint 2
+
+![Sprint 2 sequence diagram](diagrams/png/sprint2-sequence.png)
+
+#### Sprint 3
+
+![Sprint 3 sequence diagram](diagrams/png/sprint3-sequence.png)
+
+### 3.5 Activity diagrams
+
+![Incident response](diagrams/png/activity-incident-response.png)
+
+- **Incident response.** Swimlanes for Citizen, System, Dispatcher and Field Responder. The diagram shows:
+  - the validation gate (supported scenario, inside Gujarat);
+  - the optional advisory steps (AI triage, duplicate review);
+  - the information-request loop;
+  - the human decisions at verification, dispatch, backup and closure.
+
+![Ingestion](diagrams/png/activity-ingestion.png)
+
+- **Ingestion run.** The advisory lock prevents overlapping runs. The diagram shows the per-adapter loop, how each run is recorded, and the dispatcher's promote-or-dismiss decision. Nothing becomes an incident without that decision.
+
+### 3.6 State machines
+
+![Incident states](diagrams/png/state-incident.png)
+
+- **Incident.** This is `TRANSITIONS` in `services/incidents.py`, inside the composite state *Open*.
+  - A citizen's reply to an information request returns the incident to SUBMITTED.
+  - *Close* leaves the composite state. It needs the CLOSURE permission; an open dispatch blocks it unless the user gives an override rationale.
+  - *Reopen* re-enters through the history state, with the exceptions given in the note.
+
+![Dispatch states](diagrams/png/state-dispatch.png)
+
+- **Dispatch.** This is `DISPATCH_TRANSITIONS` in `services/dispatch.py`.
+  - Escalation is a time-triggered internal transition of REQUESTED.
+  - Terminal states release the reserved resources.
+
+![Donation states](diagrams/png/state-donation.png)
+
+- **Donation.** Three stored states and three failure reasons. FAILED is left only by a late verified capture of the right amount.
+
+![Signal, safety content, team request](diagrams/png/state-signal-content.png)
+
+- **Signal, safety content and team request** are the smaller lifecycles. The guards show the permission each transition needs.
+
+![Classification job states](diagrams/png/state-classification.png)
+
+- **Classification job (fusion-v2).** One version per report event. Jobs are retried after 30 s, 2 min and 10 min and recovered by the sweep; the result is stored, never applied to the incident.
+
+## 4. Modelling toolchain
+
+All UML diagrams in this document adhere strictly to OMG **UML 2.5.1** standards (`strictuml` profile) rendered with deterministic Smetana layout for visual consistency across submission PDFs.

@@ -76,6 +76,12 @@ jobs:
               echo "$latest already includes this commit."
               exit 0
             fi
+            # Docs-only or non-runtime updates must not trigger a new release tag (e.g. v1.0.1).
+            changed=$(git diff --name-only "$latest" "$GITHUB_SHA")
+            if ! echo "$changed" | grep -qvE '^(docs/|\.agents/|\.claude/|\.github/(ISSUE_TEMPLATE/|PULL_REQUEST_TEMPLATE\.md|CODEOWNERS|workflows/(release|ci|codeql)\.yml)|[^/]*\.md$|\.gitignore$|LICENSE$)'; then
+              echo "Only documentation or non-runtime files changed since $latest; skipping release tag."
+              exit 0
+            fi
             next=$(python3 scripts/next_version.py --since "$latest" --until "$GITHUB_SHA")
             notes+=(--notes-start-tag "$latest")
           fi
