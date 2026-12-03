@@ -248,8 +248,8 @@ def test_sos_broadcast_defaults_to_critical_and_sets_is_sos_flag(client, make):
         "description": "CRITICAL SOS BROADCAST: Citizen triggered one-tap emergency distress signal via ResQ citizen dashboard.",
         "people_affected": 1,
         "location_source": "GPS",
-        "latitude": 23.1885,
-        "longitude": 72.6289,
+        "latitude": 22.1697,
+        "longitude": 71.6641,
         "address_text": "Device location at SOS time",
     }
     res = _post(client, citizen, payload=sos_payload)

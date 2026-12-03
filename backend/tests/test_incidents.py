@@ -352,14 +352,14 @@ def test_incident_clusters_and_batch_merge_dismiss(client, make, sql):
 def test_sos_only_cluster_and_dashboard_flag(client, make):
     staff = make.staff()
     s1 = make.incident(
-        latitude=23.1901,
-        longitude=72.6301,
+        latitude=22.7272,
+        longitude=71.6481,
         address_text="Device location at SOS time",
         description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
     )
     s2 = make.incident(
-        latitude=23.1902,
-        longitude=72.6302,
+        latitude=22.7273,
+        longitude=71.6482,
         address_text="Device location at SOS time",
         description="CRITICAL SOS BROADCAST: Citizen one-tap emergency",
     )

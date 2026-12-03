@@ -9,6 +9,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Response
+from psycopg import sql
 from pydantic import BaseModel
 
 from app import audit, db
@@ -33,9 +34,10 @@ _MODERATION_LABEL = {
 def moderation_queue(principal: Moderator):
     with db.read_only() as conn:
         items = conn.execute(
-            f"""
+            sql.SQL(
+                """
             SELECT e.evidence_id, e.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario,
-                   {sos_sql("i")} AS is_sos,
+                   {sos} AS is_sos,
                    e.file_name, e.mime_type, e.size_bytes, e.sha256, e.scan_state, e.uploaded_at,
                    EXTRACT(EPOCH FROM (now() - e.uploaded_at))::bigint AS age_seconds,
                    u.full_name AS uploaded_by_name,
@@ -50,6 +52,7 @@ def moderation_queue(principal: Moderator):
             ORDER BY e.uploaded_at
             LIMIT 200
             """
+            ).format(sos=sql.SQL(sos_sql("i")))
         ).fetchall()
     for item in items:
         item["moderation_state"] = _MODERATION_LABEL[item["scan_state"]]

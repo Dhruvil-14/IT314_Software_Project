@@ -32,7 +32,7 @@ from app.services.classification.worker import (
     queue_classification,
     run_classification,
 )
-from app.services.duplicate_similarity import is_sos_report, sos_sql
+from app.services.duplicate_similarity import is_sos_report
 from app.uploads import read_capped_body, safe_filename, sniff_image_type, strip_image_metadata
 
 logger = logging.getLogger("drch.citizen")
@@ -241,9 +241,10 @@ def create_incident(
     return _created_body(row)
 
 
-_MY_COLUMNS = f"""
+_MY_COLUMNS = """
     i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status, i.district,
-    {sos_sql("i")} AS is_sos,
+    (lower(coalesce(i.address_text, '')) = 'device location at sos time'
+     OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
     i.description, i.address_text, i.landmark, i.people_affected, i.submitted_at, i.updated_at,
     i.latitude::float AS latitude, i.longitude::float AS longitude,
     COALESCE((

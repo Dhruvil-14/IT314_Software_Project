@@ -26,7 +26,6 @@ from app import db
 from app.common import Scenario, scenario_db
 from app.config import get_settings
 from app.errors import ApiError
-from app.services.duplicate_similarity import sos_sql
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
 
@@ -70,10 +69,11 @@ class PublicAlert(BaseModel):
     expires_at: datetime | None
 
 
-_INCIDENT_SELECT = f"""
+_INCIDENT_SELECT = """
     SELECT i.incident_ref AS reference,
            lower(i.scenario::text) AS scenario,
-           {sos_sql("i")} AS is_sos,
+           (lower(coalesce(i.address_text, '')) = 'device location at sos time'
+            OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
            i.district,
            i.status::text AS status,
            i.verified_priority::text AS verified_priority,

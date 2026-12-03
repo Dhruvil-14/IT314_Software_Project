@@ -55,12 +55,13 @@ _WITHDRAWAL_PENDING = """(i.status IN ('SUBMITTED','NEEDS_INFORMATION','VERIFIED
         SELECT 1 FROM incident_status_history w
         WHERE w.incident_id = i.incident_id AND w.reason LIKE 'Reporter asked to withdraw%%'))"""
 
-_LIST_COLUMNS = f"""
+_LIST_COLUMNS = """
     i.incident_id, i.incident_ref, lower(i.scenario::text) AS scenario, i.status,
     i.verified_priority, i.reported_urgency, i.people_affected, i.address_text, i.landmark,
     i.latitude, i.longitude, i.location_source, i.canonical_incident_id,
     i.submitted_at, i.updated_at, i.closed_at, i.version,
-    {sos_sql("i")} AS is_sos,
+    (lower(coalesce(i.address_text, '')) = 'device location at sos time'
+     OR strpos(lower(coalesce(i.description, '')), 'critical sos broadcast') > 0) AS is_sos,
     (SELECT COUNT(*) FROM evidence_files e WHERE e.incident_id = i.incident_id) AS evidence_count,
     (SELECT COUNT(*) FROM dispatch_orders d WHERE d.incident_id = i.incident_id
         AND d.status IN ('REQUESTED','ACKNOWLEDGED','DISPATCHED')) AS active_dispatches,
@@ -188,7 +189,7 @@ def _actions(row: dict, principal: Principal) -> dict:
     }
 
 
-_CLUSTER_PAIR_SQL = f"""
+_CLUSTER_PAIR_SQL = """
 WITH dismissed AS (
     SELECT LEAST(entity_id, (after_state->>'candidate_id')::uuid) AS a_id,
            GREATEST(entity_id, (after_state->>'candidate_id')::uuid) AS b_id
@@ -216,7 +217,7 @@ JOIN incidents b
   ON a.incident_id < b.incident_id
  AND b.status IN ('SUBMITTED', 'NEEDS_INFORMATION', 'VERIFIED', 'DISPATCHED')
  AND b.canonical_incident_id IS NULL
- AND (a.scenario = b.scenario OR {sos_sql("a")} OR {sos_sql("b")})
+ AND (a.scenario = b.scenario OR {sos_a} OR {sos_b})
  AND abs(EXTRACT(EPOCH FROM (a.submitted_at - b.submitted_at))) <= %(window)s * 3600
  AND (
        (a.geom IS NOT NULL AND b.geom IS NOT NULL AND ST_DWithin(a.geom, b.geom, %(radius)s))
@@ -264,7 +265,10 @@ def cluster_incidents(
 ):
     """Advisory clustering across open citizen/SOS incidents so dispatchers can review and merge duplicates."""
     with db.read_only() as conn:
-        rows = conn.execute(_CLUSTER_PAIR_SQL, {"radius": radius_m, "window": window_hours}).fetchall()
+        rows = conn.execute(
+            sql.SQL(_CLUSTER_PAIR_SQL).format(sos_a=sql.SQL(sos_sql("a")), sos_b=sql.SQL(sos_sql("b"))),
+            {"radius": radius_m, "window": window_hours},
+        ).fetchall()
 
     pairs = []
     for r in rows:
