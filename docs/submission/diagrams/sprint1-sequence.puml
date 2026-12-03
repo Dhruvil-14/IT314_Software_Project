@@ -48,7 +48,7 @@ deactivate IR
 == Public map ==
 P -> PR : GET /public/incidents
 activate PR
-PR -> DB : status ∈ {VERIFIED, DISPATCHED, RESOLVED}\nand not simulated
+PR -> DB : status in {VERIFIED, DISPATCHED, RESOLVED}\nand not simulated
 PR --> P : PublicIncident[] (no reporter data,\ncoordinates rounded to 4 dp)
 deactivate PR
 @enduml

@@ -25,7 +25,7 @@ repeat
       :Pre-label new signals (advisory, ≤ 50 per run);
     else ([no])
     endif
-    :Mark run SUCCESS with counts;
+    :Mark run SUCCESS or PARTIAL with counts;
   endif
 repeat while () is ([more adapters])
 ->[all adapters done];
@@ -33,6 +33,8 @@ repeat while () is ([more adapters])
 :Review PENDING signals;
 if () then ([genuine, has coordinates])
   :Promote (creates SUBMITTED incident);
+elseif () then ([unpromoted social/news\nand SUPERVISOR])
+  :Hard delete signal\n(record deleted_social_signal_ids);
 else ([otherwise])
   :Dismiss with reason;
 endif

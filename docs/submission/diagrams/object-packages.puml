@@ -3,7 +3,7 @@
 title Package diagram — Backend layering and allowed dependencies
 
 package "app.routers (boundary)" as R {
-  class "auth, citizen, public,\nfield, admin, donations,\ninternal, dm.* (16)" as R1
+  class "auth, citizen, public,\nfield, admin, donations,\ninternal, dm.* (17)" as R1
 }
 package "app.schemas" as SC {
   class "Pydantic DTOs" as S1

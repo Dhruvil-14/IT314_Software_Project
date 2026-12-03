@@ -7,11 +7,14 @@ title State machine — Dispatch order (services/dispatch.py DISPATCH_TRANSITION
 REQUESTED : after(DISPATCH_ACK_TIMEOUT) / record DISPATCH_ESCALATED
 REQUESTED --> ACKNOWLEDGED : acknowledge
 REQUESTED --> REJECTED : reject(reason)\n/ release resources
+REQUESTED --> FAILED : fail(reason)\n/ release resources
 ACKNOWLEDGED --> DISPATCHED : progress(EN_ROUTE)
+ACKNOWLEDGED --> REJECTED : reject(reason)\n/ release resources
 ACKNOWLEDGED --> FAILED : fail(reason)\n/ release resources
 DISPATCHED : progress(ON_SCENE | DELAYED | UPDATE) / record progress
 DISPATCHED : teamRequest(capability) / open team request
-DISPATCHED --> COMPLETED : complete\n/ release resources, notify dispatcher
+DISPATCHED --> COMPLETED : complete\n/ release resources, audit on incident
+DISPATCHED --> REJECTED : reject(reason)\n/ release resources
 DISPATCHED --> FAILED : fail(reason)\n/ release resources
 
 REJECTED --> [*]
@@ -22,5 +25,8 @@ note bottom of COMPLETED
   An event that does not match the current state
   (for example a late acknowledgement) is answered
   409, audited and never applied.
+  apply_rejection and apply_failure guard against
+  TERMINAL_DISPATCH (REJECTED, FAILED, COMPLETED),
+  permitting rejection/failure from any non-terminal state.
 end note
 @enduml

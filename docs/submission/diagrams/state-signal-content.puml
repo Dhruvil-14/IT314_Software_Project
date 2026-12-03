@@ -6,8 +6,9 @@ state "Source signal" as SIG {
   [*] --> PENDING : ingested / sanitise, detect language
   PENDING --> PROMOTED : promote\n[PUBLISHER or SUPERVISOR,\nhas coordinates]\n/ create SUBMITTED incident
   PENDING --> DISMISSED : dismiss(reason)\n[PUBLISHER or SUPERVISOR]
+  PENDING --> [*] : delete\n[SUPERVISOR, BLUESKY or GNEWS]\n/ record deleted_social_signal_ids
   PROMOTED --> [*]
-  DISMISSED --> [*]
+  DISMISSED --> [*] : terminal or deleted [SUPERVISOR, BLUESKY/GNEWS]
 }
 
 state "Safety content version" as SC {

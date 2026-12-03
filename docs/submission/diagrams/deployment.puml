@@ -49,6 +49,7 @@ GH -- GHCR : <<build, Trivy scan>>
 GHCR -- STG : <<deploy hook>>
 GHCR -- BE : <<deploy after staging smoke test>>
 GH -- FE : <<deploy hook>>
-GH -- BE : <<HTTPS>> ingest every 15 min
+GH -- STG : <<HTTPS>> ingest every 15 min
+GH -- STG : <<HTTPS>> classification sweep every 15 min
 GH -- BE : <<HTTPS>> classification sweep every 15 min
 @enduml

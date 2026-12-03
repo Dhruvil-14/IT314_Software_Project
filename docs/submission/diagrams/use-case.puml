@@ -68,6 +68,7 @@ C -- UC05
 STAFF -- UC08
 D -- UC09
 D -- UC12
+D -- UC25
 D -- UC13
 D -- UC14
 D -- UC15
@@ -91,7 +92,6 @@ T -- UC24
 UC10 .> UC09 : <<extend>>\n(AI advice)
 UC11 .> UC09 : <<extend>>\n(duplicate check)
 UC27 .> UC09 : <<extend>>\n(report classification)
-UC12 .> UC25 : <<include>>
 
 note right of UC02
   Precondition: signed in (UC "Register / sign in").

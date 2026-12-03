@@ -58,7 +58,7 @@ package "Control" {
     +{abstract} verifyPayment(orderId, paymentId, signature) : Verification
     +{abstract} parseWebhook(rawBody, headers) : WebhookEvent
   }
-  class RazorpayGateway <<control>>
+  class MockGateway <<control>>
   class Order {
     +orderId : String
     +amount : Decimal
@@ -93,6 +93,6 @@ PublicRouter ..> Incident : <<use>>
 PublicRouter ..> DonationCampaign : <<use>>
 Geo ..> AdministrativeBoundary : <<use>>
 TriageApi ..> TriageRules : <<use>>
-PaymentGateway <|-- RazorpayGateway
+PaymentGateway <|-- MockGateway
 PaymentGateway ..> Order : <<create>>
 @enduml
