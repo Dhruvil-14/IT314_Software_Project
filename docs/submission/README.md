@@ -19,7 +19,7 @@ This folder holds the Group 30 documents for the IT314 final evaluation, one fil
 | 7 | Design document: class, sequence, activity and state diagrams | [07-design-diagrams.md](07-design-diagrams.md) |
 | 8 | Requirements not completed or not implemented | [08-requirements-not-implemented.md](08-requirements-not-implemented.md) |
 | 9 | Contribution document | [09-contribution.md](09-contribution.md) |
-| 10 | Presentation content (slides S1–S10), LaTeX Beamer PDF and PowerPoint deck | [10-presentation-slides.md](10-presentation-slides.md), [slides/resq-presentation.pdf](slides/resq-presentation.pdf), [slides/resq-presentation.pptx](slides/resq-presentation.pptx) (sources [resq-presentation.tex](slides/resq-presentation.tex), [build_pptx.py](slides/build_pptx.py)) |
+| 10 | Presentation content (slides S1–S10) | [10-presentation-slides.md](10-presentation-slides.md) *(PowerPoint deck to be added separately)* |
 | 11 | Other artifacts (links, mid-evaluation files, UI/UX, AI, operations) | [11-other-artifacts.md](11-other-artifacts.md) |
 | 12 | Requirements and agile planning report v2: what changed since the initial scope, the mid-evaluation open decisions, and the full conflict register (CR-01 to CR-68) | [12-requirements-planning-report-v2.md](12-requirements-planning-report-v2.md) |
 | — | UML sources (PlantUML) and rendered PNGs | [diagrams/](diagrams/) |
@@ -59,6 +59,6 @@ All final submission documents (covering requirements, use cases, backlog, sprin
 | Design document (class, sequence, activity, state) | 07 | `pdf/07-design-diagrams.pdf` | Done |
 | Requirements not completed or implemented | 08 | `pdf/08-requirements-not-implemented.pdf` | Done |
 | Other artifacts (UI/UX, wireframes, test files and reports) | 11 | `pdf/11-other-artifacts.pdf` | Done |
-| Presentation content (slides S1–S10) | 10, `slides/resq-presentation.pdf` | `pdf/10-presentation-slides.pdf` | Done |
+| Presentation content (slides S1–S10) | 10 *(PowerPoint deck to follow)* | `pdf/10-presentation-slides.pdf` | Done |
 | Contribution document | 09 | `pdf/09-contribution.pdf` | Done |
 | Live deployment URL | 11 | `pdf/11-other-artifacts.pdf` | Done |

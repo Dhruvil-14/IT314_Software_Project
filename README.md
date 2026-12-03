@@ -381,7 +381,7 @@ Rollback means redeploying an earlier hand-tagged version or a `sha-` image. The
 | Releases and migrations | [docs/operations/](docs/operations/) |
 | Testing reports (unit, system, GUI, mutation, static, load, non-functional), security review, defect list | [docs/quality/testing.md](docs/quality/testing.md) |
 | IT314 final submission (requirements, stories, sprints, design, UML, contribution, presentation) | [docs/submission/](docs/submission/README.md) |
-| Presentation slides (LaTeX Beamer) | [docs/submission/slides/resq-presentation.pdf](docs/submission/slides/resq-presentation.pdf) |
+| Presentation content (slides S1–S10) & exported PDF bundle | [docs/submission/10-presentation-slides.md](docs/submission/10-presentation-slides.md), [docs/submission/pdf/](docs/submission/pdf/) |
 
 The full index is in [docs/README.md](docs/README.md).
 
