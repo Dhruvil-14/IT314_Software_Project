@@ -11,7 +11,7 @@ This document illustrates the operational activity workflows of the Disaster Res
 - [field.py](../../backend/app/routers/field.py) - Field team mission polling, acknowledgement, progress, backup requests, and completion
 - [internal.py](../../backend/app/routers/internal.py) - Ingestion trigger and scheduler endpoints protected by session advisory locks
 - [auth.py](../../backend/app/routers/auth.py) - Staff two-factor login, lockout counters, refresh sessions, and citizen signup
-- [security.py](../../backend/app/security.py) - Argon2id hashing, RFC 6238 TOTP verification, and AES-GCM encryption
+- [security.py](../../backend/app/security.py) - Argon2id hashing, RFC 6238 TOTP verification, and Fernet encryption
 - [ingestion.py](../../backend/app/services/ingestion.py) - Adapter execution, alert deduplication, signal staging, and IndicBERT/help-need pre-labelling
 - [ai_provider.py](../../backend/app/services/ai_provider.py) - PII scrubbing, confidence thresholds, and AI triage guardrails
 - [worker.py](../../backend/app/services/classification/worker.py) - Fusion-v2 multi-modal report classification worker, retries, and stale sweep
@@ -46,6 +46,7 @@ flowchart TD
         CheckIdemReplay{"Idempotency-Key already exists for reporter?"}
         ReturnExisting["Return existing incident (200 OK)"]
         CreateIncident["Create incident record (status: SUBMITTED, district resolved)"]
+        UploadPhoto["Optional: POST /attachments (strip EXIF metadata, store blob -> PHOTO_ADDED)"]
         QueueFusion["Queue fusion-v2 classification (incident_classifications: QUEUED)"]
         AcquireIngestLock["Acquire session advisory lock (_INGESTION_LOCK) via cron/poller/Poll now"]
         FetchAndFilter["Run enabled adapters, scrub PII, filter hazard & Gujarat relevance"]
@@ -112,6 +113,8 @@ flowchart TD
     CheckIdemReplay -- No --> CreateIncident
     CreateIncident --> AuditRecord
     CreateIncident --> QueueFusion
+    CreateIncident -. Optional .-> UploadPhoto
+    UploadPhoto --> QueueFusion
     CreateIncident --> DisplayQueue
     QueueFusion --> RunFusion
     RunFusion --> StoreClassification
@@ -185,8 +188,9 @@ flowchart TD
     ReportOnScene -.-> RequestBackup
     RequestBackup --> AuditRecord
     ReportOnScene --> CompleteMission
+    CompleteMission --> AuditRecord
     CompleteMission --> ReleaseStock
-    CompleteMission --> ResolveIncident
+    CompleteMission -- "Dispatcher checks no active dispatches" --> ResolveIncident
     ResolveIncident --> AuditRecord
     ResolveIncident --> CloseIncident
     CloseIncident --> AuditRecord
@@ -235,7 +239,7 @@ flowchart TD
         IssueMfaToken["Issue short-lived mfa_token (typ='mfa', 5 min)"]
         VerifyMfaToken["Decode MFA JWT (typ=='mfa', tv==token_version, ACTIVE, not locked)"]
         CheckMfaTokenValid{"MFA challenge valid?"}
-        DecryptSecret["Decrypt AES-GCM mfa_secret"]
+        DecryptSecret["Decrypt Fernet mfa_secret"]
         VerifyTotp["Verify TOTP code (RFC 6238)"]
         CheckTotpValid{"TOTP code valid?"}
         ResetFailures["Reset failed_login_count = 0, locked_until = NULL, last_login_at = now()"]
@@ -293,4 +297,4 @@ flowchart TD
     DetermineHome --> DirectToWorkspace
 ```
 
-This diagram reflects DRCH's role-based authentication and lockout architecture. Citizen (`NORMAL_USER`) accounts authenticate with password credentials and land on `/citizen/dashboard` (or a validated `next` path outside staff areas). Staff roles (`DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) must complete a mandatory second factor: after Argon2id password verification, the server issues a 5-minute purpose-bound `mfa_token` stored in an `httpOnly` cookie, then validates a 6-digit RFC 6238 TOTP code against the AES-GCM encrypted secret. Wrong passwords or wrong TOTP codes increment `failed_login_count` and audit `LOGIN_FAILED`; five consecutive failures lock the account for 15 minutes and bump `token_version` to revoke active sessions, while requests for locked, disabled, or non-existent accounts fail immediately with `401`.
+This diagram reflects DRCH's role-based authentication and lockout architecture. Citizen (`NORMAL_USER`) accounts authenticate with password credentials and land on `/citizen/dashboard` (or a validated `next` path outside staff areas). Staff roles (`DISASTER_MGMT`, `FIELD_TEAM`, `APP_MGMT`) must complete a mandatory second factor: after Argon2id password verification, the server issues a 5-minute purpose-bound `mfa_token` stored in an `httpOnly` cookie, then validates a 6-digit RFC 6238 TOTP code against the Fernet-encrypted secret. Wrong passwords or wrong TOTP codes increment `failed_login_count` and audit `LOGIN_FAILED`; five consecutive failures lock the account for 15 minutes and bump `token_version` to revoke active sessions, while requests for locked, disabled, or non-existent accounts fail immediately with `401`.
