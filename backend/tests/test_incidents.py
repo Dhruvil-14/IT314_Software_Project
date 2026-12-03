@@ -347,3 +347,103 @@ def test_incident_clusters_and_batch_merge_dismiss(client, make, sql):
     assert dismiss.status_code == 200
     after = client.get(f"{BASE}/incidents/clusters?radius_m=3000&window_hours=12&limit=200", headers=staff["headers"]).json()
     assert not any({str(x["incident_id"]), str(y["incident_id"])} <= set(cl["incident_ids"]) for cl in after["clusters"])
+
+
+def test_merged_duplicates_inherit_primary_tags_and_citizen_notifications(client, make, sql):
+    staff = make.staff("CLOSURE")
+    citizen_p, citizen_d = make.citizen(), make.citizen()
+    p = make.incident(reporter_id=citizen_p["user_id"], latitude=22.8352, longitude=74.2521, address_text="Dahod Main Road")
+    d = make.incident(
+        reporter_id=citizen_d["user_id"],
+        latitude=22.8354,
+        longitude=74.2523,
+        address_text="Device location at SOS time",
+        description="CRITICAL SOS BROADCAST: Citizen distress signal",
+    )
+
+    merge_res = client.post(
+        f"{BASE}/incidents/clusters/decide",
+        headers=staff["headers"],
+        json={
+            "canonical_incident_id": str(p["incident_id"]),
+            "candidate_ids": [str(d["incident_id"])],
+            "action": "MERGE",
+            "rationale": "Same Dahod emergency",
+        },
+    )
+    assert merge_res.status_code == 200, merge_res.text
+
+    # Database retains internal duplicate link while DM + citizen views inherit primary workflow.
+    db_row = sql.execute("SELECT status, canonical_incident_id FROM incidents WHERE incident_id = %s", (d["incident_id"],)).fetchone()
+    assert db_row == {"status": "REJECTED", "canonical_incident_id": p["incident_id"]}
+
+    citizen_notes_after_merge = client.get("/api/v1/me/notifications", headers=citizen_d["headers"]).json()["items"]
+    assert all(n["event_code"] != "INCIDENT_MERGED" for n in citizen_notes_after_merge)
+
+    citizen_before_verify = client.get(f"/api/v1/me/incidents/{d['incident_id']}", headers=citizen_d["headers"]).json()
+    assert citizen_before_verify["status"] == "SUBMITTED"
+    assert [t["status"] for t in citizen_before_verify["timeline"]] == ["SUBMITTED"]
+
+    # Verifying the primary incident updates DM tags, citizen timeline, and citizen notification.
+    verify_res = client.post(
+        f"{BASE}/incidents/{p['incident_id']}/verification",
+        headers=staff["headers"],
+        json={"decision": "VERIFIED", "rationale": "Confirmed by field officer", "priority": "CRITICAL", "version": 1},
+    )
+    assert verify_res.status_code == 200, verify_res.text
+
+    dm_list = client.get(f"{BASE}/incidents", headers=staff["headers"], params={"q": d["incident_ref"]}).json()["items"]
+    assert dm_list[0]["status"] == "VERIFIED"
+    assert dm_list[0]["verified_priority"] == "CRITICAL"
+
+    dm_detail = client.get(f"{BASE}/incidents/{d['incident_id']}", headers=staff["headers"]).json()
+    assert dm_detail["status"] == "VERIFIED"
+    assert dm_detail["verified_priority"] == "CRITICAL"
+    assert dm_detail["canonical_incident_ref"] == p["incident_ref"]
+    assert dm_detail["allowed_actions"]["verify"] is False
+
+    citizen_after_verify = client.get(f"/api/v1/me/incidents/{d['incident_id']}", headers=citizen_d["headers"]).json()
+    assert citizen_after_verify["status"] == "VERIFIED"
+    assert citizen_after_verify["status_label"] == "Verified by the response team"
+    assert "canonical_incident_ref" not in citizen_after_verify
+    assert [t["status"] for t in citizen_after_verify["timeline"]] == ["SUBMITTED", "VERIFIED"]
+
+    notes_after_verify = client.get("/api/v1/me/notifications", headers=citizen_d["headers"]).json()["items"]
+    assert any(n["event_code"] == "INCIDENT_VERIFIED" for n in notes_after_verify)
+
+    # Resolving and closing primary completes the duplicate citizen's 4-stage progress as well.
+    assert client.post(
+        f"{BASE}/incidents/{p['incident_id']}/resolution",
+        headers=staff["headers"],
+        json={"rationale": "Area cleared", "version": 2},
+    ).status_code == 200
+    assert client.post(
+        f"{BASE}/incidents/{p['incident_id']}/closure",
+        headers=staff["headers"],
+        json={"reason": "Closed cleanly", "version": 3},
+    ).status_code == 200
+
+    citizen_after_close = client.get(f"/api/v1/me/incidents/{d['incident_id']}", headers=citizen_d["headers"]).json()
+    assert citizen_after_close["status"] == "CLOSED"
+    assert [t["status"] for t in citizen_after_close["timeline"]] == ["SUBMITTED", "VERIFIED", "RESOLVED", "CLOSED"]
+    notes_after_resolve = client.get("/api/v1/me/notifications", headers=citizen_d["headers"]).json()["items"]
+    assert any(n["event_code"] == "INCIDENT_RESOLVED" for n in notes_after_resolve)
+
+    # If the primary itself is rejected, the duplicate reporter receives the same rejection status & notification.
+    citizen_r = make.citizen()
+    p2 = make.incident(latitude=23.1023, longitude=73.5565, address_text="Lunawada, Mahisagar")
+    d2 = make.incident(reporter_id=citizen_r["user_id"], latitude=23.1025, longitude=73.5567, address_text="Mahisagar Chowk")
+    assert client.post(
+        f"{BASE}/incidents/{p2['incident_id']}/duplicates/{d2['incident_id']}/decision",
+        headers=staff["headers"],
+        json={"action": "MERGE", "rationale": "Same false alarm"},
+    ).status_code == 200
+    assert client.post(
+        f"{BASE}/incidents/{p2['incident_id']}/verification",
+        headers=staff["headers"],
+        json={"decision": "REJECTED", "rationale": "Verified false report", "version": 1},
+    ).status_code == 200
+
+    rejected_mine = client.get(f"/api/v1/me/incidents/{d2['incident_id']}", headers=citizen_r["headers"]).json()
+    assert rejected_mine["status"] == "REJECTED"
+    assert any(n["event_code"] == "INCIDENT_REJECTED" for n in client.get("/api/v1/me/notifications", headers=citizen_r["headers"]).json()["items"])

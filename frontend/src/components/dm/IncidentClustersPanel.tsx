@@ -54,7 +54,7 @@ export interface IncidentClusterFilters {
 type ActionType = "MERGE" | "LINK" | "DISMISS";
 
 const ACTION_HELP: Record<ActionType, string> = {
-  MERGE: "Links selected duplicate reports to the primary incident and marks the unverified duplicates as REJECTED. No records are deleted.",
+  MERGE: "Links selected duplicate reports into the primary incident so they inherit its status, priority tags, and citizen updates. No records are deleted.",
   LINK: "Records selected reports as linked duplicates of the primary incident while keeping their current workflow states.",
   DISMISS: "Marks these reports as separate events so they stop appearing together as a cluster.",
 };

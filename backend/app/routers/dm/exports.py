@@ -72,9 +72,11 @@ def export_incidents(
     )
     with db.transaction() as conn:
         rows = conn.execute(
-            sql.SQL("SELECT {} FROM incidents i {} ORDER BY i.submitted_at DESC LIMIT %(limit)s").format(
-                sql.SQL(_LIST_COLUMNS), f.where()
-            ),
+            sql.SQL(
+                "SELECT {} FROM incidents i "
+                "LEFT JOIN incidents canon ON canon.incident_id = i.canonical_incident_id "
+                "{} ORDER BY i.submitted_at DESC LIMIT %(limit)s"
+            ).format(sql.SQL(_LIST_COLUMNS), f.where()),
             {**f.params, "limit": EXPORT_LIMIT + 1},
         ).fetchall()
         truncated = len(rows) > EXPORT_LIMIT
