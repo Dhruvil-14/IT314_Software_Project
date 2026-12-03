@@ -39,12 +39,16 @@ repeat while () is ([information was requested])
 ->[decision possible];
 if () then ([genuine])
   :Verify (priority and rationale);
+  |System|
+  :Visible on public map (VERIFIED, DISPATCHED, or RESOLVED,\nno PII, coordinates rounded to 4 dp);
+  |Dispatcher|
   :Read ranked team recommendations;
-  :Create dispatch (resources reserved under row lock);
+  :Create dispatch (resources reserved under row lock,\nincident stays VERIFIED);
   |Field Responder|
   if () then ([team can respond])
     :Acknowledge dispatch;
-    :Report EN_ROUTE and ON_SCENE;
+    :Report EN_ROUTE\n(dispatch and VERIFIED incident -> DISPATCHED);
+    :Report ON_SCENE;
     if () then ([backup needed])
       :Raise team request;
       |Dispatcher|
@@ -54,19 +58,21 @@ if () then ([genuine])
     endif
     :Complete dispatch (resources released);
     |Dispatcher|
-    :Record resolution;
+    :Record resolution (still on public map as RESOLVED);
   else ([cannot respond])
     |Field Responder|
     :Reject dispatch (reason; resources released);
     |Dispatcher|
     :Dispatch another team or resolve;
   endif
+  :Close incident (CLOSURE permission, reason);
+  |System|
+  :Remove from public map (no longer VERIFIED/DISPATCHED/RESOLVED);
 else ([not genuine])
   :Reject incident (rationale);
+  :Close incident (CLOSURE permission, reason);
 endif
-:Close incident (CLOSURE permission, reason);
 |System|
-:Update public map (verified only, no PII,\ncoordinates rounded to 4 dp);
 :Notify citizen (in-app, optional email);
 stop
 @enduml

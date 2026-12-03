@@ -13,7 +13,7 @@ state Open {
   NEEDS_INFORMATION --> SUBMITTED : citizenReply(text, location?)
   NEEDS_INFORMATION --> VERIFIED : verify(priority, rationale)
   NEEDS_INFORMATION --> REJECTED : reject(rationale)
-  VERIFIED --> DISPATCHED : dispatchCreated
+  VERIFIED --> DISPATCHED : fieldEnRoute [parent incident status = VERIFIED]
   VERIFIED --> RESOLVED : resolve(rationale)
   DISPATCHED --> RESOLVED : resolve(rationale)
 }
